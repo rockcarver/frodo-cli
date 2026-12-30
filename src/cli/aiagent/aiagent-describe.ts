@@ -14,7 +14,9 @@ export default function setup(legacy = false) {
 
   program
     .description('Describe AI agents.')
-    .addOption(new Option('-i, --agent-id <agent-id>', 'Agent id.'))
+    .addOption(
+      new Option('-i, --agent-id <agent-id>', 'Agent id.').makeOptionMandatory()
+    )
     .addOption(new Option('--json', 'Output in JSON format.'))
     .action(
       // implement command logic inside action handler

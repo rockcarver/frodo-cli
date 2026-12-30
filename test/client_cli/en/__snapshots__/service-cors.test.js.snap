@@ -17,6 +17,8 @@ Runtime Options:
 
 Commands:
   delete            Delete CORS configurations.
+  reset             [Experimental] Reset the IDM CORS filter to its default
+                    values.
 
 Utilities:
   help              display help for command

@@ -1,4 +1,5 @@
-import { configManagerDeleteLocales } from '../configManagerOps/FrConfigLocalesOps';
+import type { KeepRule } from '../utils/operation/KeptItems';
+import { configManagerDeleteLocales } from './configManager/FrConfigLocalesOps';
 
 /**
  * Delete the IDM UI locales of the tenant: the one with the given name, or all
@@ -15,7 +16,13 @@ import { configManagerDeleteLocales } from '../configManagerOps/FrConfigLocalesO
 export async function deleteLocales(
   localeName?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteLocales(localeName, dryRun, allowFailures);
+  return configManagerDeleteLocales(
+    localeName,
+    dryRun,
+    allowFailures,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }

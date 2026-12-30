@@ -41,20 +41,20 @@ export default function setup() {
     .addOption(
       new Option(
         '-e, --entities-file <entities-file>',
-        'Name of the entity file. Cannot be used with -i.'
-      ).conflicts(['entityId'])
+        'Name of the entity file. Cannot be used with -i or --raw.'
+      ).conflicts(['entityId', 'raw'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Export all IDM configuration objects into a single file in directory -D. Cannot be used with -i or -A.'
-      ).conflicts(['entityId', 'allSeparate'])
+        'Export all IDM configuration objects into a single file in directory -D. Cannot be used with -i, -A, -x or --raw.'
+      ).conflicts(['entityId', 'allSeparate', 'extract', 'raw'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all IDM configuration objects into separate JSON files in directory -D. Cannot be used with -i or -a.'
-      ).conflicts(['entityId', 'all'])
+        'Export all IDM configuration objects into separate JSON files in directory -D. Cannot be used with -i, -a, -f or --raw.'
+      ).conflicts(['entityId', 'all', 'file', 'raw'])
     )
     .addOption(
       new Option(
@@ -65,7 +65,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-M, --modified-properties',
-        'Include modified properties in export (e.g. lastModifiedDate, lastModifiedBy, createdBy, creationDate, etc.)'
+        'Include modified properties in export (e.g. lastModifiedDate, lastModifiedBy, createdBy, creationDate, etc.). Cannot be used with --raw.'
       )
         .default(false, 'false')
         .conflicts(['raw'])
@@ -74,12 +74,14 @@ export default function setup() {
       new Option(
         '-x, --no-extract',
         'Do not extract and save idm scripts and save to separate files. Cannot be used with -a.'
-      ).default(true, 'true')
+      )
+        .conflicts(['all'])
+        .default(true, 'true')
     )
     .addOption(
       new Option(
         '-r, --raw',
-        'Export the configuration object as IDM serves it, without the "idm" wrapper and without metadata, and with the scripts left inline, as with -x. The file is named <id>.json unless -f is given. Import it with "idm import --raw". Requires -i. Cannot be used with -a, -A, -e or -M.'
+        'Export the configuration object as IDM serves it, without the "idm" wrapper and without metadata, and with the scripts left inline, as with -x. The file is named <id>.json unless -f is given. Import it with "idm import --raw". A secret in it is encrypted (FRODO_EXPORT_KEY), so such a file is not one for the conf directory of IDM. Requires -i. Cannot be used with -a, -A, -e or -M.'
       ).conflicts(['all', 'allSeparate', 'entitiesFile', 'modifiedProperties'])
     )
     .addHelpText(

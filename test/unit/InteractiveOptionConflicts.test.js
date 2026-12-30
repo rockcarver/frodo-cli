@@ -95,6 +95,15 @@ describe('commitOption', () => {
     expect(command.getOptionValueSource('all')).toBe('cli');
   });
 
+  it('writes the one value of an option that takes a list as a list, as the command line does', () => {
+    const command = new Command('control');
+    command.addOption(new Option('-f, --file <file...>'));
+    commitOption(command, 'file', 'a.json');
+    expect(command.getOptionValue('file')).toEqual(['a.json']);
+    commitOption(command, 'file', ['b.json', 'c.json']);
+    expect(command.getOptionValue('file')).toEqual(['b.json', 'c.json']);
+  });
+
   it('refuses a value that conflicts with an option the user typed, and changes nothing', () => {
     const command = build();
     typed(command, 'file', 'out.json');

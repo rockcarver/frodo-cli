@@ -225,7 +225,6 @@ export class OperationRun {
   private readonly notAttempted: string[] = [];
   private readonly builtInRolesSkipped: string[] = [];
   private stopped = false;
-  private unforgiven = false;
 
   constructor({
     unit = 'operation',
@@ -418,14 +417,6 @@ export class OperationRun {
     return [...this.builtInRolesSkipped];
   }
 
-  /**
-   * Says that something that `--allow-failures` does not forgive went wrong (the one object that a command names was not
-   * delivered): the run fails if anything failed, and the summary does not say that the exit code stays 0.
-   */
-  doNotAllowFailures(): void {
-    this.unforgiven = true;
-  }
-
   /** True if any operation failed or was not attempted. */
   get hasFailures(): boolean {
     return this.failures.length > 0 || this.notAttempted.length > 0;
@@ -434,14 +425,17 @@ export class OperationRun {
   /**
    * Prints the summary when anything failed (nothing at all when everything
    * succeeded, so a passing run prints what it always did).
+   * @param settings `forgive`: false for a command that ends with exit code 1
+   * for another reason (a no at its question), so that the summary does not say
+   * that the exit code stays 0. Default: true
    * @returns true if the command succeeded: nothing failed, or something failed
    * and `--allow-failures` was given and no failure stopped the run
    */
-  finish(): boolean {
+  finish({ forgive = true }: { forgive?: boolean } = {}): boolean {
     if (!this.hasFailures) return true;
     const stoppedByFailure = this.stopped;
-    const succeeded =
-      this.allowFailures && !stoppedByFailure && !this.unforgiven;
+    const allowFailures = this.allowFailures && forgive;
+    const succeeded = allowFailures && !stoppedByFailure;
     const lines = [
       `${this.failures.length} of ${this.total} ${pluralOf(this.unit, this.total)} failed` +
         (this.notAttempted.length > 0
@@ -458,7 +452,7 @@ export class OperationRun {
       lines.push(
         `The exit code stays 0 because ${ALLOW_FAILURES_OPTION} was given.`
       );
-    } else if (stoppedByFailure && this.allowFailures) {
+    } else if (stoppedByFailure && allowFailures) {
       lines.push(
         `The run stopped because a ${this.unit} that the others depend on failed; ${ALLOW_FAILURES_OPTION} does not apply to that.`
       );

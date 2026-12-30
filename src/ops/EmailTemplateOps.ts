@@ -5,7 +5,9 @@ import {
   FrodoError,
   type EmailTemplateSkeleton,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteEmailTemplates } from '../configManagerOps/FrConfigEmailTemplatesOps';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -17,16 +19,12 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteEmailTemplates } from './configManager/FrConfigEmailTemplatesOps';
 import { cloneDeep } from './utils/OpsUtils';
 import wordwrap from './utils/Wordwrap';
 
-const {
-  validateImport,
-  getTypedFilename,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-} = frodo.utils;
+const { validateImport, getTypedFilename, getFilePath, getWorkingDirectory } =
+  frodo.utils;
 const {
   EMAIL_TEMPLATE_TYPE,
   readEmailTemplates,
@@ -479,6 +477,7 @@ export async function importEmailTemplatesFromFiles(
     for (const file of jsonFiles) {
       let fileData;
       try {
+        refuseImportLinkOut(file);
         fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
       } catch (error) {
         printError(error, `Error reading ${file}`);
@@ -599,16 +598,23 @@ export async function importFirstEmailTemplateFromFile(
  * Delete email templates: the one with the given id/name, or all of them. The
  * templates are read once and deleted one by one, so that one that cannot be
  * deleted is reported and does not hide the others. A template that does not
- * exist is an error, and an empty id never means all.
- * @param {string} templateId email template id/name. If omitted, all email templates are deleted.
+ * exist is an error, and an empty id never means all. A delete of all keeps the
+ * email templates of Identity Governance; one of them that is named is deleted.
+ * @param {string} templateId email template id/name. If omitted, all email templates are deleted that are not built in.
  * @param {boolean} allowFailures true to report templates that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function deleteEmailTemplates(
   templateId?: string,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteEmailTemplates(templateId, false, allowFailures);
+  return configManagerDeleteEmailTemplates(
+    templateId,
+    false,
+    allowFailures,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }
 
 /**
@@ -620,7 +626,13 @@ export async function deleteEmailTemplates(
  * @returns {Promise<boolean>} true if successful, false if the email templates cannot be read or the named one does not exist
  */
 export async function previewEmailTemplateDelete(
-  templateId?: string
+  templateId?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteEmailTemplates(templateId, true, false);
+  return configManagerDeleteEmailTemplates(
+    templateId,
+    true,
+    false,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }

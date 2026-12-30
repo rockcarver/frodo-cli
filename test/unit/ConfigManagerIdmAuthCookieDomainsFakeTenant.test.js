@@ -52,8 +52,6 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
 const ALIAS_NOTICE =
   "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
-const experimental = (command) =>
-  `Experimental feature in use: '${command}'. This feature may change without notice.\n`;
 
 /** The requests of a login and a logout: what a run sends before and after its own work. */
 const LOGIN =
@@ -402,7 +400,7 @@ suite(
 
               expect(code).toBe(0);
               expect(stdout).toBe('');
-              expect(stderr).toBe(experimental(PULL));
+              expect(stderr).toBe('');
               expect(requestsOf(started)).toEqual([get(type)]);
               expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
               // nothing else is made: no other file, no temporary file left behind
@@ -423,7 +421,7 @@ suite(
 
               expect(code).toBe(0);
               expect(stdout).toBe('');
-              expect(stderr).toBe(ALIAS_NOTICE + experimental(PULL));
+              expect(stderr).toBe(ALIAS_NOTICE);
               expect(requestsOf(started)).toEqual([get(type)]);
               expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
             },
@@ -549,7 +547,7 @@ suite(
 
               expect(code).toBe(0);
               expect(stdout).toBe('');
-              expect(stderr).toBe(experimental(PUSH));
+              expect(stderr).toBe('');
               expect(requestsOf(started)).toEqual([put(type)]);
               expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
               // the push does not change the folder
@@ -572,7 +570,7 @@ suite(
 
               expect(code).toBe(0);
               expect(stdout).toBe('');
-              expect(stderr).toBe(ALIAS_NOTICE + experimental(PUSH));
+              expect(stderr).toBe(ALIAS_NOTICE);
               expect(requestsOf(started)).toEqual([put(type)]);
               expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
             },
@@ -1026,7 +1024,7 @@ suite(
             const pushed = await push(type, started);
             expect(pushed.code).toBe(0);
             expect(pushed.stderr).toBe(
-              experimental(`frodo config push ${type.command}`)
+              ''
             );
             expect(requestsOf(started)).toEqual([get(type), put(type)]);
             expect(bodiesOf(started)).toEqual([
@@ -1108,8 +1106,8 @@ suite(
       // before: the first line of an error was the first error of the library, or another text of the command, and a push
       // of the cookie domains had no `Error processing`
       describe('the first line of an error says what was being exported or imported', () => {
-        /** The lines of a failed run, without the line that says that the feature is experimental. */
-        const linesOf = (stderr) => stderr.split('\n').slice(1);
+        /** The lines of a failed run. */
+        const linesOf = (stderr) => stderr.split('\n');
         const PUSH_HEADER = `Error importing ${type.label}`;
 
         it(
@@ -1213,7 +1211,7 @@ suite(
             expect(code).toBe(0);
             expect(stdout).toBe('');
             expect(stderr).toBe(
-              experimental(`frodo config pull ${type.command}`)
+              ''
             );
             expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
             expect(fs.statSync(fileOf(type)).mode & 0o777).toBe(0o444);
@@ -1359,17 +1357,22 @@ suite(
 
         // before: the name was looked up as the disk looks it up, so a folder or a file under another spelling was read and sent
         itOnCaseFoldingDisk.each([
+          // the folder of these types is the first folder of the path, which the reader of the command line refuses in
+          // another spelling; a file in another spelling is not the file
           [
             'a folder under another spelling',
             (one) => [one.folder.toUpperCase(), one.file.split('/')[1]],
+            (one) =>
+              `The folder '${one.folder.toUpperCase()}' is spelled otherwise than '${one.folder}', which is what is read: rename it.`,
           ],
           [
             'a file under another spelling',
             (one) => [one.folder, one.file.split('/')[1].toUpperCase()],
+            (one) => `The file ${one.file} does not exist.`,
           ],
         ])(
           'push: %s is not read, and nothing is sent',
-          async (_label, spelling) => {
+          async (_label, spelling, said) => {
             const started = await tenant(type, { entity: null });
             const [folder, name] = spelling(type);
             fs.mkdirSync(path.join(work, folder), { recursive: true });
@@ -1380,7 +1383,7 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(headers(stderr, header)).toBe(1);
-            expect(stderr).toContain(`The file ${type.file} does not exist.`);
+            expect(stderr).toContain(said(type));
             noStack(stderr);
             expect(requestsOf(started)).toEqual([]);
           },
@@ -1466,7 +1469,7 @@ suite(
         TIMEOUT
       );
     });
-    describe('idm-authentication: a secret in the clear is never written (a pull refuses it)', () => {
+    describe('idm-authentication: a secret in the clear is never written (a pull writes a variable in its place)', () => {
       const [authentication] = TYPES;
       /** A stand-in for a secret that is in the clear: a made-up text, never a real one. */
       const MARKER = 'CLEAR-IDM-SECRET-MARKER-3d7b-c41e90a2';
@@ -1495,15 +1498,26 @@ suite(
           ...rsFilter,
         },
       });
-      /** The line that the library words for a secret that is not written, for the place that it names. */
-      const placeLine = (place, more = '') =>
-        `IDM authentication configuration 'authentication': The member "${place}" holds a value that is neither a reference to a secret (&{name}) nor an encrypted value ({ "$crypto": ... }), so no file was written for the IDM authentication configuration: a secret is never written in the clear.${more}`;
+      /** A whole variable of the IDM authentication configuration, as a pull writes it. */
+      const VARIABLE = /\$\{IDM_AUTHENTICATION_[A-Z0-9_]+\}/;
+      const escaped = (place) => place.replace(/[[\]().$]/g, '\\$&');
+      /** The warning line of a variable that a pull wrote for the place, as the library words it. */
+      const replacedLine = (place) =>
+        new RegExp(
+          `^IDM authentication configuration 'authentication': The value of ${escaped(place)}\\S* is not written: the file has \\$\\{IDM_AUTHENTICATION_[A-Z0-9_]+\\} in its place, and a push fills it from the variable of that name\\.$`
+        );
+      /** The line of a pull that writes no file for a number: no variable can stand for one. */
+      const numberLine = (place = 'rsFilter.clientSecret') =>
+        new RegExp(
+          `^IDM authentication configuration 'authentication': No file is written for it: the value of ${escaped(place)}\\S* is a number, and a variable cannot stand for a secret that is a number\\.$`
+        );
+      /** A secret that is a number, whose digits are looked for. */
+      const NUMBER = 424242424242;
       const FOLDER = authentication.folder;
 
+      // before: the secret was written to the file
       it.each([
         ['a clear text', MARKER, MARKER],
-        ['a number', 424242424242, '424242424242'],
-        ['true', true, undefined],
         ['a list', [MARKER], MARKER],
         ['an object that is not an encrypted value', { clear: MARKER }, MARKER],
         [
@@ -1532,7 +1546,6 @@ suite(
           undefined,
         ],
         ['a reference with a blank inside', '&{a b}', undefined],
-        ['$crypto beside another key', { ...ENCRYPTED, clear: MARKER }, MARKER],
         [
           '$crypto with a value that holds no data',
           { $crypto: { type: 'x-simple-encryption', value: { iv: 'aXY=' } } },
@@ -1543,6 +1556,38 @@ suite(
           { $crypto: { type: 'x-simple-encryption', value: { data: '' } } },
           undefined,
         ],
+      ])(
+        'pull: %s as rsFilter.clientSecret writes a variable in its place, warns with the place, and exits 0',
+        async (_label, secret, leak) => {
+          const started = await tenant(authentication, {
+            entity: withSecret(secret),
+          });
+
+          const { code, stdout, stderr } = await pull(authentication, started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          const lines = stderr.split('\n');
+          const warnings = lines.slice(0, -1);
+          expect(warnings.length).toBeGreaterThan(0);
+          for (const line of warnings) {
+            expect(line).toMatch(replacedLine('rsFilter.clientSecret'));
+          }
+          expect(requestsOf(started)).toEqual([get(authentication)]);
+          const written = fs.readFileSync(fileOf(authentication), 'utf8');
+          expect(written).toMatch(VARIABLE);
+          if (leak !== undefined) {
+            expect(written).not.toContain(leak);
+            expect(stderr).not.toContain(leak);
+          }
+        },
+        TIMEOUT
+      );
+
+      it.each([
+        ['a number', NUMBER, String(NUMBER)],
+        // the size of the key of the encrypted value is a number at a member of a secret
+        ['$crypto beside another key', { ...ENCRYPTED, clear: MARKER }, MARKER],
         [
           '$crypto with a data that is a number',
           { $crypto: { type: 'x-simple-encryption', value: { data: 5 } } },
@@ -1560,9 +1605,8 @@ suite(
           expect(code).toBe(1);
           expect(stdout).toBe('');
           const lines = stderr.split('\n');
-          expect(lines[0] + '\n').toBe(experimental(PULL));
-          expect(lines[1]).toBe(placeLine('rsFilter.clientSecret'));
-          expect(lines.slice(2)).toEqual(['']);
+          expect(lines[0]).toMatch(numberLine());
+          expect(lines.slice(1)).toEqual(['']);
           if (leak !== undefined) expect(stderr).not.toContain(leak);
           expect(requestsOf(started)).toEqual([get(authentication)]);
           // no file and no folder
@@ -1584,6 +1628,7 @@ suite(
           'the stock reference of ForgeOps, as it stands',
           '&{rs.client.secret|password}',
         ],
+        ['true', true],
       ])(
         'pull: %s as rsFilter.clientSecret is written as the tenant has it, exit 0',
         async (_label, secret) => {
@@ -1595,7 +1640,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(experimental(PULL));
+          expect(stderr).toBe('');
           const written = JSON.parse(
             fs.readFileSync(fileOf(authentication), 'utf8')
           );
@@ -1630,29 +1675,46 @@ suite(
           }),
           'rsFilter.staticUserMapping[0].Client-Secret',
         ],
-        [
-          'a member called password that is an object',
-          withSecret(undefined, { policy: { password: { minLength: 8 } } }),
-          'rsFilter.policy.password',
-        ],
       ])(
-        'pull: %s is refused, and the line tells the place by its path',
+        'pull: %s gets a variable, and the line tells the place by its path',
         async (_label, entity, place) => {
           const started = await tenant(authentication, { entity });
 
           const { code, stdout, stderr } = await pull(authentication, started);
 
-          expect(code).toBe(1);
+          expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr.split('\n')[1]).toBe(placeLine(place));
+          expect(stderr.split('\n')[0]).toMatch(replacedLine(place));
           expect(stderr).not.toContain(MARKER);
+          expect(
+            fs.readFileSync(fileOf(authentication), 'utf8')
+          ).not.toContain(MARKER);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull: a member called password that is an object with a number writes no file',
+        async () => {
+          const started = await tenant(authentication, {
+            entity: withSecret(undefined, {
+              policy: { password: { minLength: 8 } },
+            }),
+          });
+
+          const { code, stderr } = await pull(authentication, started);
+
+          expect(code).toBe(1);
+          expect(stderr.split('\n')[0]).toMatch(
+            numberLine('rsFilter.policy.password')
+          );
           expect(fs.readdirSync(work)).toEqual([]);
         },
         TIMEOUT
       );
 
       it(
-        'pull: the first place in the order of the entity is named and the others are counted',
+        'pull: each secret of the entity gets a variable of its own',
         async () => {
           const started = await tenant(authentication, {
             entity: withSecret(MARKER, {
@@ -1663,14 +1725,12 @@ suite(
 
           const { code, stderr } = await pull(authentication, started);
 
-          expect(code).toBe(1);
-          expect(stderr.split('\n')[1]).toBe(
-            placeLine(
-              'rsFilter.clientSecret',
-              ' 2 more places are refused as well.'
-            )
-          );
+          expect(code).toBe(0);
           expect(stderr).not.toContain(MARKER);
+          const variables = fs
+            .readFileSync(fileOf(authentication), 'utf8')
+            .match(new RegExp(VARIABLE, 'g'));
+          expect(new Set(variables).size).toBe(3);
         },
         TIMEOUT
       );
@@ -1710,7 +1770,7 @@ suite(
             '--curlirize',
           ]);
 
-          expect([quiet.code, loud.code]).toEqual([1, 1]);
+          expect([quiet.code, loud.code]).toEqual([0, 0]);
           for (const { stdout, stderr } of [quiet, loud]) {
             expect(stdout).not.toContain(MARKER);
             expect(stderr).not.toContain(MARKER);
@@ -1721,7 +1781,6 @@ suite(
             )
           );
           expect(holding).toEqual([]);
-          expect(fs.readdirSync(work)).toEqual([]);
         },
         TIMEOUT
       );
@@ -1730,7 +1789,7 @@ suite(
         'pull: a file of an earlier pull stays as it is, byte for byte',
         async () => {
           const started = await tenant(authentication, {
-            entity: withSecret(MARKER),
+            entity: withSecret(NUMBER),
           });
           writeFile(authentication, authentication.text);
 
@@ -1749,7 +1808,7 @@ suite(
         'pull all-static on ForgeOps: the step idm-authentication fails, the summary names it, no file is written for it, and --allow-failures keeps the exit code 0',
         async () => {
           const started = await tenant(authentication, {
-            entity: withSecret(MARKER),
+            entity: withSecret(NUMBER),
             forgeops: true,
           });
 
@@ -1766,9 +1825,11 @@ suite(
 
           for (const { stdout, stderr } of [failed, allowed]) {
             const text = `${stdout}${stderr}`;
-            expect(stderr).toContain(placeLine('rsFilter.clientSecret'));
+            expect(stderr).toMatch(
+              /No file is written for it: the value of rsFilter\.clientSecret is a number/
+            );
             expect(text).toMatch(/- idm-authentication\b/);
-            expect(text).not.toContain(MARKER);
+            expect(text).not.toContain(String(NUMBER));
           }
           expect(failed.code).toBe(1);
           expect(allowed.code).toBe(0);

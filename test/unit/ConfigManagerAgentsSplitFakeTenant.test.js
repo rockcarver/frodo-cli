@@ -35,10 +35,14 @@ const agent = (id, extra = {}) => ({
   ...extra,
 });
 
+/** A public OAuth2 client, which needs no secret to be written again. */
+const client = (id) =>
+  agent(id, { coreOAuth2ClientConfig: { clientType: 'Public' } });
+
 /** The tenant: for each realm the objects of each agent type. */
 const WORLD = () => ({
   alpha: {
-    OAuth2Client: [agent('zion-client'), agent('matrix-client')],
+    OAuth2Client: [client('zion-client'), client('matrix-client')],
     WebAgent: [agent('web-a')],
     IdentityGatewayAgent: [agent('gateway-a')],
     RemoteConsentAgent: [agent('consent-a')],
@@ -48,7 +52,7 @@ const WORLD = () => ({
     SoftwarePublisher: [agent('zion-publisher')],
   },
   bravo: {
-    OAuth2Client: [agent('bravo-client')],
+    OAuth2Client: [client('bravo-client')],
     SharedAgent: [agent('shared-b')],
     '2.2_Agent': [agent('policy-b')],
     OAuth2Thing: [agent('thing-b')],
@@ -123,7 +127,7 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
       agents: WORLD(),
       ...options,
     });
-    return (args, { cwd = work } = {}) =>
+    return (args, { cwd = work, env = {} } = {}) =>
       new Promise((resolve, reject) => {
         const child = cp.spawn(binaryPath, [...args, '-m', 'classic'], {
           cwd,
@@ -139,6 +143,7 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
             FRODO_NO_PROMPT: '1',
             NODE_OPTIONS: '',
             NO_COLOR: '1',
+            ...env,
           },
           stdio: ['ignore', 'pipe', 'pipe'],
         });
@@ -252,7 +257,7 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
     );
 
     it(
-      'the deprecated oauth2-agents asks the tenant for the OAuth2 clients of every realm, then for each realm the agents (one type at a time: its list, then its reads) and the OAuth2 clients',
+      'the deprecated oauth2-agents asks the tenant, for each realm, for the agents (one type at a time: its list, then its reads) and then for the OAuth2 clients, a page of the list and the reads of it',
       async () => {
         const run = await tenant();
 
@@ -285,11 +290,11 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
             .sort()
             .map((id) => `GET ${realm}/OAuth2Client/${id}`);
         expect(asked).toEqual([
-          'GET alpha/OAuth2Client?_queryFilter=true',
-          'GET bravo/OAuth2Client?_queryFilter=true',
           ...['alpha', 'bravo'].flatMap((realm) => [
             `POST ${realm}?_action=getAllTypes`,
             ...typesOf(realm).flatMap((type) => ofType(realm, type)),
+            // the library reads the list of the clients a page at a time
+            `GET ${realm}/OAuth2Client?_queryFilter=true&_pageSize=100`,
             ...clients(realm),
           ]),
         ]);
@@ -505,7 +510,8 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
         const refused = await pull(run, 'oauth-clients', ...target());
         expect(refused.code).toBe(1);
         expect(refused.output).toMatch(/1 of 2 OAuth2 clients failed/);
-        expect(refused.output).toContain('alpha/OAuth2Client/zion-client');
+        // the library names a client by its realm and its id
+        expect(refused.output).toContain('alpha/zion-client');
         expect(files()).toEqual([CLIENT_FILES[0]]);
 
         const allowed = await pull(
@@ -516,6 +522,354 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
         );
         expect(allowed.code).toBe(0);
         expect(allowed.output).toMatch(/1 of 2 OAuth2 clients failed/);
+      },
+      TIMEOUT
+    );
+  });
+
+  describe('pull all reads a config file for the agents and one for the OAuth2 clients', () => {
+    /** The entries of the realm alpha: one client, one agent. */
+    const CLIENT_ENTRY = { OAuth2Client: [{ id: 'zion-client' }] };
+    const AGENT_ENTRY = { WebAgent: [{ id: 'web-a' }] };
+    const ZION = CLIENT_FILES[1];
+    const WEB_A = 'realms/alpha/realm-config/agents/WebAgent/web-a.json';
+
+    /** The files that the steps of the agents and of the clients wrote. */
+    async function pulledBy(configFiles, extra = []) {
+      const run = await tenant();
+      const config = path.join(work, 'configs');
+      fs.mkdirSync(config);
+      for (const [name, alpha] of Object.entries(configFiles)) {
+        fs.writeFileSync(path.join(config, name), JSON.stringify({ alpha }));
+      }
+      // the steps of the other types fail against this fake, which serves the agents only
+      const { output } = await run([
+        'config',
+        'pull',
+        'all',
+        ...extra,
+        '-C',
+        config,
+        '--allow-failures',
+      ]);
+      return {
+        output,
+        // the software publisher is pulled by its own step, whatever the files say
+        files: files().filter(
+          (file) =>
+            file.includes('/realm-config/agents/') &&
+            !file.includes('/SoftwarePublisher/')
+        ),
+      };
+    }
+
+    it.each([
+      [
+        'agents.json and oauth-clients.json: each step reads its own',
+        { 'agents.json': AGENT_ENTRY, 'oauth-clients.json': CLIENT_ENTRY },
+        [ZION, WEB_A],
+      ],
+      [
+        'oauth2-agents.json with entries of both: both steps read it',
+        { 'oauth2-agents.json': { ...CLIENT_ENTRY, ...AGENT_ENTRY } },
+        [ZION, WEB_A],
+      ],
+      [
+        'oauth2-agents.json without client entries: no client is pulled',
+        { 'oauth2-agents.json': AGENT_ENTRY },
+        [WEB_A],
+      ],
+      [
+        'oauth2-agents.json without agent entries: no agent is pulled',
+        { 'oauth2-agents.json': CLIENT_ENTRY },
+        [ZION],
+      ],
+    ])(
+      '%s, and no warning about an entry of the other family',
+      async (_name, configFiles, expected) => {
+        const pulled = await pulledBy(configFiles);
+
+        expect(pulled.files).toEqual([...expected].sort());
+        expect(pulled.output).not.toContain('Skipping 1 ');
+        expect(pulled.output).not.toContain('are not read');
+      },
+      TIMEOUT
+    );
+
+    it(
+      'no file of the three: every agent and every client of every realm',
+      async () => {
+        const pulled = await pulledBy({});
+
+        expect(pulled.files).toEqual([...CLIENT_FILES, ...AGENT_FILES].sort());
+      },
+      TIMEOUT
+    );
+
+    it(
+      'both a new file and oauth2-agents.json: the new one is read for its family, and a warning says that the old one is not',
+      async () => {
+        const pulled = await pulledBy({
+          'oauth-clients.json': CLIENT_ENTRY,
+          'oauth2-agents.json': {
+            OAuth2Client: [{ id: 'matrix-client' }],
+            ...AGENT_ENTRY,
+          },
+        });
+
+        expect(pulled.files).toEqual([ZION, WEB_A].sort());
+        expect(pulled.output).toContain(
+          'the OAuth2 clients of oauth2-agents.json are not read.'
+        );
+        expect(pulled.output).not.toContain(
+          'the agents of oauth2-agents.json are not read.'
+        );
+      },
+      TIMEOUT
+    );
+
+    it(
+      'the realm that is given limits the entries of the files',
+      async () => {
+        const run = await tenant();
+        const config = path.join(work, 'configs');
+        fs.mkdirSync(config);
+        fs.writeFileSync(
+          path.join(config, 'oauth-clients.json'),
+          JSON.stringify({
+            alpha: CLIENT_ENTRY,
+            bravo: { OAuth2Client: [{ id: 'bravo-client' }] },
+          })
+        );
+
+        await run([
+          'config',
+          'pull',
+          'all',
+          `http://127.0.0.1:${fakeAm.port}/am`,
+          'alpha',
+          '-C',
+          config,
+          '--allow-failures',
+        ]);
+
+        expect(
+          files().filter((file) => file.includes('/agents/OAuth2Client/'))
+        ).toEqual([ZION]);
+      },
+      TIMEOUT
+    );
+  });
+
+  describe('the secrets of an OAuth2 client', () => {
+    const PRIVATE = JSON.stringify({
+      keys: [{ kty: 'RSA', n: 'modulus', e: 'AQAB', d: 'CANARY-private' }],
+    });
+    const SECRET = 'APP_ALPHA_SECRET_CLIENT_CLIENT_SECRET';
+    const KEY_SET = 'APP_ALPHA_SECRET_CLIENT_JWKSET';
+    const FILE =
+      'realms/alpha/realm-config/agents/OAuth2Client/secret-client.json';
+    const confidential = () => ({
+      alpha: {
+        OAuth2Client: [
+          agent('secret-client', {
+            coreOAuth2ClientConfig: { clientType: 'Confidential' },
+            signEncOAuth2ClientConfig: { jwkSet: PRIVATE },
+          }),
+        ],
+      },
+    });
+    /** The bodies of the PUT requests. */
+    const bodies = () =>
+      taken()
+        .filter((r) => r.method === 'PUT')
+        .map((r) => JSON.parse(r.body));
+
+    it(
+      'a pull writes a variable for the client secret and for a private key set, named after the realm and the client id, and a push fills them from -E and --env-file',
+      async () => {
+        const run = await tenant({ agents: confidential() });
+
+        const pulled = await pull(run, 'oauth-clients', ...target());
+
+        expect(pulled.code).toBe(0);
+        const text = fs.readFileSync(path.join(work, FILE), 'utf8');
+        const file = JSON.parse(text);
+        expect(file.userpassword).toBe(`\${${SECRET}}`);
+        expect(file.signEncOAuth2ClientConfig.jwkSet).toBe(`\${${KEY_SET}}`);
+        expect(text).not.toContain('CANARY');
+        expect(pulled.output).toContain(SECRET);
+        expect(pulled.output).toContain(KEY_SET);
+        expect(pulled.output).not.toContain('CANARY');
+
+        // without the values nothing is sent
+        taken();
+        const refused = await push(run, 'oauth-clients');
+        expect(refused.code).toBe(1);
+        expect(refused.output).toMatch(
+          /No value found for placeholder \\*"APP_ALPHA_SECRET_CLIENT_/
+        );
+        expect(bodies()).toEqual([]);
+
+        fs.writeFileSync(
+          path.join(work, 'values.env'),
+          `${KEY_SET}=${PRIVATE}\n`
+        );
+        const pushed = await push(
+          run,
+          'oauth-clients',
+          '-E',
+          `${SECRET}=CANARY-secret`,
+          '--env-file',
+          'values.env'
+        );
+
+        expect(pushed.code).toBe(0);
+        expect(pushed.output).not.toContain('CANARY');
+        const [sent] = bodies();
+        expect(sent.coreOAuth2ClientConfig.userpassword).toBe('CANARY-secret');
+        expect(sent.signEncOAuth2ClientConfig.jwkSet).toBe(PRIVATE);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'a client that signs in with a key gets no variable for a secret, and is pushed with a userpassword of null',
+      async () => {
+        const run = await tenant({
+          agents: {
+            alpha: {
+              OAuth2Client: [
+                agent('key-client', {
+                  coreOAuth2ClientConfig: { clientType: 'Confidential' },
+                  advancedOAuth2ClientConfig: {
+                    tokenEndpointAuthMethod: 'private_key_jwt',
+                  },
+                }),
+              ],
+            },
+          },
+        });
+
+        const pulled = await pull(run, 'oauth-clients', ...target());
+
+        expect(pulled.code).toBe(0);
+        const file = JSON.parse(
+          fs.readFileSync(
+            path.join(
+              work,
+              'realms/alpha/realm-config/agents/OAuth2Client/key-client.json'
+            ),
+            'utf8'
+          )
+        );
+        expect(file).not.toHaveProperty('userpassword');
+        expect(pulled.output).not.toContain('CLIENT_SECRET');
+
+        taken();
+        const pushed = await push(run, 'oauth-clients');
+
+        expect(pushed.code).toBe(0);
+        const [sent] = bodies();
+        expect(sent.coreOAuth2ClientConfig.userpassword).toBeNull();
+      },
+      TIMEOUT
+    );
+
+    it(
+      'a client whose secret a secret label supplies gets no variable, and a push of it warns when no secret store of the realm maps the label',
+      async () => {
+        const run = await tenant({
+          agents: {
+            alpha: {
+              OAuth2Client: [
+                agent('label-client', {
+                  coreOAuth2ClientConfig: {
+                    clientType: 'Confidential',
+                    secretLabelIdentifier: 'zion',
+                  },
+                  advancedOAuth2ClientConfig: {
+                    tokenEndpointAuthMethod: 'client_secret_basic',
+                  },
+                }),
+              ],
+            },
+          },
+          secretStores: {
+            stores: [{ _id: 'matrix-store', type: 'FileSystemSecretStore' }],
+            mappings: {},
+          },
+        });
+        const pulled = await pull(run, 'oauth-clients', ...target());
+        expect(pulled.code).toBe(0);
+        expect(pulled.output).not.toContain('CLIENT_SECRET');
+
+        taken();
+        const pushed = await push(run, 'oauth-clients');
+
+        expect(pushed.code).toBe(0);
+        const [sent] = bodies();
+        expect(sent.coreOAuth2ClientConfig.userpassword).toBeNull();
+        expect(pushed.output).toContain(
+          "OAuth2 clients 'alpha/label-client': no secret store of the realm maps the secret label am.applications.oauth2.client.zion.secret"
+        );
+      },
+      TIMEOUT
+    );
+
+    it(
+      'a push fills the variables from the environment of the process too, and the deprecated oauth2-agents does the same',
+      async () => {
+        const run = await tenant({ agents: confidential() });
+        expect((await pull(run, 'oauth2-agents', ...target())).code).toBe(0);
+
+        for (const word of ['oauth-clients', 'oauth2-agents']) {
+          taken();
+          const pushed = await run(['config', 'push', word], {
+            env: { [SECRET]: 'CANARY-secret', [KEY_SET]: PRIVATE },
+          });
+
+          expect(pushed.code).toBe(0);
+          expect(bodies()[0].coreOAuth2ClientConfig.userpassword).toBe(
+            'CANARY-secret'
+          );
+        }
+      },
+      TIMEOUT
+    );
+
+    it(
+      'a page of the list that cannot be read fails the command, also with --allow-failures: the pages before it are written and the realm is named',
+      async () => {
+        const ids = Array.from(
+          { length: 150 },
+          (_, i) => `client-${String(i).padStart(3, '0')}`
+        );
+        const run = await tenant({
+          agents: {
+            alpha: { OAuth2Client: ids.map(client) },
+            bravo: { OAuth2Client: [client('bravo-client')] },
+          },
+          failRequests: [
+            {
+              method: 'GET',
+              path: '/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100&_pagedResultsCookie',
+            },
+          ],
+        });
+
+        const result = await pull(run, 'oauth-clients', '--allow-failures');
+
+        expect(result.code).toBe(1);
+        expect(result.output).toContain(
+          "Error exporting the OAuth2 clients of realm 'alpha'"
+        );
+        expect(result.output).toContain(
+          'realm alpha: not all of its OAuth2 clients were pulled'
+        );
+        // the first page of alpha, and the other realm
+        expect(files().filter((f) => f.includes('/alpha/'))).toHaveLength(100);
+        expect(files().filter((f) => f.includes('/bravo/'))).toHaveLength(1);
       },
       TIMEOUT
     );
@@ -594,6 +948,68 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
     );
 
     it(
+      'oauth-clients -i sends the one client that is named, of a single realm, and fails for one that no file holds',
+      async () => {
+        const run = await pulledTree();
+
+        const one = await push(
+          run,
+          'oauth-clients',
+          '-i',
+          'zion-client',
+          ...target()
+        );
+        expect(one.code).toBe(0);
+        expect(puts(taken())).toEqual(['alpha/OAuth2Client/zion-client']);
+
+        // two realm folders and no realm: which one is meant cannot be told
+        const two = await push(run, 'oauth-clients', '-i', 'zion-client');
+        expect(two.code).toBe(1);
+        expect(two.output).toContain(
+          'Error: for a named OAuth2 client, specify a single realm'
+        );
+        expect(puts(taken())).toEqual([]);
+
+        const missing = await push(
+          run,
+          'oauth-clients',
+          '--client-id',
+          'bravo-client',
+          '--allow-failures',
+          ...target()
+        );
+        expect(missing.code).toBe(1);
+        expect(missing.output).toContain(
+          "OAuth2 client 'bravo-client' not found in the OAuth2 client files of realm 'alpha'."
+        );
+        expect(puts(taken())).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'oauth-clients says nothing about the folders of the types that have a command of their own',
+      async () => {
+        const run = await pulledTree();
+        const folder = path.join(
+          work,
+          'realms/alpha/realm-config/agents/SoftwarePublisher'
+        );
+        fs.mkdirSync(folder, { recursive: true });
+        fs.writeFileSync(
+          path.join(folder, 'zion-publisher.json'),
+          JSON.stringify(agent('zion-publisher'))
+        );
+
+        const clients = await push(run, 'oauth-clients');
+
+        expect(clients.code).toBe(0);
+        expect(clients.output).not.toContain('SoftwarePublisher');
+      },
+      TIMEOUT
+    );
+
+    it(
       'the deprecated oauth2-agents sends what the two send together, and says it is deprecated',
       async () => {
         const run = await pulledTree();
@@ -630,27 +1046,13 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
       TIMEOUT
     );
 
+    // both pushes are the library's: it names the file by its path and says in its own words that the file holds no id
     it.each([
-      [
-        'oauth-clients',
-        'OAuth2Client',
-        'OAuth2 clients',
-        'matrix-client',
-        'alpha/OAuth2Client/no-id.json',
-        "it has no '_id': the id of an object is the id that its file holds, not the name of the file",
-      ],
-      // the agents are the library's: it names the file by its path and says in its own words that the file holds no id
-      [
-        'agents',
-        'WebAgent',
-        'agents',
-        'web-a',
-        'realms/alpha/realm-config/agents/WebAgent/no-id.json',
-        'holds no _id',
-      ],
+      ['oauth-clients', 'OAuth2Client', 'OAuth2 clients', 'matrix-client'],
+      ['agents', 'WebAgent', 'agents', 'web-a'],
     ])(
       'push %s: a file without an _id is one failed file that is named, nothing is sent for it, the others are, and the exit is 1 (0 with --allow-failures)',
-      async (word, type, unit, sibling, named, reason) => {
+      async (word, type, unit, sibling) => {
         const run = await pulledTree();
         const folder = path.join(
           work,
@@ -684,8 +1086,10 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
         expect(refused.output).toContain(
           `1 of ${files.length + 2} ${unit} failed`
         );
-        expect(refused.output).toContain(named);
-        expect(refused.output).toContain(reason);
+        expect(refused.output).toContain(
+          `realms/alpha/realm-config/agents/${type}/no-id.json`
+        );
+        expect(refused.output).toContain('holds no _id');
 
         const allowed = await push(run, word, '--allow-failures');
         expect(allowed.code).toBe(0);
@@ -706,7 +1110,7 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
         const refused = await push(run, 'oauth-clients');
         expect(refused.code).toBe(1);
         expect(refused.output).toMatch(/1 of 3 OAuth2 clients failed/);
-        expect(refused.output).toContain('alpha/OAuth2Client/zion-client.json');
+        expect(refused.output).toContain('alpha/zion-client');
         // every client was sent, the refused one included
         expect(puts(taken())).toEqual(objectsOf(CLIENT_FILES));
 

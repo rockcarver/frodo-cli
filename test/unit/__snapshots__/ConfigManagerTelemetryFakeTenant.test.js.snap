@@ -1,20 +1,18 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c and -i of an exporter that cannot be written name its reason, which --allow-failures forgives: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c and -i of an exporter that cannot be written name its reason and fail although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
+  "stderr": "telemetry exporters 'splunk/matrix-splunk': No file is written for it: the value of token is a number, and a variable cannot stand for a secret that is a number.
 1 of 1 telemetry exporter failed:
-  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file
-The exit code stays 0 because --allow-failures was given.",
+  - splunk/matrix-splunk: No file is written for it: the value of token is a number, and a variable cannot stand for a secret that is a number.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c and -i of an exporter that cannot be written name its reason, which --allow-failures forgives: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c and -i of an exporter that cannot be written name its reason and fail although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /environment/telemetry",
@@ -26,8 +24,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c of a category without an exporter is a success: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-No telemetry exporters found to export.",
+  "stderr": "No telemetry exporters found to export.",
   "stdout": "",
 }
 `;
@@ -49,8 +46,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c that is no category is refused before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters: the category is not otlp or splunk
+  "stderr": "telemetry exporters: the category is not otlp or splunk
 1 of 1 telemetry exporter failed:
   - (no id): the category is not otlp or splunk",
   "stdout": "",
@@ -70,7 +66,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -c writes the exporters of one category: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -99,21 +95,19 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written is a failure that --allow-failures forgives: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
+  "stderr": "telemetry exporters 'splunk/matrix-splunk': No file is written for it: the value of token is a number, and a variable cannot stand for a secret that is a number.
 1 of 1 telemetry exporter failed:
-  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file
-The exit code stays 0 because --allow-failures was given.",
+  - splunk/matrix-splunk: No file is written for it: the value of token is a number, and a variable cannot stand for a secret that is a number.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written is a failure that --allow-failures forgives: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i of an exporter that cannot be written fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /environment/telemetry",
@@ -125,8 +119,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i that no exporter has fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Telemetry exporter 'nobody' not found.",
+  "stderr": "Telemetry exporter 'nobody' not found.",
   "stdout": "",
 }
 `;
@@ -146,8 +139,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i that no exporter has fails without a category: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Telemetry exporter 'nobody' not found.",
+  "stderr": "Telemetry exporter 'nobody' not found.",
   "stdout": "",
 }
 `;
@@ -167,8 +159,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i with the other category fails and writes nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Telemetry exporter 'zion-otlp' not found.",
+  "stderr": "Telemetry exporter 'zion-otlp' not found.",
   "stdout": "",
 }
 `;
@@ -188,7 +179,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: -i without a category writes the exporter of that id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -224,8 +215,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a category that the tenant adds is a notice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'zeta': the answer holds a category that is not otlp or splunk, which is not pulled",
+  "stderr": "telemetry exporters 'zeta': the answer holds a category that is not otlp or splunk, which is not pulled",
   "stdout": "",
 }
 `;
@@ -258,7 +248,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a file that the pull does not write stays where it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -306,8 +296,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a folder that cannot be written fails every exporter: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Error exporting telemetry exporters
+  "stderr": "Error exporting telemetry exporters
 Error writing telemetry/otlp/zion-otlp.json
   EACCES: permission denied, mkdir './telemetry/otlp'
 Error writing telemetry/splunk/matrix-splunk.json
@@ -338,8 +327,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a list that cannot be read fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Error exporting telemetry exporters
+  "stderr": "Error exporting telemetry exporters
 Error reading telemetry exporters
   Network error:
     URL: http://127.0.0.1:<port>/environment/telemetry
@@ -366,8 +354,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a list that cannot be read fails and writes nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Error exporting telemetry exporters
+  "stderr": "Error exporting telemetry exporters
 Error reading telemetry exporters
   Network error:
     URL: http://127.0.0.1:<port>/environment/telemetry
@@ -394,8 +381,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a login that fails fails the command before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Error getting tokens
+  "stderr": "Error getting tokens
   Service account login error
     Error getting access token for service account
       Error getting oauth2 access token
@@ -422,8 +408,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a long id is shortened, ids that differ in case are a pair: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'otlp/zion-a': another exporter has the same file name (the name is kept by 'otlp/ZION-A')
+  "stderr": "telemetry exporters 'otlp/zion-a': another exporter has the same file name (the name is kept by 'otlp/ZION-A')
 1 of 3 telemetry exporters failed:
   - otlp/zion-a: another exporter has the same file name",
   "stdout": "",
@@ -468,8 +453,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a tenant that is not a Cloud tenant is refused before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Command does not support deployment type 'forgeops'",
+  "stderr": "Command does not support deployment type 'forgeops'",
   "stdout": "",
 }
 `;
@@ -487,8 +471,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: a tenant without exporters is a success that writes no file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-No telemetry exporters found to export.",
+  "stderr": "No telemetry exporters found to export.",
   "stdout": "",
 }
 `;
@@ -511,8 +494,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an answer that holds no category is a success that writes nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-No telemetry exporters found to export.",
+  "stderr": "No telemetry exporters found to export.",
   "stdout": "",
 }
 `;
@@ -532,8 +514,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an answer that is null fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Error exporting telemetry exporters
+  "stderr": "Error exporting telemetry exporters
 The answer of the tenant holds no telemetry exporters.",
   "stdout": "",
 }
@@ -554,7 +535,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter of each category is written and one request is sent: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -598,35 +579,51 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets no file: what the command printed 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets a variable in its place: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'otlp/zion-otlp': it holds a secret that is in the clear, which is never written to a file
-telemetry exporters 'splunk/matrix-splunk': it holds a secret that is in the clear, which is never written to a file
-2 of 2 telemetry exporters failed:
-  - otlp/zion-otlp: it holds a secret that is in the clear, which is never written to a file
-  - splunk/matrix-splunk: it holds a secret that is in the clear, which is never written to a file",
+  "stderr": "telemetry exporters 'otlp/zion-otlp': The value of basicAuth.password is not written: the file has \${TELEMETRY_OTLP_ZION_OTLP_BASICAUTH_PASSWORD_791834BD} in its place, and a push fills it from the variable of that name.
+telemetry exporters 'splunk/matrix-splunk': The value of token is not written: the file has \${TELEMETRY_SPLUNK_MATRIX_SPLUNK_TOKEN_B275AFFC} in its place, and a push fills it from the variable of that name.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets no file: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter with a secret in the clear gets a variable in its place: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /environment/telemetry",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "telemetry/otlp/zion-otlp.json": "{
+  "basicAuth": {
+    "password": "\${TELEMETRY_OTLP_ZION_OTLP_BASICAUTH_PASSWORD_791834BD}",
+    "username": "zion"
+  },
+  "endpoint": "https://siem.zion.example.com:4317",
+  "headers": {
+    "api-key": "\${TELEMETRY_HEADER_OTLP_ZION_OTLP_API_KEY}"
+  },
+  "id": "zion-otlp",
+  "type": "HTTP"
+}
+",
+    "telemetry/splunk/matrix-splunk.json": "{
+  "endpoint": "https://splunk.matrix.example.com:8088",
+  "id": "matrix-splunk",
+  "index": "main",
+  "token": "\${TELEMETRY_SPLUNK_MATRIX_SPLUNK_TOKEN_B275AFFC}"
+}
+",
+  },
 }
 `;
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: an exporter without an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'otlp': the entry is not an object that holds an id that is a text
+  "stderr": "telemetry exporters 'otlp': the entry is not an object that holds an id that is a text
 1 of 2 telemetry exporters failed:
   - otlp: the entry is not an object that holds an id that is a text",
   "stdout": "",
@@ -661,8 +658,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: categories with other names are notices, and nothing is written for them: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters '': the answer holds a category that is not otlp or splunk, which is not pulled
+  "stderr": "telemetry exporters '': the answer holds a category that is not otlp or splunk, which is not pulled
 telemetry exporters '.': the answer holds a category that is not otlp or splunk, which is not pulled
 telemetry exporters '..': the answer holds a category that is not otlp or splunk, which is not pulled
 telemetry exporters '../x': the answer holds a category that is not otlp or splunk, which is not pulled
@@ -707,8 +703,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: headers named __proto__, with a placeholder, that share one placeholder name, or that are null: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'otlp/zion-otlp': it holds a member named __proto__, which a file cannot hold
+  "stderr": "telemetry exporters 'otlp/zion-otlp': it holds a member named __proto__, which a file cannot hold
 1 of 2 telemetry exporters failed:
   - otlp/zion-otlp: it holds a member named __proto__, which a file cannot hold",
   "stdout": "",
@@ -740,8 +735,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: ids that are file names are written as they are, and two Unicode forms of one name are a pair: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'otlp/é': another exporter has the same file name (the name is kept by 'otlp/é')
+  "stderr": "telemetry exporters 'otlp/é': another exporter has the same file name (the name is kept by 'otlp/é')
 1 of 11 telemetry exporters failed:
   - otlp/é: another exporter has the same file name",
   "stdout": "",
@@ -866,8 +860,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: ids that hold a path or leave no name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'otlp': the entry is not an object that holds an id that is a text
+  "stderr": "telemetry exporters 'otlp': the entry is not an object that holds an id that is a text
 telemetry exporters 'otlp/..': its id is not one name that a request path can hold
 telemetry exporters 'otlp/../x': its id is not one name that a request path can hold
 telemetry exporters 'otlp/a/b': its id is not one name that a request path can hold
@@ -908,7 +901,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: the file of an exporter that is a link out of the tree is replaced, not written through: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -960,8 +953,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: the folder of a category that is a link out of the tree fails its exporter: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-Error exporting telemetry exporters
+  "stderr": "Error exporting telemetry exporters
 Error writing telemetry/otlp/zion-otlp.json
   The link 'telemetry/otlp' leads out of the folder of the file set.
 Error creating the folder telemetry/otlp
@@ -1006,8 +998,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: the other spellings of an id that is not one name of a request path get no file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.
-telemetry exporters 'otlp/ a': its id is not one name that a request path can hold
+  "stderr": "telemetry exporters 'otlp/ a': its id is not one name that a request path can hold
 telemetry exporters 'otlp/\${x}': its id holds a placeholder
 telemetry exporters 'otlp/%2e%2e': its id is not one name that a request path can hold
 telemetry exporters 'otlp/.': its id is not one name that a request path can hold
@@ -1080,7 +1071,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry pull: the placeholder of a header is the category, the id and the name in capitals with dashes turned into underscores: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull telemetry'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1115,8 +1106,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: --allow-failures names the exporter that was refused and succeeds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing splunk/matrix-splunk
   Error updating telemetry exporter
     Network error:
@@ -1172,8 +1162,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: --allow-unresolved-esv writes a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -1207,8 +1196,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c and -i push the one exporter that has the id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -1243,8 +1231,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c pushes the exporters of one category: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -1276,8 +1263,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -c that is a path names no folder, and no folder beside telemetry is read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 The category is not otlp or splunk.
 ✖ Failed to import Telemetry.",
   "stdout": "",
@@ -1300,8 +1286,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i leaves a file of another exporter that cannot be used alone with a warning: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-telemetry exporters 'telemetry/otlp/zion-broken.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone
+  "stderr": "telemetry exporters 'telemetry/otlp/zion-broken.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone
 ✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
@@ -1337,8 +1322,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i of a category that has no folder fails and sends nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✖ No matching telemetry exporter found for zion-otlp",
+  "stderr": "✖ No matching telemetry exporter found for zion-otlp",
   "stdout": "",
 }
 `;
@@ -1358,8 +1342,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i of an id that two files hold sends the first file by name and fails the other: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/otlp/zion-a.json
   The file telemetry/otlp/zion-a.json holds the same id as the file telemetry/otlp/copy-of-zion-a.json.
 ✖ Telemetry import completed with failures.
@@ -1399,8 +1382,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i pushes the exporter of that id, whatever the name of its file is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -1435,8 +1417,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that is a path matches no exporter, and no file above the folder is read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✖ No matching telemetry exporter found for ../x",
+  "stderr": "✖ No matching telemetry exporter found for ../x",
   "stdout": "",
 }
 `;
@@ -1457,8 +1438,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that is only the name of a file fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✖ No matching telemetry exporter found for some-other-name",
+  "stderr": "✖ No matching telemetry exporter found for some-other-name",
   "stdout": "",
 }
 `;
@@ -1478,8 +1458,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that no exporter has fails and sends nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✖ No matching telemetry exporter found for nobody",
+  "stderr": "✖ No matching telemetry exporter found for nobody",
   "stdout": "",
 }
 `;
@@ -1499,8 +1478,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: -i that no usable file holds fails with the error of the file that cannot be used: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/otlp/zion-broken.json
   Error parsing JSON from telemetry/otlp/zion-broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -1547,8 +1525,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a PUT that fails does not stop the others: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing otlp/zion-a
   Error updating telemetry exporter
     Network error:
@@ -1606,8 +1583,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a category that has no folder is a success that sends nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ No telemetry exporters found to import",
+  "stderr": "✔ No telemetry exporters found to import",
   "stdout": "",
 }
 `;
@@ -1627,8 +1603,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is JSON only after its placeholders are filled is sent: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -1659,8 +1634,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is a link out of the tree fails and the others are sent: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/otlp/zion-outside.json
   Error reading file telemetry/otlp/zion-outside.json
     The link 'telemetry/otlp/zion-outside.json' leads out of the folder of the file set.
@@ -1713,8 +1687,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that is not JSON fails alone, the extension is read in any case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/otlp/zion-a.json
   Error parsing JSON from telemetry/otlp/zion-a.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -1756,8 +1729,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that names an ESV that the tenant does not hold is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing otlp/zion-otlp
   Configuration names a placeholder with a '-' in the name, which is not the documented form (each '-' of an ESV id is a '.' in the name, as &{esv.a.b} for esv-a-b): &{esv.siem-host}.
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
@@ -1786,8 +1758,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file that names an ESV that the tenant holds is put: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -1823,8 +1794,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a file without an id is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/otlp/zion-otlp.json
   The file telemetry/otlp/zion-otlp.json holds no id of its own that is a text.
 ✖ Telemetry import completed with failures.
@@ -1849,8 +1819,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a folder telemetry that is a link out of the tree fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error listing the folder telemetry
   The link 'telemetry' leads out of the folder of the file set.
 ✖ Failed to import Telemetry.",
@@ -1885,8 +1854,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a folder that is no category is refused before any request for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/OTLP
   The folder is not a category of the exporters, which are otlp and splunk.
 Error importing telemetry exporters
@@ -1933,8 +1901,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a folder without exporters is a success that sends nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ No telemetry exporters found to import",
+  "stderr": "✔ No telemetry exporters found to import",
   "stdout": "",
 }
 `;
@@ -1954,8 +1921,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a login that fails fails the command before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error getting tokens
+  "stderr": "Error getting tokens
   Service account login error
     Error getting access token for service account
       Error getting oauth2 access token
@@ -1982,8 +1948,8 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a placeholder anywhere in the file is filled, and the values come from -E, --env-file and the process in that order (a name that only the process holds is filled from it): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).
+Values were taken from these environment variables: ZION_HOST",
   "stdout": "",
 }
 `;
@@ -2018,8 +1984,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a placeholder without a value fails that file and the others are pushed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/otlp/zion-a.json
   No value found for placeholder "TELEMETRY_HEADER_OTLP_ZION_A_API_KEY"
 ✖ Telemetry import completed with failures.
@@ -2059,8 +2024,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a second exporter is refused by a tenant that allows one, the first is pushed and the command fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing splunk/matrix-splunk
   Error updating telemetry exporter
     Network error:
@@ -2115,8 +2079,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a secret in the clear is put as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 2 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 2 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -2163,8 +2126,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a telemetry that is a file fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error listing the folder telemetry
   The path 'telemetry' is a file, not a directory.
 ✖ Failed to import Telemetry.",
@@ -2187,8 +2149,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a tenant that is not a Cloud tenant is refused before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Command does not support deployment type 'forgeops'",
+  "stderr": "Command does not support deployment type 'forgeops'",
   "stdout": "",
 }
 `;
@@ -2206,8 +2167,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: a value with a quote and a backslash is put into its string as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -2240,8 +2200,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: an exporter is put to its category and id, with the values of its placeholders: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -2280,8 +2239,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: an exporter of the category splunk is put as it is in the file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -2315,8 +2273,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: an id that is not one name of a request path is refused before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/otlp/p1.json
   The file telemetry/otlp/p1.json holds an id that is not one name.
 Error importing telemetry exporters
@@ -2356,8 +2313,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: names every exporter when none of the files can be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/otlp/zion-a.json
   Error parsing JSON from telemetry/otlp/zion-a.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -2389,8 +2345,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: no folder telemetry fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✖ Telemetry folder not found: telemetry",
+  "stderr": "✖ Telemetry folder not found: telemetry",
   "stdout": "",
 }
 `;
@@ -2408,8 +2363,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: the exporters are pushed by category and then by the name of the file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 3 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 3 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -2466,8 +2420,12 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: the folder of a category that is a link out of the tree is left out: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "Error importing telemetry exporters
+Error listing the folder telemetry/otlp
+  The link 'telemetry/otlp' leads out of the folder of the file set.
+✖ Telemetry import completed with failures.
+1 of 2 telemetry exporters failed:
+  - otlp: The link 'telemetry/otlp' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
@@ -2484,7 +2442,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "out/zion-out.json": "{
@@ -2511,8 +2469,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: the id is the one in the file, never the name of the file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-✔ Successfully imported 1 telemetry exporter(s).",
+  "stderr": "✔ Successfully imported 1 telemetry exporter(s).",
   "stdout": "",
 }
 `;
@@ -2546,8 +2503,7 @@ exports[`config pull and push of the telemetry exporters against a fake tenant t
 
 exports[`config pull and push of the telemetry exporters against a fake tenant telemetry push: two files with one id send the first by name and fail the other: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push telemetry'. This feature may change without notice.
-Error importing telemetry exporters
+  "stderr": "Error importing telemetry exporters
 Error processing telemetry/otlp/zion-a.json
   The file telemetry/otlp/zion-a.json holds the same id as the file telemetry/otlp/copy-of-zion-a.json.
 ✖ Telemetry import completed with failures.

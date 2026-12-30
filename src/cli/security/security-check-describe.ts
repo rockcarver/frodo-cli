@@ -3,6 +3,7 @@ import * as s from '../../help/SampleData';
 import { describeSecurityCheck } from '../../ops/SecurityOps';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import { policyOption, profileOption } from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION = 'Describe a security check and its inline tests.';
@@ -17,31 +18,33 @@ export default function setup() {
   program
     .summary(DESCRIPTION)
     .description(securityDescription(DESCRIPTION, 'check describe'))
-    .argument('<id>', 'Security check id.')
-    .addOption(new Option('--json', 'Output the complete definition as JSON.'))
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
-    .addOption(
-      new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
-    )
     .addOption(
       new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
-      ).default(false)
+        '-i, --check-id <id>',
+        'Security check id.'
+      ).makeOptionMandatory()
+    )
+    .addOption(new Option('--json', 'Output the complete definition as JSON.'))
+    .addOption(profileOption())
+    .addOption(policyOption())
+    .addOption(
+      new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )
     .addHelpText(
       'after',
       `Usage Examples:\n` +
         `  Describe a bundled check:\n` +
-        c.command(`  $ frodo security check describe ${s.securityCheckId}\n`) +
+        c.command(
+          `  $ frodo security check describe -i ${s.securityCheckId}\n`
+        ) +
         `  Describe that check against a policy override:\n` +
         c.command(
-          `  $ frodo security check describe ${s.securityCheckId} --policy ${s.securityPolicyFile}\n`
+          `  $ frodo security check describe -i ${s.securityCheckId} --policy ${s.securityPolicyFile}\n`
         )
     )
-    .action(async (id, options, command) => {
+    .action(async (options, command) => {
       command.handleDefaultArgsAndOpts(options, command);
-      if (!(await describeSecurityCheck(id, options))) {
+      if (!(await describeSecurityCheck(options.checkId, options))) {
         process.exitCode = 1;
         return;
       }

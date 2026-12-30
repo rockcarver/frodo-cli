@@ -1,7 +1,7 @@
-import confirm from '@inquirer/confirm';
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { checkProceed, confirmProceed } from '../../utils/BulkDeleteGuard';
 import { createTable, printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -55,6 +55,18 @@ export default function setup() {
           options,
           command
         );
+        const guard = {
+          what: 'apply updates',
+          yes: options.yes,
+          dryRunAvailable: false,
+        };
+        // --force restarts also with nothing pending, so a run that nobody can
+        // be asked about is refused before the login; without it the question
+        // comes only if the check finds updates
+        if (options.force && !options.checkOnly && !checkProceed(guard)) {
+          process.exitCode = 1;
+          return;
+        }
         if (await getTokens(false, true, deploymentTypes)) {
           const updates = await checkForUpdates();
           const updatesTable = createTable([
@@ -94,19 +106,18 @@ export default function setup() {
               updates.variables?.length ||
               options.force
             ) {
-              const ok =
-                options.yes ||
-                (await confirm({
-                  message:
-                    '\nChanges may take up to 10 minutes to propagate, during which time you will not be able to make further updates.\n\nApply updates?',
-                  default: false,
-                }));
-              if (ok) {
-                if (
-                  !(await applyUpdates(options.wait, options.timeout * 1000))
-                ) {
-                  process.exitCode = 1;
-                }
+              const ok = await confirmProceed({
+                ...guard,
+                warning:
+                  '\nChanges may take up to 10 minutes to propagate, during which time you will not be able to make further updates.',
+                declined: 'Nothing was applied.',
+              });
+              // a no and a refusal are not done (record 0074)
+              if (
+                !ok ||
+                !(await applyUpdates(options.wait, options.timeout * 1000))
+              ) {
+                process.exitCode = 1;
               }
             }
           }

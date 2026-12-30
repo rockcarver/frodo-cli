@@ -1319,7 +1319,7 @@ add(
   },
   {
     id: 'services pull: a named service, the list of the services of one realm of two cannot be read, with --allow-failures',
-    exit: 0,
+    exit: 1,
     world: fewServices(),
     args: ['pull', 'services', '-i', 'email', '--allow-failures'],
     fake: {
@@ -1358,7 +1358,7 @@ add(
   },
   {
     id: 'services pull: a service is named and its file cannot be written, with --allow-failures',
-    exit: 0,
+    exit: 1,
     world: fewServices(),
     args: ['pull', 'services', 'alpha', '-i', 'email', '--allow-failures'],
     dirs: ['realms/alpha/services/email.json'],
@@ -1387,6 +1387,7 @@ add(
   },
   {
     id: 'services push: a service by its id that no file holds, a file cannot be read, with --allow-failures',
+    exit: 1,
     args: ['push', 'services', 'alpha', '-i', 'nothing', '--allow-failures'],
     files: {
       ...fewFiles,
@@ -1415,6 +1416,7 @@ add(
   },
   {
     id: 'services push: a service by its id, a next descendent of it leaves the tree, with --allow-failures',
+    exit: 1,
     args: [
       'push',
       'services',
@@ -1431,6 +1433,7 @@ add(
   },
   {
     id: 'services push: the write of the service that is named is refused by the tenant, with --allow-failures',
+    exit: 1,
     args: ['push', 'services', 'alpha', '-i', 'oauth-oidc', '--allow-failures'],
     files: fewFiles,
     fake: { failRequests: [{ method: 'PUT', path: '/services/oauth-oidc' }] },

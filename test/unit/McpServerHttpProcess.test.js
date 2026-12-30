@@ -56,15 +56,98 @@ run('the HTTP MCP server, as a process of the executable', () => {
     return JSON.parse(data ?? text);
   }
 
-  test('serves a client from the handshake to the list of tools, a request after the other, in both protocol eras', async () => {
+  /** The file of the token that the server makes for itself. */
+  const tokenFile = () => path.join(home, '.frodo', 'McpServerToken');
+
+  /** Starts the server with an empty profile file and a scratch config directory. */
+  async function startServer(extraArgs = [], env = {}) {
     const profiles = path.join(home, 'Connections.json');
     fs.writeFileSync(profiles, '{}');
     server = startFrodo({
-      args: ['mcp', 'server', 'start', '--transport', 'http', '--port', 'auto'],
+      args: [
+        'mcp',
+        'server',
+        'start',
+        '--transport',
+        'http',
+        '--port',
+        'auto',
+        ...extraArgs,
+      ],
       homeDir: home,
-      env: { FRODO_CONNECTION_PROFILES_PATH: profiles, NO_COLOR: '1' },
+      env: {
+        FRODO_CONNECTION_PROFILES_PATH: profiles,
+        FRODO_CONFIG_PATH: path.join(home, '.frodo'),
+        FRODO_MCP_AUTH_TOKEN: '',
+        NO_COLOR: '1',
+        ...env,
+      },
     });
-    const port = await listeningPort(server);
+    return listeningPort(server);
+  }
+
+  /** One `tools/list` request, with the bearer token when one is given. */
+  async function statusOfList(port, token) {
+    const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/list',
+        params: {},
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    await response.text();
+    return response.status;
+  }
+
+  test('requires the token that it made, names its file and never prints it', async () => {
+    const port = await startServer();
+    const token = fs.readFileSync(tokenFile(), 'utf8').trim();
+
+    expect(await statusOfList(port)).toBe(401);
+    expect(await statusOfList(port, 'made-up-wrong-token-0001')).toBe(401);
+    expect(await statusOfList(port, token)).toBe(200);
+    expect(fs.statSync(tokenFile()).mode & 0o777).toBe(0o600);
+    expect(server.output()).toContain(tokenFile());
+    expect(server.output()).not.toContain(token);
+  }, 120_000);
+
+  test.each([
+    ['--mcp-auth-token', ['--mcp-auth-token', 'made-up-given-token-0001'], {}],
+    [
+      'FRODO_MCP_AUTH_TOKEN',
+      [],
+      { FRODO_MCP_AUTH_TOKEN: 'made-up-given-token-0001' },
+    ],
+  ])(
+    'requires the token given with %s instead, and makes no file',
+    async (_name, args, env) => {
+      const port = await startServer(args, env);
+
+      expect(await statusOfList(port)).toBe(401);
+      expect(await statusOfList(port, 'made-up-given-token-0001')).toBe(200);
+      expect(fs.existsSync(tokenFile())).toBe(false);
+    },
+    120_000
+  );
+
+  test('requires no token with --allow-unauthenticated, and makes no file', async () => {
+    const port = await startServer(['--allow-unauthenticated']);
+
+    expect(await statusOfList(port)).toBe(200);
+    expect(fs.existsSync(tokenFile())).toBe(false);
+  }, 120_000);
+
+  test('serves a client from the handshake to the list of tools, a request after the other, in both protocol eras', async () => {
+    const port = await startServer();
+    const authorization = `Bearer ${fs.readFileSync(tokenFile(), 'utf8').trim()}`;
 
     const post = (body, headers = {}) =>
       fetch(`http://127.0.0.1:${port}/mcp`, {
@@ -72,6 +155,7 @@ run('the HTTP MCP server, as a process of the executable', () => {
         headers: {
           'content-type': 'application/json',
           accept: 'application/json, text/event-stream',
+          authorization,
           ...headers,
         },
         body: JSON.stringify(body),

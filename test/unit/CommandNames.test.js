@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from '@jest/globals';
 import { Command } from 'commander';
 import { loadCommandTree } from '../utils/CommandExamples.js';
+import { LEGACY_LIST_COMMANDS_WITHOUT_LONG } from './ListCommandsLegacyExceptions.js';
 
 /**
  * A command group is named in the singular, and a plural name belongs to one
@@ -27,6 +28,11 @@ import { loadCommandTree } from '../utils/CommandExamples.js';
  * request that renames a command and one that touches this file can merge in
  * either order. Delete the entry of a command in the pull request that renames
  * it, and add the entry of a new list command in the pull request that adds it.
+ *
+ * It also checks the shape of a list command, a leaf named `list` or one of
+ * LIST_COMMANDS: it has `-l, --long` for its table, as it prints ids without it
+ * (.github/instructions/cli-commands.instructions.md). The commands from before
+ * that rule are in ListCommandsLegacyExceptions.js, which can only shrink.
  */
 
 const RECORD =
@@ -202,6 +208,68 @@ describe('the names of the commands in the real tree', () => {
       ...Object.keys(PREDATE_THE_RULE.leaves),
     ];
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
+});
+
+/** A list command: a leaf named `list`, or a plural one of LIST_COMMANDS. */
+const isListCommand = (command) =>
+  childrenOf(command).length === 0 &&
+  (command.name() === 'list' || Object.hasOwn(LIST_COMMANDS, pathOf(command)));
+
+const hasLong = (command) =>
+  command.options.some((o) => o.short === '-l' && o.long === '--long');
+
+describe('the list commands of the real tree', () => {
+  const LEGACY_FILE = 'test/unit/ListCommandsLegacyExceptions.js';
+  const legacy = LEGACY_LIST_COMMANDS_WITHOUT_LONG;
+  /** Whether each list command has the option, by its path. */
+  let lists;
+
+  beforeAll(async () => {
+    const { groups } = await loadCommandTree();
+    lists = new Map(
+      groups
+        .flatMap(allCommands)
+        .filter(isListCommand)
+        .map((command) => [pathOf(command), hasLong(command)])
+    );
+  });
+
+  it('are found where the walk of the tree can see them', () => {
+    // anchors: list commands with the option, and a plural one
+    expect(lists.get('journey list')).toBe(true);
+    expect(lists.get('security check list')).toBe(true);
+    expect(lists.get('security profile list')).toBe(true);
+    expect(lists.has('mcp server policies')).toBe(true);
+    expect(lists.size).toBeGreaterThan(50);
+  });
+
+  it('give every list command that is not a legacy exception -l, --long', () => {
+    const missing = [...lists]
+      .filter(([path, has]) => !has && !legacy.includes(path))
+      .map(([path]) => path);
+    if (missing.length > 0) {
+      throw new Error(
+        `These list commands have no "-l, --long":\n` +
+          missing.map((path) => `  ${path}`).join('\n') +
+          `\n\nA list command prints ids, and its table with -l, --long (see ` +
+          `src/cli/_template/something-list.ts).\n` +
+          `Do not add a command to ${LEGACY_FILE}: that list only shrinks.`
+      );
+    }
+  });
+
+  it('keep the legacy list honest', () => {
+    // a line stays only while its command exists and still lacks the option
+    const stale = legacy.filter((path) => lists.get(path) !== false);
+    if (stale.length > 0) {
+      throw new Error(
+        `These commands have "-l, --long" now or no longer exist. Remove them ` +
+          `from ${LEGACY_FILE}:\n` +
+          stale.map((path) => `  ${path}`).join('\n')
+      );
+    }
+    expect(legacy).toEqual([...new Set(legacy)].sort());
   });
 });
 

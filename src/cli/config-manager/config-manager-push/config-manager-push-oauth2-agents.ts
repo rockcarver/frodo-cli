@@ -2,11 +2,15 @@ import { configManagerImportAgents } from '../../../configManagerOps/FrConfigOau
 import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import { PUSH_REALM_SENTENCE } from '../../../utils/configtree/RealmLimit';
 import {
+  CLIENT_SECRET_PUSH_SENTENCE,
   KEY_SET_PUSH_SENTENCE,
   PLACEHOLDER_VALUES_RULE,
 } from '../../../utils/domain/PlaceholderValues';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -20,14 +24,6 @@ export const PUSH_OAUTH2_AGENTS_DEPRECATION_MESSAGE =
   'This command is deprecated and will be removed in a future major release. ' +
   'It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.';
 
-/**
- * The sentence in the description of `push oauth2-agents` that says what the ESV check does not cover: the agents go
- * through the push of the agents of the library, which it guards, and the OAuth2 clients through `importAgent`, which it
- * does not.
- */
-export const OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE =
-  'The check described below covers the agents and not the OAuth2 clients: OAuth2 clients are written without this check.';
-
 export default function setup() {
   const program = new FrodoCommand('frodo config push oauth2-agents');
 
@@ -37,7 +33,7 @@ export default function setup() {
       'Deprecated: pushes what "push oauth-clients" and "push agents" push together.'
     )
     .description(
-      `Deprecated: pushes what "push oauth-clients" and "push agents" push together.\n\n${OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE}`
+      `Deprecated: pushes what "push oauth-clients" and "push agents" push together.\n\n${PUSH_REALM_SENTENCE}`
     )
     .withStability(
       'deprecated',
@@ -66,11 +62,12 @@ export default function setup() {
       'after',
       '\nThe folders of these agent types are pushed: IdentityGatewayAgent, J2EEAgent, WebAgent, 2.2_Agent, SharedAgent, OAuth2Client, RemoteConsentAgent, SoapSTSAgent (it exists only in classic deployments) and OAuth2Thing (it exists only where the deployment has enabled it), as realms/<realm>/realm-config/agents/<type>/<id>.json.\n' +
         'The agent types CIMDProfile, TrustedJwtIssuer, SoftwarePublisher and AIAgent have a kind of their own: "frodo config push oauth-cimd-profiles", "frodo config push oauth-issuers", "frodo config push oauth-software-publishers" and "frodo config push aiagents". The folders of those types are skipped here with a warning; no file in them is read or changed.\n' +
-        `Each \${NAME} in a file ${PLACEHOLDER_VALUES_RULE} The agents with a password (IdentityGatewayAgent, J2EEAgent, WebAgent, 2.2_Agent, SharedAgent and the OAuth2 client secret) are pulled with an override that holds such a placeholder. ${KEY_SET_PUSH_SENTENCE}\n` +
+        `Each \${NAME} in a file ${PLACEHOLDER_VALUES_RULE} The agents with a password (IdentityGatewayAgent, J2EEAgent, WebAgent, 2.2_Agent and SharedAgent) are pulled with an override that holds such a placeholder. ${CLIENT_SECRET_PUSH_SENTENCE} ${KEY_SET_PUSH_SENTENCE}\n` +
         'A file you push is a request: if the deployment cannot serve its type (SoapSTSAgent outside a classic deployment, OAuth2Thing where it is not enabled), that file fails with the text of the library or of the server, the other files are still pushed, and the command exits with 1 unless --allow-failures is given. The kind for CIMD profiles is different: a deployment that does not have them is skipped with a note unless a name is given.\n'
     )
     .addHelpText('after', ownedObjectsPushHelp('OAuth2 clients'))
     .multiOp()
+    .usesRealm()
     .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
@@ -88,8 +85,18 @@ export default function setup() {
         return;
       }
 
+      const pushedTo = realmOfRun(command, realm);
+      if (refusesRootRealmOfCloud(pushedTo, 'agents or OAuth2 clients')) {
+        process.exitCode = 1;
+        return;
+      }
+
       verboseMessage('Importing agents.');
-      const outcome = await configManagerImportAgents(options.allowFailures);
+      const outcome = await configManagerImportAgents(
+        options.allowFailures,
+        'both',
+        pushedTo
+      );
       if (!outcome) process.exitCode = 1;
     });
 

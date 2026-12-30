@@ -3,7 +3,14 @@
 exports[`CLI help interface for 'config pull saml' should be expected english 1`] = `
 "Usage: frodo config pull saml [options] [host] [realm] [username] [password]
 
-[Experimental] Export saml.
+Export saml.
+
+A secret of a provider is not written: the file has a variable
+\${SAML_PROVIDERS_<REALM>_<HOSTED or REMOTE>_<ENTITY ID>_<PLACE>_<CHECKSUM>} in
+its place, which the command names and push saml fills from the variable of that
+name. AM substitutes no reference to an ESV in a SAML provider, so none is
+written. The password of basic authentication of a remote provider that a secret
+label supplies is left out where the realm maps the label.
 
 Arguments:
   host                  AM base URL, e.g.: https://cdk.iam.example.com/am. To
@@ -28,10 +35,11 @@ Options:
   --config-file <file>  A JSON file that lists the SAML providers and circles of
                         trust to pull, with replacements. Without it, every
                         provider and every circle of trust of every realm is
-                        pulled. The realm argument narrows a pull without a
-                        file; with a file the realms of the file are pulled and
-                        the realm argument is not used. Cannot be used with -i
-                        or --cot-id.
+                        pulled. The realm argument (or FRODO_REALM) narrows the
+                        pull, also with a file: the entries of the file for
+                        other realms are not used, and a file that lists nothing
+                        for the realm is refused. Cannot be used with -i or
+                        --cot-id.
   --cot-id <id>         Circle of trust id. If specified, pulls only that circle
                         of trust. Needs a single realm (the realm argument).
                         Cannot be used with -i or --config-file.

@@ -1,7 +1,9 @@
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportCIMDProfiles } from '../../../ops/CIMDProfileConfigOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import { PLACEHOLDER_VALUES_RULE } from '../../../utils/domain/PlaceholderValues';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
@@ -14,7 +16,9 @@ export default function setup() {
   program
     .summary('Import CIMD profiles from the files written by pull.')
     .description(
-      'Import CIMD profiles from the files realms/<realm>/realm-config/agents/CIMDProfile/<name>.json that "pull oauth-cimd-profiles" writes, from the working directory (-D). A profile that does not exist is created and one that does is replaced by exactly what the file holds: what the file leaves out is removed. Each ${NAME} in a file is filled from -E/--env NAME=value, else from --env-file, else from the environment variable NAME of the process (a file that names a variable copies its value into what is pushed). No profile is ever deleted. The scripts and journeys that a profile names must exist already, so push those first. A realm or a deployment that does not offer CIMD profiles is skipped with a warning.'
+      'Import CIMD profiles from the files realms/<realm>/realm-config/agents/CIMDProfile/<name>.json that "pull oauth-cimd-profiles" writes, from the working directory (-D). A profile that does not exist is created and one that does is replaced by exactly what the file holds: what the file leaves out is removed. Each ${NAME} in a file ' +
+        PLACEHOLDER_VALUES_RULE +
+        ' No profile is ever deleted. The scripts and journeys that a profile names must exist already, so push those first. A realm or a deployment that does not offer CIMD profiles is skipped with a warning.'
     )
     .addOption(
       selectorOption(
@@ -59,6 +63,12 @@ export default function setup() {
       );
 
       if (await getTokens()) {
+        if (
+          refusesRootRealmOfCloud(realmOfRun(command, realm), 'CIMD profiles')
+        ) {
+          process.exitCode = 1;
+          return;
+        }
         verboseMessage(
           options.profileId
             ? `Importing CIMD profile "${options.profileId}".`

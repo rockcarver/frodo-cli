@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull locales' should be expected english 1`] = `
 "Usage: frodo config pull locales [options] [host] [realm] [username] [password]
 
-[Experimental] Export locales.
+Export locales.
 
 Arguments:
   host                  AM base URL, e.g.: https://cdk.iam.example.com/am. To

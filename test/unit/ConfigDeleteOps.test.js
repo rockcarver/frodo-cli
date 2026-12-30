@@ -43,6 +43,8 @@ const text = () => printed.map((entry) => entry.msg).join('\n');
 
 /** The names of `--include` with the ESV secrets in them: the plan has the step `secrets` only with them. */
 const SECRETS = new Set(['secrets']);
+/** Both names that add a step: with them a Cloud run has all 29. */
+const BOTH = new Set(['secrets', 'telemetry']);
 
 function request(overrides = {}) {
   return {
@@ -816,7 +818,7 @@ describe('the lines of the plan and of the question', () => {
 
   test('every type has a step now: the plan does not say that a type is left alone for want of one', async () => {
     const { deps } = recorder();
-    await runConfigDelete(request({ dryRun: true, include: SECRETS }), deps);
+    await runConfigDelete(request({ dryRun: true, include: BOTH }), deps);
     expect(text()).not.toContain('no step yet');
     expect(text()).toContain('Step 29/29 environment secrets');
   });
@@ -883,16 +885,17 @@ describe('--include secrets: the plan and the run', () => {
 
       const outcome = await runConfigDelete(request(options), deps);
 
-      expect(outcome).toEqual({ ok: true, steps: 28 });
+      expect(outcome).toEqual({ ok: true, steps: 27 });
       expect(calls.some((call) => call.startsWith('secrets@'))).toBe(false);
-      expect(text()).toContain('Step 28/28 environment variables');
+      expect(text()).toContain('Step 27/27 environment variables');
       expect(text()).not.toContain('environment secrets');
       expect(text().match(/Never touched:/g)).toHaveLength(1);
       expect(text().match(/--include secrets/g)).toHaveLength(1);
       expect(text()).toContain(ADDS_THEM);
-      // the secret is counted as a step that this run does not do, as every step that the scope leaves out is
+      // each step that was not named is counted as a step that this run does not do, as every step that the scope
+      // leaves out is
       expect(text()).toMatch(
-        /Summary: 28 steps (planned|run), 1 skipped \(not offered here, outside the scope or not included\)\./
+        /Summary: 27 steps (planned|run), 2 skipped \(not offered here, outside the scope or not included\)\./
       );
     }
   );
@@ -900,7 +903,7 @@ describe('--include secrets: the plan and the run', () => {
   test('with the name the run has the step, last, after the variables, and does not say that the secrets are left', async () => {
     const { calls, deps } = recorder();
 
-    const outcome = await runConfigDelete(request({ include: SECRETS }), deps);
+    const outcome = await runConfigDelete(request({ include: BOTH }), deps);
 
     expect(outcome).toEqual({ ok: true, steps: 29 });
     expect(calls.at(-2)).toBe('variables@bravo');
@@ -911,7 +914,7 @@ describe('--include secrets: the plan and the run', () => {
     expect(text()).toMatch(/Summary: 29 steps run, 0 skipped/);
   });
 
-  test('the 28 other steps run as before, with and without the name', async () => {
+  test('the 27 other steps run as before, with and without the name', async () => {
     const without = recorder();
     const included = recorder();
 
@@ -1008,6 +1011,107 @@ describe('--include secrets: the plan and the run', () => {
     );
 
     expect(calls.some((call) => call.startsWith('secrets@'))).toBe(false);
+  });
+});
+
+describe('--include telemetry: the plan and the run', () => {
+  const ADDS_THEM = 'the log exporters (--include telemetry adds them)';
+
+  test.each([
+    ['a plan', { dryRun: true }],
+    ['a run', { dryRun: false }],
+  ])(
+    'without the name %s has no step for the log exporters, and says once, in the line of what is never touched, that they are kept and what adds them',
+    async (_what, options) => {
+      const { calls, deps } = recorder();
+
+      await runConfigDelete(request(options), deps);
+
+      expect(calls.some((call) => call.startsWith('telemetry@'))).toBe(false);
+      expect(text()).not.toMatch(/Step \d+\/\d+ log exporters/);
+      expect(text().match(/Never touched:/g)).toHaveLength(1);
+      expect(text().match(/--include telemetry/g)).toHaveLength(1);
+      expect(text()).toContain(ADDS_THEM);
+    }
+  );
+
+  test('with the name the run has the step, and does not say that the log exporters are kept', async () => {
+    const without = recorder();
+    await runConfigDelete(request(), without.deps);
+    printed.length = 0;
+    const { calls, deps } = recorder();
+
+    const outcome = await runConfigDelete(
+      request({ include: new Set(['telemetry']) }),
+      deps
+    );
+
+    expect(outcome).toEqual({ ok: true, steps: 28 });
+    expect(calls.filter((call) => call.startsWith('telemetry@'))).toHaveLength(
+      1
+    );
+    expect(calls.filter((call) => !call.startsWith('telemetry@'))).toEqual(
+      without.calls
+    );
+    expect(text()).toMatch(/Step \d+\/28 log exporters/);
+    expect(text()).not.toContain(ADDS_THEM);
+    expect(text()).not.toContain('--include telemetry');
+  });
+
+  test.each([
+    ['--static', { static: true }, 'cloud', 'the scope is static only'],
+    [
+      '--realm-only',
+      { realmOnly: true },
+      'cloud',
+      'the scope leaves out the tenant configuration',
+    ],
+    [
+      'ForgeOps',
+      {},
+      'forgeops',
+      'a forgeops deployment has no log exporters',
+    ],
+    ['classic', {}, 'classic', 'a classic deployment has no log exporters'],
+  ])(
+    'the name with %s reaches nothing: one line says so, and the exit is 0',
+    async (_what, options, deployment, reason) => {
+      const { calls, deps } = recorder();
+
+      const outcome = await runConfigDelete(
+        request({
+          deployment,
+          scope: scopeOf(options),
+          include: new Set(['telemetry']),
+          dryRun: true,
+        }),
+        deps
+      );
+
+      expect(outcome.ok).toBe(true);
+      expect(calls.some((call) => call.startsWith('telemetry@'))).toBe(false);
+      expect(text()).toContain(
+        `--include telemetry was given, but ${reason}, so no log exporter is deleted.`
+      );
+      expect(text().match(/--include telemetry was given/g)).toHaveLength(1);
+      expect(text()).not.toContain(ADDS_THEM);
+    }
+  );
+
+  test('both names that reach nothing give a line each', async () => {
+    const { deps } = recorder();
+
+    await runConfigDelete(
+      request({
+        scope: scopeOf({ static: true }),
+        include: BOTH,
+        dryRun: true,
+      }),
+      deps
+    );
+
+    expect(text()).toContain('so no ESV secret is deleted.');
+    expect(text()).toContain('so no log exporter is deleted.');
   });
 });
 
@@ -1129,6 +1233,11 @@ describe('--include secrets: the line that is copied from the footer', () => {
     expect(
       rerunCommand({ host: 'matrix', include: ['secrets', 'secrets'] })
     ).toBe('frodo config delete --all --include secrets --yes matrix');
+    expect(
+      rerunCommand({ host: 'matrix', include: ['telemetry', 'secrets'] })
+    ).toBe(
+      'frodo config delete --all --include secrets --include telemetry --yes matrix'
+    );
   });
 
   test.each([
@@ -1199,9 +1308,9 @@ describe('--include secrets: the line of what is never touched', () => {
   });
 
   test('with the name it does not say that they are left alone: they are in the plan', () => {
-    const steps = stepsFor('cloud', scopeOf({}), SECRETS);
+    const steps = stepsFor('cloud', scopeOf({}), BOTH);
 
-    const line = neverTouchedLine(request({ include: SECRETS }), steps);
+    const line = neverTouchedLine(request({ include: BOTH }), steps);
 
     expect(line).not.toContain('ESV secrets');
     expect(line).not.toContain('--include');

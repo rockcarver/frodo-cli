@@ -248,6 +248,7 @@ function depsOf({ calls = [], baseline = rows(), steps = {} } = {}) {
       runs,
       resets: writers(calls),
       baselines: { cloud: baseline },
+      shippedRows: {},
       setRealm: (name) => {
         realm = name;
       },
@@ -262,9 +263,11 @@ const ALL = new Set([
   'audit',
   'authn',
   'cookie-domains',
+  'csp',
   'email-provider',
   'idm-authentication',
   'org-privileges',
+  'password-policy',
 ]);
 
 describe('(a) a plan sends no request that changes the tenant, and has the exit code of the run', () => {
@@ -352,16 +355,13 @@ describe('(b) a tenant whose values differ: a write only for the types that diff
 });
 
 describe('(c) a guarded type gets no call without --include and exactly one with it', () => {
-  test('without it, none of the seven is called, and each says so', async () => {
+  test('without it, none of the nine is called, and each says so', async () => {
     await tenantWith();
     const { calls, deps } = depsOf();
 
     await runConfigDelete(request(), deps);
 
     expect(calls.map((call) => call.split('@')[0])).toEqual([
-      'password-policy',
-      'password-policy',
-      'csp',
       'kba',
       'ui-config',
     ]);
@@ -369,6 +369,7 @@ describe('(c) a guarded type gets no call without --include and exactly one with
       'access-config',
       'audit',
       'cookie-domains',
+      'csp',
       'email-provider',
       'idm-authentication',
     ]) {
@@ -376,9 +377,11 @@ describe('(c) a guarded type gets no call without --include and exactly one with
         `Settings ${type}: spared: guarded, add --include ${type}`
       );
     }
-    expect(lines()).toContain(
-      'Settings authn (realm alpha): spared: guarded, add --include authn'
-    );
+    for (const type of ['authn', 'org-privileges', 'password-policy']) {
+      expect(lines()).toContain(
+        `Settings ${type} (realm alpha): spared: guarded, add --include ${type}`
+      );
+    }
   });
 });
 
@@ -447,7 +450,6 @@ describe('(e) one failing writer', () => {
 });
 
 describe('(f) a type without a row', () => {
-
   test('a baseline with no row at all, and no baseline: every type says so, no request is sent, and the exit code is 0', async () => {
     await tenantWith();
     for (const baseline of [baselineOf({ settings: [] }), undefined]) {

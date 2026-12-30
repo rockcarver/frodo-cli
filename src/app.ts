@@ -55,12 +55,19 @@ import settings from './cli/settings/settings';
 import shell from './cli/shell/shell';
 import theme from './cli/theme/theme';
 import { applyAirGapSwitchToState } from './ops/AirGapOps';
+import { applyPqcSwitchToState } from './ops/PqcOps';
 import { ENGINE_WORKER_ENV, startsAsEngine } from './ops/ShellWebServerOps';
 import { enableTemplateCatalogCache } from './utils/domain/ApplicationTemplateSource';
+import {
+  liveSecrets,
+  scrubKnownValues,
+  sensitiveNames,
+} from './utils/domain/McpResultScrub';
 import { applyEscapeSequenceTimeout } from './utils/interactive/EscapeSequenceTimeout';
 // The double-ESC exit-all unwind signal (consumers throw it; the
 // top-level catch below ends the session on it).
 import { EXIT_ALL_SIGNAL } from './utils/interactive/ExitAll';
+import { reportNamesTakenFromEnvironment } from './utils/operation/EnvironmentNames';
 import {
   activatePersistedTheme,
   ensureThemeDetectedIfNeeded,
@@ -71,6 +78,7 @@ import {
   debugMessage,
   printError,
   printMessage,
+  setDebugScrub,
   verboseMessage,
 } from './utils/terminal/Console';
 
@@ -79,11 +87,22 @@ applyEscapeSequenceTimeout();
 const { initConnectionProfiles } = frodo.conn;
 const { initTokenCache } = frodo.cache;
 
+// what a debug line says of the connection is taken out of it
+setDebugScrub((text) =>
+  scrubKnownValues(text, liveSecrets(state), sensitiveNames(state), {
+    errorText: true,
+  })
+);
+
 // Temporary mitigation: silence runtime deprecation warnings from transitive deps.
 process.noDeprecation = true;
 process.argv = normalizeExpandedHelpArgv(process.argv);
 
 (async () => {
+  // Post-quantum TLS (--require-pqc or FRODO_REQUIRE_PQC) is put in force before
+  // anything can connect: the update check below runs before the command line is
+  // parsed, and a tab engine of the web console starts here too.
+  applyPqcSwitchToState();
   // The tab engine of `frodo shell --web`, run by the native binary itself: the
   // web console starts its own executable with this variable and no command
   // line (see ENGINE_WORKER_ENV). The engine takes the place of the command line
@@ -184,12 +203,20 @@ process.argv = normalizeExpandedHelpArgv(process.argv);
     // (commander skips it), so an indicator the action left open would stay on
     // the screen and keep the render loop, and with it the process, alive.
     cleanupProgressIndicators();
+    // nor the postAction hook's report of what was taken from the environment
+    reportNamesTakenFromEnvironment();
     // The double-ESC exit-all unwind (docs/INTERACTIVE-COMMANDS.md): the
     // gesture's consumers throw EXIT_ALL_SIGNAL from any nesting depth;
     // reaching this handler IS the unwind -- the session simply ends
     // (nothing printed: every frame the gesture passed through erased
     // itself; a clean shell return is the whole point of the gesture).
-    if (e === EXIT_ALL_SIGNAL) return;
+    // The session was left before the command was done (the double Escape,
+    // or Cancel at the Ready step), so the exit code is 1 (record 0074). A
+    // live view, which the same keys quit, has set 0 before it threw.
+    if (e === EXIT_ALL_SIGNAL) {
+      process.exitCode ??= 1;
+      return;
+    }
     process.exitCode = 1;
     printError(e);
   }

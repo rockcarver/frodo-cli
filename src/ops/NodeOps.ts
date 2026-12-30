@@ -11,9 +11,11 @@ import {
   type NodeRefSkeletonInterface,
   type NodeSkeleton,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteCustomNodes } from '../configManagerOps/FrConfigCustomNodesOps';
 import { extractDataToFile, getExtractedData } from '../utils/Config';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -28,6 +30,8 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteCustomNodes } from './configManager/FrConfigCustomNodesOps';
+import { isEncryptedSecret, warnNotExtracted } from './ExportSecretsOps';
 import { isScriptExtracted } from './ScriptOps';
 import wordwrap from './utils/Wordwrap';
 
@@ -42,13 +46,7 @@ const {
   readNodeTypes,
   readNodeSchema,
 } = frodo.authn.node;
-const {
-  getTypedFilename,
-  saveToFile,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory } = frodo.utils;
 
 const { stringify } = frodo.utils.json;
 
@@ -651,6 +649,7 @@ export async function importCustomNodesFromFiles(
     );
     for (const file of customNodeFiles) {
       try {
+        refuseImportLinkOut(getFilePath(file));
         const importData = getCustomNodeExportFromFile(getFilePath(file));
         await importCustomNodes(
           undefined,
@@ -767,7 +766,8 @@ export async function deleteCustomNode(
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function deleteCustomNodes(
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const spinnerId = createProgressIndicator(
     'indeterminate',
@@ -777,7 +777,12 @@ export async function deleteCustomNodes(
   const run = new OperationRun({ unit: 'custom node', allowFailures });
   try {
     const report = run.resultCallback<CustomNodeSkeleton>();
-    for (const node of await readCustomNodes()) {
+    for (const node of withoutKept(
+      await readCustomNodes(),
+      'custom node',
+      keep,
+      (one) => ({ id: one._id, name: one.displayName })
+    )) {
       if (
         refuseListedId({
           run,
@@ -853,8 +858,12 @@ export async function previewCustomNodeDelete(
  * deleted.
  * @returns {Promise<boolean>} false if the custom nodes cannot be read, true otherwise
  */
-export async function printCustomNodesDeletePlan(): Promise<boolean> {
-  return configManagerDeleteCustomNodes(undefined, true, false);
+export async function printCustomNodesDeletePlan(
+  keep?: KeepRule
+): Promise<boolean> {
+  return keep === undefined
+    ? configManagerDeleteCustomNodes(undefined, true, false)
+    : configManagerDeleteCustomNodes(undefined, true, false, undefined, keep);
 }
 
 /**
@@ -900,7 +909,13 @@ export function extractCustomNodeScriptsToFiles(
     const nodes = nodeId
       ? [exportData.nodeTypes[nodeId]]
       : Object.values(exportData.nodeTypes);
+    const encrypted: string[] = [];
     for (const node of nodes) {
+      // a file of an encrypted script would be the script in the clear, or a file that no import reads
+      if (isEncryptedSecret(node.script)) {
+        encrypted.push(node.displayName);
+        continue;
+      }
       const scriptFileName = getTypedFilename(
         useNameForFiles ? node.displayName : node.serviceName,
         'nodeTypes',
@@ -911,6 +926,7 @@ export function extractCustomNodeScriptsToFiles(
         : node.script;
       node.script = extractDataToFile(scriptText, scriptFileName, directory);
     }
+    warnNotExtracted(encrypted);
     return true;
   } catch (error) {
     printError(error);

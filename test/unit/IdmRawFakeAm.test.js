@@ -310,15 +310,15 @@ suite('idm export and import of raw configuration objects', () => {
     it.each([
       [
         ['-a', '--raw'],
-        /option '-r, --raw' cannot be used with option '-a, --all'/,
+        /option '-a, --all' cannot be used with option '-r, --raw'/,
       ],
       [
         ['-A', '-D', 'd', '--raw'],
-        /option '-r, --raw' cannot be used with option '-A, --all-separate'/,
+        /option '-A, --all-separate' cannot be used with option '-r, --raw'/,
       ],
       [
         ['-e', 'e.json', '--raw'],
-        /option '-r, --raw' cannot be used with option '-e, --entities-file <entities-file>'/,
+        /option '-e, --entities-file <entities-file>' cannot be used with option '-r, --raw'/,
       ],
     ])(
       '%j is refused while the command line is read, before any login',
@@ -493,12 +493,14 @@ suite('idm export and import of raw configuration objects', () => {
         const object = { _id: 'sync', ...extra };
         write('odd.json', object);
 
+        // -y: the object holds no mapping, so writing it deletes the mappings of the tenant, which is asked about first
         const { code } = await idm('import', server, [
           '-i',
           'sync',
           '-f',
           'odd.json',
           '--raw',
+          '-y',
         ]);
 
         expect(code).toBe(0);
@@ -642,15 +644,15 @@ suite('idm export and import of raw configuration objects', () => {
     it.each([
       [
         ['-a', '-f', 'x.json', '--raw'],
-        /'-r, --raw' cannot be used with option '-a, --all'/,
+        /'-a, --all' cannot be used with option '-r, --raw'/,
       ],
       [
         ['-A', '-D', 'd', '--raw'],
-        /'-r, --raw' cannot be used with option '-A, --all-separate'/,
+        /'-A, --all-separate' cannot be used with option '-r, --raw'/,
       ],
       [
         ['-e', 'e.json', '-f', 'x.json', '--raw'],
-        /'-r, --raw' cannot be used with option '-e, --entities-file <entities-file>'/,
+        /'-e, --entities-file <entities-file>' cannot be used with option '-r, --raw'/,
       ],
     ])(
       '%j is refused while the command line is read, before any login',

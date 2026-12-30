@@ -1,0 +1,382 @@
+import cp from 'child_process';
+import { generateKeyPairSync } from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
+import { readRequests } from '../utils/FakeAmLog.js';
+import {
+  createShellTestHome,
+  removeShellTestHome,
+  runShellScenario,
+} from '../utils/ShellPty.js';
+import { startFakeAm } from '../utils/StartFakeAm.js';
+
+/**
+ * The questions of `frodo security mitigate` and `frodo security revert` on a real terminal against a fake tenant: one
+ * for each finding, the default is no, and only a yes writes. The commands run `dist/`: build with `npx tsdown` first.
+ */
+const hasPty =
+  process.platform !== 'win32' &&
+  cp.spawnSync('python3', ['-c', 'import pty']).status === 0;
+const suite = hasPty ? describe : describe.skip;
+
+const TIMEOUT = 180000;
+const FLAG = 'authenticationTreeCookieHttpOnly';
+const APPLY = 'Apply this change for finding';
+const PUT_BACK = 'Put back the change for finding';
+
+const waitFor = (regex) => ({ type: 'wait_plain', regex, timeoutMs: 60000 });
+const settle = { type: 'sleep', ms: 500 };
+/** Waits for the n-th question of a run, by a text that only it has, and answers it. */
+const answer = (question, text) => [
+  waitFor(question),
+  settle,
+  ...(text === 'ctrl_c'
+    ? [{ type: 'key', name: 'ctrl_c' }]
+    : [
+        { type: 'send', text },
+        { type: 'key', name: 'enter' },
+      ]),
+];
+const finish = [
+  { type: 'wait_exit', timeoutMs: 120000 },
+  { type: 'sleep', ms: 300 },
+];
+
+suite('security mitigate and security revert ask before each change', () => {
+  let home;
+  let recordPath;
+  let fakeAm;
+  let jwk;
+
+  beforeAll(() => {
+    ensureFrodoArtifact();
+    jwk = JSON.stringify(
+      generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({
+        format: 'jwk',
+      })
+    );
+  });
+
+  beforeEach(() => {
+    home = createShellTestHome();
+    recordPath = path.join(home, 'requests.jsonl');
+  });
+
+  afterEach(() => {
+    fakeAm?.stop();
+    fakeAm = undefined;
+    removeShellTestHome(home);
+  });
+
+  async function tenant({ realms = ['alpha', 'bravo'], ...options } = {}) {
+    const settings = () => ({
+      _id: '',
+      trees: { [FLAG]: false },
+      accountlockout: { loginFailureLockoutMode: false },
+    });
+    fakeAm = await startFakeAm({
+      recordPath,
+      journey: 'service-account',
+      realms,
+      authnSettings: Object.fromEntries(
+        realms.map((realm) => [realm, settings()])
+      ),
+      answerRequests: [
+        {
+          method: 'GET',
+          path: '/environment/info',
+          body: { immutable: false, locked: false },
+        },
+      ],
+      // `-a` reads the journeys as well, as the library writes them too: a realm without journeys lists none
+      emptyCollections: true,
+      ...options,
+    });
+  }
+
+  function run(verb, args, actions) {
+    return runShellScenario({
+      homeDir: home,
+      cwd: home,
+      allowPrompting: true,
+      env: {
+        FRODO_HOST: '',
+        FRODO_REALM: '',
+        FRODO_USERNAME: '',
+        FRODO_PASSWORD: '',
+        FRODO_CREDENTIAL: '',
+        FRODO_NO_PROMPT: '',
+        FRODO_NO_UPDATE_CHECK: '1',
+        FRODO_CONNECTION_PROFILES_PATH: path.join(home, 'Connections.json'),
+        FRODO_SA_ID: 'test-account',
+        FRODO_SA_JWK: jwk,
+        NO_COLOR: '__FRODO_PTY_MITIGATE__',
+      },
+      args: [
+        'security',
+        verb,
+        ...args,
+        `http://127.0.0.1:${fakeAm.port}/am`,
+        '--type',
+        'cloud',
+      ],
+      actions: [...actions, ...finish],
+    });
+  }
+
+  const writes = () =>
+    readRequests(recordPath)
+      .filter((request) => request.method === 'PUT')
+      .map((request) =>
+        request.url.includes('/realms/alpha/') ? 'alpha' : 'bravo'
+      );
+
+  const journals = () => {
+    const folder = path.join(home, '.frodo/security-scan');
+    return fs.existsSync(folder)
+      ? fs.readdirSync(folder).filter((file) => file.endsWith('.journal.json'))
+      : [];
+  };
+
+  test.each([
+    ['n', 'n', 1],
+    ['nothing, which takes the default no', '', 1],
+    ['Ctrl+C', 'ctrl_c', 130],
+  ])(
+    'answering %s writes nothing',
+    async (_what, text, exitCode) => {
+      await tenant({ realms: ['alpha'] });
+      const result = await run('mitigate', ['-a'], answer(APPLY, text));
+      expect(result.exitCode).toBe(exitCode);
+      expect(writes()).toEqual([]);
+      expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'each finding is asked about on its own: a no for the first and a yes for the second writes only the second',
+    async () => {
+      await tenant();
+      const result = await run(
+        'mitigate',
+        ['-a'],
+        [
+          ...answer(`${APPLY}[^?]*realm /alpha`, 'n'),
+          ...answer(`${APPLY}[^?]*realm /bravo`, 'y'),
+        ]
+      );
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain('Not approved');
+      expect(result.plainOutput.indexOf('confirm:')).toBeLessThan(
+        result.plainOutput.indexOf(APPLY)
+      );
+      expect(writes()).toEqual(['bravo']);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a yes writes, and a revert asks too: a no leaves it, a yes puts it back',
+    async () => {
+      await tenant();
+      const applied = await run(
+        'mitigate',
+        ['-a'],
+        [
+          ...answer(`${APPLY}[^?]*realm /alpha`, 'y'),
+          ...answer(`${APPLY}[^?]*realm /bravo`, 'n'),
+        ]
+      );
+      expect(applied.plainOutput).toContain('Applied:');
+      expect(writes()).toEqual(['alpha']);
+      const [journal] = journals();
+      const [entry] = JSON.parse(
+        fs.readFileSync(
+          path.join(home, '.frodo/security-scan', journal),
+          'utf8'
+        )
+      ).journal.entries;
+
+      const declined = await run(
+        'revert',
+        ['-i', entry.findingId],
+        answer(PUT_BACK, 'n')
+      );
+      expect(declined.exitCode).toBe(1);
+      expect(writes()).toEqual(['alpha']);
+
+      const reverted = await run(
+        'revert',
+        ['-i', entry.findingId],
+        answer(PUT_BACK, 'y')
+      );
+      expect(reverted.exitCode).toBe(0);
+      expect(reverted.plainOutput).toContain('Reverted:');
+      expect(writes()).toEqual(['alpha', 'alpha']);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'nothing is written before the last question: a yes and then Ctrl+C writes nothing',
+    async () => {
+      await tenant();
+      const result = await run(
+        'mitigate',
+        ['-a'],
+        [
+          ...answer(`${APPLY}[^?]*realm /alpha`, 'y'),
+          ...answer(`${APPLY}[^?]*realm /bravo`, 'ctrl_c'),
+        ]
+      );
+      expect(result.exitCode).toBe(130);
+      expect(writes()).toEqual([]);
+      expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  /** Mitigates both realms without a terminal: the journal holds an entry of each, that of alpha first. */
+  async function twoEntries(options = {}) {
+    await tenant(options);
+    const applied = await run('mitigate', ['-a', '-y'], []);
+    expect(applied.exitCode).toBe(0);
+    const file = path.join(home, '.frodo/security-scan', journals()[0]);
+    const [first, second] = ['/alpha', '/bravo'].map(
+      (realm) =>
+        JSON.parse(fs.readFileSync(file, 'utf8')).journal.entries.find(
+          (entry) => entry.realm === realm
+        ).findingId
+    );
+    return {
+      file,
+      ids: ['-i', first, '-i', second],
+      first,
+      second,
+    };
+  }
+
+  test(
+    'a revert writes nothing before the last question either',
+    async () => {
+      const { file, ids, first, second } = await twoEntries();
+      const before = fs.readFileSync(file, 'utf8');
+      const result = await run('revert', ids, [
+        ...answer(`${PUT_BACK} ${first}`, 'y'),
+        ...answer(`${PUT_BACK} ${second}`, 'ctrl_c'),
+      ]);
+      expect(result.exitCode).toBe(130);
+      // the two writes of the mitigation and no other
+      expect(writes()).toEqual(['alpha', 'bravo']);
+      expect(fs.readFileSync(file, 'utf8')).toBe(before);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a revert without a realm asks about the entries of every realm, and writes nothing before the last question',
+    async () => {
+      await tenant();
+      expect((await run('mitigate', ['-a', '-y'], [])).exitCode).toBe(0);
+      const file = path.join(home, '.frodo/security-scan', journals()[0]);
+      const before = fs.readFileSync(file, 'utf8');
+      const { entries } = JSON.parse(before).journal;
+      const ids = entries.flatMap((entry) => ['-i', entry.findingId]);
+
+      const stopped = await run('revert', ids, [
+        ...answer(`${PUT_BACK}[^?]*realm /alpha`, 'y'),
+        ...answer(`${PUT_BACK}[^?]*realm /bravo`, 'ctrl_c'),
+      ]);
+      expect(stopped.exitCode).toBe(130);
+      expect(writes()).toEqual(['alpha', 'bravo']);
+      expect(fs.readFileSync(file, 'utf8')).toBe(before);
+
+      const second = await run('revert', ids, [
+        ...answer(`${PUT_BACK}[^?]*realm /alpha`, 'n'),
+        ...answer(`${PUT_BACK}[^?]*realm /bravo`, 'y'),
+      ]);
+      expect(second.exitCode).toBe(1);
+      expect(writes()).toEqual(['alpha', 'bravo', 'bravo']);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a revert asks nothing when the plan of a later entry cannot be read',
+    async () => {
+      // the mitigation with -a reads the settings of a realm six times (the scan twice: for the cookie check and for
+      // the default journey), then each entry once
+      const { ids } = await twoEntries({
+        failRequests: [
+          {
+            method: 'GET',
+            path: '/realms/bravo/realm-config/authentication',
+            nth: 7,
+          },
+        ],
+      });
+      const result = await run('revert', ids, []);
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain(
+        'Nothing was asked and nothing was changed'
+      );
+      expect(result.plainOutput).not.toContain(PUT_BACK);
+      expect(writes()).toEqual(['alpha', 'bravo']);
+    },
+    TIMEOUT
+  );
+
+  // the reads of alpha: the scan (twice, for the cookie check and for the default journey), then the plan, then the plan
+  // that the library makes to say whether it would write
+  test.each([
+    ['the plan', 3],
+    ['the question to the library whether it would write', 4],
+  ])(
+    'a finding for which the read of %s fails is not asked about, and neither is any other',
+    async (_what, nth) => {
+      await tenant({
+        failRequests: [
+          {
+            method: 'GET',
+            path: '/realms/alpha/realm-config/authentication',
+            nth,
+          },
+        ],
+      });
+      const result = await run('mitigate', ['-a'], []);
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain(
+        'Nothing was asked and nothing was changed'
+      );
+      expect(result.plainOutput).not.toContain(APPLY);
+      expect(writes()).toEqual([]);
+      expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a list that could not be completed is not asked about, and nothing is written',
+    async () => {
+      await tenant({
+        failRequests: [
+          {
+            method: 'GET',
+            path: '/realms/bravo/realm-config/authentication',
+          },
+        ],
+      });
+      const result = await run('mitigate', ['-a', '--allow-failures'], []);
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain(
+        'Nothing was asked and nothing was changed'
+      );
+      expect(result.plainOutput).not.toContain(APPLY);
+      expect(writes()).toEqual([]);
+      expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
+});

@@ -945,7 +945,8 @@ add(
   {
     ...PUSH,
     env: {},
-    id: 'apps push: an application named applications is one failure like any other, --allow-failures keeps the exit code',
+    id: 'apps push: an application named applications is one failure like any other, and it is not forgiven because it is named',
+    exit: 1,
     args: ['push', 'apps', 'alpha', '-n', 'applications', '--allow-failures'],
     files: {
       [`${folder('applications')}/application.json`]: record({

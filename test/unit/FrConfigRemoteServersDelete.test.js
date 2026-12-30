@@ -2,23 +2,25 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
  * The delete of connector servers: the operation behind `frodo connector
- * server delete` (`configManagerDeleteRemoteServers` in src/configManagerOps/
+ * server delete` (`configManagerDeleteRemoteServers` in src/ops/configManager/
  * FrConfigRemoteServersOps.ts), with the library replaced by a stub that keeps
  * the configuration of the connector servers in memory and records every call
- * in order. The lookup of the library is a stub that answers from the same
- * memory, so a test can change the configuration between the lookup and the
- * write. The run tracker, the cause helper, the helpers of the delete and the
- * module under test are real.
+ * in order. The lookup and the delete of one connector server are stubs that
+ * answer from the same memory; what the library sends for that delete, and what
+ * it does when the configuration changed or does not read back as written, is in
+ * the library, and ConfigManagerDeleteRemoteServersFakeTenant.test.js runs it.
+ * The run tracker, the cause helper, the helpers of the delete and the module
+ * under test are real.
  *
  * What it pins, for a named delete: the connector server is looked up in the
  * list of the configuration (an exact, case-sensitive match) and the LISTED name
  * is what is deleted; a connector server that is not there fails the command
  * whatever `--allow-failures` says, also in a dry run; anything that still names
  * it (a server cluster, a connector) stops the delete until `--force`, which
- * removes the name from the server clusters in the one write that deletes it
- * (`--keep-links` leaves them) and lists what it left alone; a configuration that
- * changed after the lookup, or that does not read back as it was written, is not
- * left changed. For a delete of all: the plan looks up what names the connector
+ * removes the name from the server clusters as it deletes it (`--keep-links`
+ * leaves them) and lists what it left alone; a delete that the library says did
+ * not go as planned fails the command whatever `--allow-failures` says. For a
+ * delete of all: the plan looks up what names the connector
  * servers once, for all of them, and a real run looks up nothing and writes once
  * for each connector server.
  */
@@ -27,6 +29,7 @@ const readConfigEntity = jest.fn();
 const updateConfigEntity = jest.fn();
 const importConfigEntities = jest.fn();
 const findConnectorServerReferences = jest.fn();
+const deleteConnectorServer = jest.fn();
 const printMessage = jest.fn();
 const printError = jest.fn();
 
@@ -34,7 +37,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: {
     idm: {
       config: { readConfigEntity, updateConfigEntity, importConfigEntities },
-      connector: { findConnectorServerReferences },
+      connector: { findConnectorServerReferences, deleteConnectorServer },
     },
     utils: {
       getFilePath: jest.fn(),
@@ -53,7 +56,11 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
 }));
 
 const { configManagerDeleteRemoteServers } =
-  await import('../../src/configManagerOps/FrConfigRemoteServersOps');
+  await import('../../src/ops/configManager/FrConfigRemoteServersOps');
+const { removeServerFromEntity } =
+  await import('../../src/ops/RemoteServerReferenceClearing');
+const { ERROR_CODE_HINTS } =
+  await import('../../src/utils/terminal/ErrorCodeHints');
 
 const CONFIG_ID = 'provisioner.openicf.connectorinfoprovider';
 
@@ -138,6 +145,19 @@ beforeEach(() => {
     store = structuredClone(onWrite(structuredClone(body), structuredClone(store)));
     return store;
   });
+  // what the library's delete of one connector server answers, from what the stub tenant holds: what it sends, and
+  // its checks of the configuration, are the library's (ConfigManagerDeleteRemoteServersFakeTenant.test.js shows them)
+  deleteConnectorServer
+    .mockReset()
+    .mockImplementation(async (name, { removeFromClusters }) => {
+      const { entity, emptied } = removeServerFromEntity(
+        store,
+        name,
+        removeFromClusters
+      );
+      store = entity;
+      return { removedFrom: removeFromClusters, emptied };
+    });
   findConnectorServerReferences
     .mockReset()
     .mockImplementation(async (argument) => {
@@ -171,19 +191,24 @@ const levelOf = (text) =>
   printMessage.mock.calls.find(([message]) =>
     String(message).includes(text)
   )?.[1];
-/** The bodies that were written, in order. */
+/** The bodies that a delete of all wrote, in order. */
 const writes = () => updateConfigEntity.mock.calls.map(([, body]) => body);
+/** What the delete of one connector server was asked, in order: the name and the options. */
+const deletes = () => deleteConnectorServer.mock.calls;
+/** An error of the library's delete that has one of its codes. */
+const libraryError = (code, message) =>
+  Object.assign(new Error(message), { name: 'FrodoError', code });
 /** What the configuration holds as connector servers now. */
 const serversNow = () => namesIn(store);
 
 describe('a named delete of a connector server that nothing names', () => {
-  test('writes the configuration once, without that entry and without anything else changed, and says so', async () => {
+  test('asks the library to delete the listed name, with no server cluster to change and none seen, and says so', async () => {
     expect(await configManagerDeleteRemoteServers('free')).toBe(true);
 
-    const expected = configuration();
-    expected.remoteConnectorClients.splice(3, 1);
-    expect(writes()).toEqual([expected]);
-    expect(updateConfigEntity.mock.calls[0][0]).toBe(CONFIG_ID);
+    expect(deletes()).toEqual([
+      ['free', { removeFromClusters: [], seenClusters: [] }],
+    ]);
+    expect(updateConfigEntity).not.toHaveBeenCalled();
     expect(output()).toContain("Deleted connector server 'free'.");
     expect(printError).not.toHaveBeenCalled();
   });
@@ -200,19 +225,10 @@ describe('a named delete of a connector server that nothing names', () => {
     expect(serversNow()).toEqual(['asdf', 'third', 'free']);
   });
 
-  test('reads the configuration again after the write, to check it', async () => {
-    await configManagerDeleteRemoteServers('free');
-
-    // the list of the operation, the check before the write, and the read back
-    expect(readConfigEntity.mock.calls.length).toBeGreaterThanOrEqual(3);
-    expect(readConfigEntity.mock.invocationCallOrder.at(-1)).toBeGreaterThan(
-      updateConfigEntity.mock.invocationCallOrder[0]
-    );
-  });
-
   test('a dry run reads, says what would be deleted, and writes nothing', async () => {
     expect(await configManagerDeleteRemoteServers('free', true)).toBe(true);
 
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
     expect(updateConfigEntity).not.toHaveBeenCalled();
     expect(output()).toContain("Dry run: would delete connector server 'free'.");
     expect(output()).toContain('Nothing else names the connector server.');
@@ -220,7 +236,9 @@ describe('a named delete of a connector server that nothing names', () => {
   });
 
   test('a write that the library refuses ends in one summary and exit 1; --allow-failures keeps it at 0', async () => {
-    updateConfigEntity.mockReset().mockRejectedValue(new Error('IDM said no'));
+    deleteConnectorServer
+      .mockReset()
+      .mockRejectedValue(new Error('IDM said no'));
 
     expect(await configManagerDeleteRemoteServers('free')).toBe(false);
     expect(printError).toHaveBeenCalled();
@@ -242,7 +260,7 @@ describe('a named connector server that is not in the list', () => {
 
       expect(output()).toContain(`Connector server '${typed}' not found.`);
       expect(levelOf('not found')).toBe('error');
-      expect(updateConfigEntity).not.toHaveBeenCalled();
+      expect(deleteConnectorServer).not.toHaveBeenCalled();
       expect(serversNow()).toEqual(['asdf', 'rcs', 'third', 'free']);
     }
   );
@@ -257,8 +275,10 @@ describe('a named connector server that is not in the list', () => {
       await configManagerDeleteRemoteServers('NOPE', false, true, { force: true })
     ).toBe(false);
 
-    expect(updateConfigEntity).not.toHaveBeenCalled();
-    expect(printMessage.mock.calls.filter(([, level]) => level === 'error')).toHaveLength(4);
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
+    expect(
+      printMessage.mock.calls.filter(([, level]) => level === 'error')
+    ).toHaveLength(4);
   });
 
   test('says what still names the missing name, as a warning', async () => {
@@ -328,7 +348,7 @@ describe('arguments and a configuration that cannot be used', () => {
 
     expect(output()).toContain('Skipped 2 entries of the list of connector servers that have no name');
     expect(levelOf('Skipped 2 entries')).toBe('warn');
-    // the nameless entries stay where they were
+    // the nameless entries are not selected
     expect(store.remoteConnectorClients).toEqual([
       { enabled: true, name: 'asdf', useSSL: true },
       { enabled: true, name: 'rcs', useSSL: true },
@@ -343,7 +363,7 @@ describe('arguments and a configuration that cannot be used', () => {
 
     expect(await configManagerDeleteRemoteServers('free')).toBe(true);
 
-    expect(writes()).toHaveLength(1);
+    expect(deletes()).toHaveLength(1);
     expect(serversNow()).toEqual(['asdf', 'rcs', 'third']);
     expect(output().match(/Deleted connector server 'free'/g)).toHaveLength(1);
   });
@@ -358,7 +378,7 @@ describe('a named connector server that something still names, without --force',
     expect(output()).toContain("Connector server 'third' is still named by:\n  - server cluster 'other' (serversList), soft");
     expect(output()).toContain('Nothing was deleted. --force deletes it anyway');
     expect(levelOf('is still named by')).toBe('error');
-    expect(updateConfigEntity).not.toHaveBeenCalled();
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
   });
 
   test('a connector stops the delete: it is named with its field and its flag', async () => {
@@ -368,7 +388,7 @@ describe('a named connector server that something still names, without --force',
 
     expect(output()).toContain("  - connector 'zion' (connectorRef.connectorHostRef), hard");
     expect(output()).toContain('Nothing was deleted.');
-    expect(updateConfigEntity).not.toHaveBeenCalled();
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
   });
 
   test('every holder is named, the server clusters first', async () => {
@@ -382,15 +402,17 @@ describe('a named connector server that something still names, without --force',
   test('--allow-failures never turns it into success', async () => {
     expect(await configManagerDeleteRemoteServers('third', false, true)).toBe(false);
 
-    expect(updateConfigEntity).not.toHaveBeenCalled();
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
     expect(output()).not.toContain('The exit code stays 0');
   });
 
   test('a dry run says the delete would be refused, and fails', async () => {
     expect(await configManagerDeleteRemoteServers('third', true)).toBe(false);
 
-    expect(output()).toContain('Dry run: the delete would be refused. Connector server');
-    expect(updateConfigEntity).not.toHaveBeenCalled();
+    expect(output()).toContain(
+      'Dry run: the delete would be refused. Connector server'
+    );
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
   });
 
   test('a lookup that cannot read a source refuses, names the source, and deletes nothing', async () => {
@@ -401,30 +423,39 @@ describe('a named connector server that something still names, without --force',
     expect(output()).toContain("Cannot tell what still names connector server 'free'");
     expect(output()).toContain('Error reading the server clusters');
     expect(output()).toContain('Error reading the connectors');
-    expect(output()).toContain('Nothing was deleted. --force deletes the connector server without that check.');
-    expect(updateConfigEntity).not.toHaveBeenCalled();
+    expect(output()).toContain(
+      'Nothing was deleted. --force deletes the connector server without that check.'
+    );
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
   });
 
   test('a lookup that cannot read a source still refuses with --allow-failures', async () => {
     unreadable = ['the connectors'];
 
-    expect(await configManagerDeleteRemoteServers('free', false, true)).toBe(false);
-    expect(updateConfigEntity).not.toHaveBeenCalled();
+    expect(await configManagerDeleteRemoteServers('free', false, true)).toBe(
+      false
+    );
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
   });
 });
 
 describe('a named delete with --force', () => {
   const force = { force: true };
 
-  test('writes the configuration once: without the connector server and without its name in the server clusters, and nothing else changed', async () => {
-    expect(await configManagerDeleteRemoteServers('rcs', false, false, force)).toBe(true);
+  test('asks the library to delete it and its name in the server clusters that the lookup saw', async () => {
+    expect(
+      await configManagerDeleteRemoteServers('rcs', false, false, force)
+    ).toBe(true);
 
-    const expected = configuration();
-    expected.remoteConnectorClients.splice(1, 1);
-    expected.remoteConnectorClientsGroups[0].serversList = [{ name: 'asdf' }];
-    expected.remoteConnectorClientsGroups[1].serversList = [];
-    expect(writes()).toEqual([expected]);
-    expect(store).toEqual(expected);
+    expect(deletes()).toEqual([
+      [
+        'rcs',
+        {
+          removeFromClusters: ['cluster', 'solo'],
+          seenClusters: ['cluster', 'solo'],
+        },
+      ],
+    ]);
   });
 
   test('prints what it deleted, which server clusters lost the name, which have no connector server left, and what it left alone', async () => {
@@ -440,11 +471,11 @@ describe('a named delete with --force', () => {
     expect(levelOf('Left alone')).toBe('warn');
   });
 
-  test('changes no connector: nothing but the one configuration is written', async () => {
+  test('writes nothing itself: the one delete of the library is all it asks for', async () => {
     await configManagerDeleteRemoteServers('third', false, false, force);
 
-    expect(updateConfigEntity).toHaveBeenCalledTimes(1);
-    expect(updateConfigEntity.mock.calls[0][0]).toBe(CONFIG_ID);
+    expect(deleteConnectorServer).toHaveBeenCalledTimes(1);
+    expect(updateConfigEntity).not.toHaveBeenCalled();
   });
 
   test('--keep-links leaves the server clusters as they are, says so, and still deletes the connector server', async () => {
@@ -452,10 +483,12 @@ describe('a named delete with --force', () => {
       await configManagerDeleteRemoteServers('rcs', false, false, { force: true, keepLinks: true })
     ).toBe(true);
 
-    const expected = configuration();
-    expected.remoteConnectorClients.splice(1, 1);
-    expect(writes()).toEqual([expected]);
-    expect(output()).toContain('Kept the name in these server clusters (--keep-links):');
+    expect(deletes()).toEqual([
+      ['rcs', { removeFromClusters: [], seenClusters: ['cluster', 'solo'] }],
+    ]);
+    expect(output()).toContain(
+      'Kept the name in these server clusters (--keep-links):'
+    );
     expect(output()).toContain("  - server cluster 'cluster' (serversList)");
     expect(output()).not.toContain('Removed connector server');
   });
@@ -463,8 +496,10 @@ describe('a named delete with --force', () => {
   test('a dry run writes nothing and prints the plan: what the write would remove and what it would leave', async () => {
     expect(await configManagerDeleteRemoteServers('third', true, false, force)).toBe(true);
 
-    expect(updateConfigEntity).not.toHaveBeenCalled();
-    expect(output()).toContain("Dry run: would delete connector server 'third'.");
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
+    expect(output()).toContain(
+      "Dry run: would delete connector server 'third'."
+    );
     expect(output()).toContain("    - server cluster 'other' (serversList)");
     expect(output()).toContain("Server cluster 'other' would have no connector server left.");
     expect(output()).toContain("    - connector 'zion' (connectorRef.connectorHostRef), hard");
@@ -494,9 +529,10 @@ describe('a named delete with --force', () => {
     expect(output()).toContain("Cannot tell what still names connector server 'rcs'");
     expect(output()).toContain('Because --force was given, the connector server is deleted without that check');
     expect(levelOf('Because --force was given')).toBe('warn');
-    const expected = configuration();
-    expected.remoteConnectorClients.splice(1, 1);
-    expect(writes()).toEqual([expected]);
+    // nothing was seen, so there is nothing to compare, and no server cluster to change
+    expect(deletes()).toEqual([
+      ['rcs', { removeFromClusters: [], seenClusters: undefined }],
+    ]);
   });
 
   test('a dry run of that says it would', async () => {
@@ -504,78 +540,79 @@ describe('a named delete with --force', () => {
 
     expect(await configManagerDeleteRemoteServers('rcs', true, false, force)).toBe(true);
 
-    expect(output()).toContain('the connector server would be deleted without that check');
-    expect(output()).toContain('What else names the connector server is not known');
-    expect(updateConfigEntity).not.toHaveBeenCalled();
+    expect(output()).toContain(
+      'the connector server would be deleted without that check'
+    );
+    expect(output()).toContain(
+      'What else names the connector server is not known'
+    );
+    expect(deleteConnectorServer).not.toHaveBeenCalled();
   });
 });
 
-describe('a configuration that is not as it was looked up', () => {
-  test('a server cluster that was added after the lookup: nothing is written, the command fails, also with --allow-failures', async () => {
-    afterLookup = () => {
-      store.remoteConnectorClientsGroups.push({
-        name: 'late',
-        serversList: [{ name: 'rcs' }],
-      });
-    };
-
-    expect(
-      await configManagerDeleteRemoteServers('rcs', false, true, { force: true })
-    ).toBe(false);
-
-    expect(updateConfigEntity).not.toHaveBeenCalled();
-    expect(output()).toContain('changed after they were looked up');
-    expect(output()).toContain('nothing was written');
-    expect(levelOf('nothing was written')).toBe('error');
-  });
-
-  test('a connector server that was deleted by someone else after the lookup: nothing is written and the command fails', async () => {
-    afterLookup = () => {
-      store.remoteConnectorClients = store.remoteConnectorClients.filter(
-        (entry) => entry.name !== 'free'
+describe('a delete that the library says did not go as planned', () => {
+  test('a connector server that is gone by the time of the delete was changed by someone else: no advice about names, and false also with --allow-failures', async () => {
+    deleteConnectorServer
+      .mockReset()
+      .mockRejectedValue(
+        libraryError('CONNECTOR_SERVER_NOT_FOUND', 'the words of the library')
       );
-    };
 
-    expect(await configManagerDeleteRemoteServers('free')).toBe(false);
+    expect(await configManagerDeleteRemoteServers('free', false, true)).toBe(
+      false
+    );
 
-    expect(updateConfigEntity).not.toHaveBeenCalled();
-    expect(output()).toContain("Connector server 'free' is not in the configuration any more");
+    expect(printMessage).toHaveBeenCalledWith(
+      "Connector server 'free' is not in the configuration any more, it was changed by someone else: nothing was written.",
+      'error'
+    );
+    expect(printError).not.toHaveBeenCalled();
+    expect(output()).not.toContain(
+      ERROR_CODE_HINTS.CONNECTOR_SERVER_NOT_FOUND
+    );
+    expect(output()).not.toContain('failed:');
   });
 
-  test('IDM that keeps something else than it was sent: the original is written back, the command fails, also with --allow-failures', async () => {
-    const original = configuration();
-    let first = true;
-    onWrite = (body) => {
-      if (!first) return body;
-      first = false;
-      return { ...body, connectorsLocation: 'other' };
-    };
+  test.each([
+    [
+      'CONNECTOR_SERVER_CONFIG_CHANGED',
+      "The server clusters that list connector server 'free' are not the ones that were seen: nothing was written.",
+    ],
+    [
+      'CONNECTOR_SERVER_CONFIG_RESTORED',
+      "It was written back as it was before, and connector server 'free' is not deleted.",
+    ],
+    [
+      'CONNECTOR_SERVER_CONFIG_STATE_UNKNOWN',
+      'It could NOT be written back as it was before.',
+    ],
+  ])(
+    '%s is printed with its hint, and is false also with --allow-failures',
+    async (code, message) => {
+      const error = libraryError(code, message);
+      deleteConnectorServer.mockReset().mockRejectedValue(error);
 
-    expect(
-      await configManagerDeleteRemoteServers('rcs', false, true, { force: true })
-    ).toBe(false);
+      expect(await configManagerDeleteRemoteServers('free', false, true)).toBe(
+        false
+      );
 
-    expect(writes()).toHaveLength(2);
-    expect(writes()[1]).toEqual(original);
-    expect(store).toEqual(original);
-    expect(output()).toContain('connectorsLocation');
-    expect(output()).toContain('written back as it was before');
-    expect(output()).not.toContain('other');
-    expect(output()).not.toContain('Deleted connector server');
-  });
+      expect(printError).toHaveBeenCalledTimes(1);
+      expect(printError).toHaveBeenCalledWith(error);
+      expect(output()).toContain(ERROR_CODE_HINTS[code]);
+      expect(output()).not.toContain('Deleted connector server');
+      expect(output()).not.toContain('failed:');
+    }
+  );
 
-  test('IDM that keeps something else, and a write back that fails: the command says what stays changed', async () => {
-    let count = 0;
-    updateConfigEntity.mockReset().mockImplementation(async (id, body) => {
-      count += 1;
-      if (count === 2) throw new Error('refused');
-      store = { ...structuredClone(body), connectorsLocation: 'other' };
-    });
+  test('an error of the library with another code is a failed delete, which --allow-failures forgives', async () => {
+    deleteConnectorServer
+      .mockReset()
+      .mockRejectedValue(libraryError('PROXY_UNREACHABLE', 'no proxy'));
 
-    expect(await configManagerDeleteRemoteServers('rcs', false, false, { force: true })).toBe(false);
-
-    expect(output()).toContain('could NOT be written back');
-    expect(output()).toContain('the write failed (refused)');
+    expect(await configManagerDeleteRemoteServers('free', false, true)).toBe(
+      true
+    );
+    expect(output()).toContain('1 of 1 connector server failed:');
   });
 });
 

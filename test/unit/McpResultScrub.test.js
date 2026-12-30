@@ -243,7 +243,7 @@ describe('scrubKnownValues: the lines of the sensitive headers', () => {
     );
   });
 
-  // The library keeps the list in src/utils/SensitiveDataUtils.ts and does not export it (this
+  // The library keeps the list in src/utils/secrets/SecretNames.ts and does not export it (this
   // module copies it, because it does not import the library). The built library that this
   // checkout is pinned to carries the list in its file: it is read from there, on every
   // install and every pin, and the test fails when the list cannot be found in it. A library
@@ -255,7 +255,8 @@ describe('scrubKnownValues: the lines of the sensitive headers', () => {
           path.resolve(directory),
           'src',
           'utils',
-          'SensitiveDataUtils.ts'
+          'secrets',
+          'SecretNames.ts'
         )
       : createRequire(import.meta.url).resolve('@rockcarver/frodo-lib');
     const source = fs.readFileSync(file, 'utf8');
@@ -1144,6 +1145,10 @@ describe('scrubKnownValues: a JSON web token anywhere, and the long values after
     'assertion',
     'client_secret',
     'code_verifier',
+    'client_assertion',
+    'device_code',
+    'id_token_hint',
+    'sso_token',
   ];
 
   test('3b: these are the names of an authorization exchange, no more and no less', () => {
@@ -1751,6 +1756,8 @@ describe('liveSecrets', () => {
       dq: 'MARKER-PRIVATE-DQ-00001',
       qi: 'MARKER-PRIVATE-QI-00001',
       k: 'MARKER-PRIVATE-K-000001',
+      oth: [{ r: 'MARKER-PRIVATE-OTH-R-01', d: 'MARKER-PRIVATE-OTH-D-01' }],
+      priv: 'MARKER-PRIVATE-PRIV-001',
     }),
     getAuthenticationHeaderOverrides: () => ({
       'X-Tenant-Access': 'AB12cd34ef',
@@ -1795,7 +1802,7 @@ describe('liveSecrets', () => {
     }
   });
 
-  test.each(['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'])(
+  test.each(['d', 'p', 'q', 'dp', 'dq', 'qi', 'k', 'priv'])(
     '2: the private member %s of a key is collected, alone',
     (member) => {
       const value = `MARKER-ONLY-${member.toUpperCase()}-0000000001`;
@@ -1814,9 +1821,20 @@ describe('liveSecrets', () => {
     const jwk = state.getServiceAccountJwk();
     const text = `{"key": ${JSON.stringify(JSON.stringify(jwk))}}`;
     const scrubbed = scrubKnownValues(text, liveSecrets(state));
-    for (const member of ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k']) {
+    for (const member of ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k', 'priv']) {
       expect(scrubbed).not.toContain(jwk[member]);
     }
+  });
+
+  test('3b: the further primes of a key (oth) are collected, each value alone', () => {
+    const found = valuesOf(liveSecrets(state));
+    expect(found).toContain('MARKER-PRIVATE-OTH-R-01');
+    expect(found).toContain('MARKER-PRIVATE-OTH-D-01');
+    const scrubbed = scrubKnownValues(
+      'the prime is MARKER-PRIVATE-OTH-R-01',
+      liveSecrets(state)
+    );
+    expect(scrubbed).toBe('the prime is <redacted>');
   });
 
   test('4: a state that has no such getter, or whose getter throws, is skipped', () => {
@@ -2006,6 +2024,72 @@ describe('sensitiveNames', () => {
   test('2: a state without the getters has no names', () => {
     expect(sensitiveNames({})).toEqual([]);
     expect(sensitiveNames(undefined)).toEqual([]);
+  });
+});
+
+describe('scrubKnownValues: the mask of the library', () => {
+  // The library shows a secret of a result as <frodo:masked>, and a write that carries that text keeps the stored value.
+  // A scrub that turned it into <redacted> would have the write store <redacted> in the place of the secret.
+  const MASK = '<frodo:masked>';
+
+  test.each([
+    ['a header of a JSON result', `{"headers": {"Authorization": "${MASK}"}}`],
+    ['a header with its scheme', `{"authorization": "Bearer ${MASK}"}`],
+    ['a header in single quotes', `{'x-api-key':'${MASK}',"a":1}`],
+    ['a header line', `x-api-key: ${MASK}\nnext: line`],
+    ['a header line in quotes', `Cookie: "${MASK}"`],
+    ['an exchange name', `{"client_secret": "${MASK}"}`],
+  ])('leaves %s as it is', (_what, text) => {
+    expect(scrubKnownValues(text)).toBe(text);
+  });
+
+  test('still replaces a value that only begins like the mask', () => {
+    expect(scrubKnownValues(`x-api-key: ${MASK}abc`)).toBe(
+      'x-api-key: <redacted>'
+    );
+  });
+
+  // the names of a sign-in are the library's too: it hides each of them in a text
+  test('each name of an authorization exchange is a secret name of the library', () => {
+    const { frodo } = createRequire(import.meta.url)('@rockcarver/frodo-lib');
+    for (const name of EXCHANGE_NAMES) {
+      expect(frodo.utils.secrets.maskSecretText(`${name}=abc123`)).toBe(
+        `${name}=${REDACTED}`
+      );
+    }
+  });
+});
+
+describe('scrubKnownValues: data that a server that shows secrets writes', () => {
+  // what the person who started the server asked to see is written as the tenant holds it: a text that the scrub put
+  // in its place would be stored by a write that sends the object back
+  const SHOWN = JSON.stringify({
+    headers: {
+      Authorization: 'Bearer made-up-value-of-the-tenant',
+      'x-api-key': 'made-up-key',
+      Cookie: 'session=made-up',
+    },
+    jwt: `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from('{"sub":"zion"}').toString('base64url')}.`,
+    url: 'https://someone:made-up-password@tenant.example.com/x',
+    client_secret: 'a1b2c3d4e5'.repeat(4),
+  });
+
+  test('1: replaces the known values only', () => {
+    expect(scrubKnownValues(SHOWN, [], [], { knownValuesOnly: true })).toBe(
+      SHOWN
+    );
+    expect(
+      scrubKnownValues(`{"a": "${VALUE_A}"}`, [VALUE_A], [], {
+        knownValuesOnly: true,
+      })
+    ).toBe('{"a": "<redacted>"}');
+  });
+
+  test('2: and without the option each of these values is replaced', () => {
+    const scrubbed = scrubKnownValues(SHOWN);
+
+    expect(scrubbed).not.toContain('made-up-value-of-the-tenant');
+    expect(scrubbed).not.toContain('made-up-password');
   });
 });
 

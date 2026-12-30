@@ -80,11 +80,18 @@ let realm = 'alpha';
 let baseDirectory = '';
 let failingSave;
 let failingImport = new Set();
+// issuers that the server stores without an attribute that it refused, which the library tells to `leftOutCallback`
+let refusedAttributes = new Map();
 let importThrows;
 let failingDelete = new Set();
 let rawDeleteFailures = new Set();
 const calls = [];
 const saved = [];
+
+const tellLeftOut = (id, leftOutCallback) => {
+  if (refusedAttributes.has(id))
+    leftOutCallback?.(id, refusedAttributes.get(id));
+};
 
 const lib = {
   readOAuth2TrustedJwtIssuers: async () => {
@@ -147,27 +154,41 @@ const lib = {
     return { _id: id };
   },
   // what the library does with an import file: its own key, and the issuers among the entries of an agent export
-  importOAuth2TrustedJwtIssuer: async (id, data) => {
+  importOAuth2TrustedJwtIssuer: async (id, data, _options, leftOutCallback) => {
     calls.push(['importOAuth2TrustedJwtIssuer', id, structuredClone(data)]);
     const issuer = issuersOf(data)[id];
     if (!issuer)
       throw new Error(`Trusted issuer ${id} not found in import data!`);
     if (failingImport.has(id)) throw libError(id);
+    tellLeftOut(id, leftOutCallback);
     return issuer;
   },
-  importFirstOAuth2TrustedJwtIssuer: async (data) => {
+  importFirstOAuth2TrustedJwtIssuer: async (
+    data,
+    _options,
+    leftOutCallback
+  ) => {
     calls.push(['importFirstOAuth2TrustedJwtIssuer', structuredClone(data)]);
     const [first] = Object.values(issuersOf(data));
     if (!first) throw new Error('No trusted issuers found in import data!');
     if (failingImport.has(first._id)) throw libError(first._id);
+    tellLeftOut(first._id, leftOutCallback);
     return first;
   },
-  importOAuth2TrustedJwtIssuers: async (data, _options, resultCallback) => {
+  importOAuth2TrustedJwtIssuers: async (
+    data,
+    _options,
+    resultCallback,
+    leftOutCallback
+  ) => {
     calls.push(['importOAuth2TrustedJwtIssuers', structuredClone(data)]);
     if (importThrows) throw importThrows;
     for (const issuer of Object.values(issuersOf(data))) {
       if (failingImport.has(issuer._id)) resultCallback(libError(issuer._id));
-      else resultCallback(undefined, issuer);
+      else {
+        tellLeftOut(issuer._id, leftOutCallback);
+        resultCallback(undefined, issuer);
+      }
     }
     return [];
   },
@@ -279,6 +300,7 @@ beforeEach(() => {
   readFailure = undefined;
   failingSave = undefined;
   failingImport = new Set();
+  refusedAttributes = new Map();
   importThrows = undefined;
   failingDelete = new Set();
   rawDeleteFailures = new Set();
@@ -995,6 +1017,76 @@ describe('importOAuth2TrustedJwtIssuersFromFile', () => {
 
     expect(libCalls('importOAuth2TrustedJwtIssuers')[0][1]).toEqual(data);
   });
+});
+
+describe('an issuer that the server stores without an attribute that it refused', () => {
+  const REFUSED =
+    'The server refused the attributes bogus, other: the issuer is stored without them';
+  const refuse = (id) =>
+    (refusedAttributes = new Map([[id, ['bogus', 'other']]]));
+
+  test.each([
+    ['-i', () => importOAuth2TrustedJwtIssuerFromFile('a', 'in.json')],
+    [
+      'the first of the file',
+      () => importFirstOAuth2TrustedJwtIssuerFromFile('in.json'),
+    ],
+  ])('%s fails and names the attributes', async (_form, importOne) => {
+    writeFile('in.json', issuerFile('a', 'b'));
+    refuse('a');
+
+    await expect(importOne()).resolves.toBe(false);
+
+    expect(messages('error').join('\n')).toContain(REFUSED);
+    expect(messages('spinner')).toEqual([]);
+    expect(messages('spinner-failed')).toHaveLength(1);
+  });
+
+  test('all of a file fails that issuer and no other', async () => {
+    writeFile('in.json', issuerFile('a', 'b', 'c'));
+    refuse('b');
+
+    await expect(
+      importOAuth2TrustedJwtIssuersFromFile('in.json')
+    ).resolves.toBe(false);
+
+    expect(messages('error').join('\n')).toContain(
+      `1 of 3 issuers failed:\n  - b: ${REFUSED}`
+    );
+  });
+
+  test('all of a file with --allow-failures succeeds and still names it', async () => {
+    writeFile('in.json', issuerFile('a', 'b'));
+    refuse('b');
+
+    await expect(
+      importOAuth2TrustedJwtIssuersFromFile('in.json', true)
+    ).resolves.toBe(true);
+
+    expect(messages('warn').join('\n')).toContain(
+      `1 of 2 issuers failed:\n  - b: ${REFUSED}`
+    );
+  });
+
+  test.each([
+    [false, false],
+    [true, true],
+  ])(
+    'the files of a directory: --allow-failures %s answers %s',
+    async (allowFailures, expected) => {
+      writeFile('a.oauth2.issuer.json', issuerFile('a'));
+      writeFile('b.oauth2.issuer.json', issuerFile('b'));
+      refuse('a');
+
+      await expect(
+        importOAuth2TrustedJwtIssuersFromFiles(allowFailures)
+      ).resolves.toBe(expected);
+
+      expect(messages(allowFailures ? 'warn' : 'error').join('\n')).toContain(
+        `1 of 2 issuers failed:\n  - a: ${REFUSED}`
+      );
+    }
+  );
 });
 
 describe('importOAuth2TrustedJwtIssuersFromFiles', () => {

@@ -1,7 +1,7 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { configManagerExportCsp } from '../../../configManagerOps/FrConfigCspOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportCsp } from '../../../ops/configManager/FrConfigCspOps';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -21,7 +21,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--config-file <file>',
-        'The CSP_OVERRIDES json file. ex: "/home/trivir/Documents/csp-overrides.json", or "csp-overrides.json"'
+        'The CSP_OVERRIDES json file. ex: "/home/matrix/Documents/csp-overrides.json", or "csp-overrides.json".'
       )
     )
     .addHelpText(

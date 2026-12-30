@@ -3,6 +3,7 @@ import { configManagerExportRaw } from '../../../configManagerOps/FrConfigRawOps
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { isVersionText } from '../../../utils/configtree/PushApiVersion';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand, ObjectOption } from '../../FrodoCommand';
@@ -61,7 +62,10 @@ export default function setup() {
   const program = new FrodoCommand('frodo config pull raw');
 
   program
-    .description('Export raw configurations from the tenant.')
+    .summary('Export raw configurations from the tenant.')
+    .description(
+      'Export raw configurations from the tenant. A secret is not written: it has a variable ${...} in its place, which the command names and push raw fills, also with --stdout. A secret that no variable can stand for, such as a private key inside a script, fails its item.\n\nA realm argument (or FRODO_REALM) limits the pull to the paths of that realm and of no realm.'
+    )
     .addOption(
       new Option(
         '--config-file <file>',
@@ -140,6 +144,7 @@ export default function setup() {
         )
     )
     .multiOp()
+    .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
@@ -163,7 +168,8 @@ export default function setup() {
           options.allowFailures,
           options.path,
           options.stdout,
-          options.pushApiVersion
+          options.pushApiVersion,
+          realmOfRun(command, realm)
         );
         if (!outcome) process.exitCode = 1;
       } else {
@@ -171,6 +177,13 @@ export default function setup() {
         process.exitCode = 1;
       }
     });
+
+  // the shared -D says it too: a conflict is declared on both
+  for (const option of program.options) {
+    if (option.attributeName() !== 'directory') continue;
+    option.conflicts(['stdout']);
+    option.description += ' Cannot be used with --stdout.';
+  }
 
   return program;
 }

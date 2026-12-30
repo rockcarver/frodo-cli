@@ -1,7 +1,7 @@
 /**
  * Unit tests for the delete of terms and conditions, behind `frodo idm terms-and-conditions delete`
  * (configManagerDeleteTermsAndConditions in
- * src/configManagerOps/FrConfigTermsAndConditionsOps.ts), without a tenant. The
+ * src/ops/configManager/FrConfigTermsAndConditionsOps.ts), without a tenant. The
  * facade and the console are mocked before the module is imported (the bundled
  * ESM of frodo-lib cannot load under jest's ESM runtime); OperationRun and
  * ErrorCause stay real.
@@ -47,6 +47,8 @@ const idsOf = (body) => body.versions.map((entry) => entry.version);
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   // the module under test imports the runner of the file-set functions, which loads this class from the library
   FrodoError: class FrodoError extends Error {},
+  // the push of the same module asks before it replaces, and its guard reads the state
+  state: {},
   frodo: {
     utils: {
       getFilePath: (file) => file,
@@ -98,7 +100,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const { configManagerDeleteTermsAndConditions } =
-  await import('../../src/configManagerOps/FrConfigTermsAndConditionsOps.ts');
+  await import('../../src/ops/configManager/FrConfigTermsAndConditionsOps.ts');
 
 /** The answer of a tenant for an entity it does not have, as the library wraps it. */
 const notFound = () =>

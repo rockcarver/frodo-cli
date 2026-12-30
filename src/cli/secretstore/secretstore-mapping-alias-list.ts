@@ -45,7 +45,7 @@ export default function setup() {
       new Option('-s, --secret-id <secret-id>', 'Secret label of the mapping.')
     )
     .addOption(
-      new Option('-l, --long', 'Long with active statuses').default(
+      new Option('-l, --long', 'Long with active statuses.').default(
         false,
         'false'
       )

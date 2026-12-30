@@ -2582,8 +2582,6 @@ add(
  */
 const EXIT_CODES = {
   // forgiven by --allow-failures
-  [`${k} pull: a script by name that two scripts have, one of them refused, and failures are allowed`]: 0,
-  [`${k} pull: a script by name whose file cannot be written, and failures are allowed`]: 0,
   [`${k} pull: the scripts of one realm cannot be read`]: 1,
   [`${k} pull: the scripts of one realm cannot be read and failures are allowed`]: 0,
   [`${k} pull: every realm and --allow-failures`]: 0,
@@ -2596,10 +2594,16 @@ const EXIT_CODES = {
   [`${k} push: a file with a blank name`]: 1,
   [`${k} push: a file with a blank name and failures are allowed`]: 0,
   // not forgiven
+  [`${k} pull: a script by name that two scripts have, one of them refused, and failures are allowed`]: 1,
+  [`${k} pull: a script by name whose file cannot be written, and failures are allowed`]: 1,
   [`${k} pull: a script by id that another script keeps the file of, and failures are allowed`]: 1,
   [`${k} pull: a script by name that another script keeps the file of, and failures are allowed`]: 1,
   [`${k} pull: a script by name whose text is not a text, and failures are allowed`]: 1,
   [`${k} push: a script by name that no file holds, a file holds no id, and failures are allowed`]: 1,
+  [`${k} push: a script by name that no file holds, a file cannot be read, and failures are allowed`]: 1,
+  [`${k} push: a script by name whose reference leaves the folder of the scripts, and failures are allowed`]: 1,
+  [`${k} push: a script by name whose text is not there, and failures are allowed`]: 1,
+  [`${k} push: a script by name, the write is refused by the tenant, and failures are allowed`]: 1,
   [`${k} pull: a script by name that the realm does not have`]: 1,
   [`${k} pull: a script by name that the realm does not have and failures are allowed`]: 1,
   [`${k} pull: a script by id that the realm does not have`]: 1,

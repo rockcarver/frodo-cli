@@ -4,11 +4,17 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import {
   deleteSecretStore,
   deleteSecretStores,
+  previewDeleteSecretStore,
+  previewDeleteSecretStores,
 } from '../../ops/SecretStoreOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import {
+  DRY_RUN_HELP,
+  planAfterHeading,
+} from '../../utils/operation/PlanHeading';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -50,10 +56,17 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which secret stores would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all secret stores. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({
       options: ['all', 'secretstoreId'],
       purpose: 'what to delete',
@@ -77,7 +90,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all secret stores',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -87,7 +100,16 @@ export default function setup() {
         // for by the framework once it worked (a secret store picker, record
         // 0038), and a declined pick makes getTokens fail.
         if (await getTokens(false, true, deploymentTypes)) {
-          if (options.secretstoreId) {
+          if (options.secretstoreId && options.dryRun) {
+            if (
+              !(await previewDeleteSecretStore(
+                options.secretstoreId,
+                options.secretstoreType,
+                options.global
+              ))
+            )
+              process.exitCode = 1;
+          } else if (options.secretstoreId) {
             verboseMessage(`Deleting secret store ${options.secretstoreId}...`);
             const outcome = await deleteSecretStore(
               options.secretstoreId,
@@ -100,10 +122,23 @@ export default function setup() {
               !(await confirmBulkDelete({
                 what: 'all secret stores',
                 yes: options.yes,
-                dryRunAvailable: false,
+                dryRun: options.dryRun,
+                showPlan: planAfterHeading(() =>
+                  previewDeleteSecretStores(options.global)
+                ),
               }))
             ) {
               process.exitCode = 1;
+              return;
+            }
+            if (options.dryRun) {
+              if (
+                !(await previewDeleteSecretStores(
+                  options.global,
+                  options.allowFailures
+                ))
+              )
+                process.exitCode = 1;
               return;
             }
             verboseMessage(

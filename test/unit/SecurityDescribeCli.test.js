@@ -33,6 +33,62 @@ const SETTINGS = {
   accountlockout: { loginFailureLockoutMode: false, loginFailureCount: 5 },
 };
 
+const SUCCESS = '70e691a5-1e33-4ac3-a356-e7b6d60d92e0';
+const FAILURE = 'e301438c-0bd0-429c-ab0c-66126501069a';
+
+/** The id of the n-th node of the sample journey. */
+const nodeId = (n) => `0000000${n}-0000-4000-8000-000000000000`;
+
+/**
+ * A journey with two ways to Success that prove nothing, as the tenant holds it: a username is collected and looked up,
+ * and each outcome of the lookup has a message of its own that leads to Success.
+ */
+const TWO_WAYS = (() => {
+  const [user, lookup, found, notFound] = [1, 2, 3, 4].map(nodeId);
+  const step = (nodeType, displayName, connections) => ({
+    nodeType,
+    displayName,
+    connections,
+  });
+  const message = (displayName) =>
+    step('MessageNode', displayName, { true: SUCCESS, false: FAILURE });
+  const node = (_id, type, settings = {}) => ({
+    _id,
+    _type: { _id: type },
+    ...settings,
+  });
+  return {
+    trees: [
+      {
+        _id: 'Sample',
+        enabled: true,
+        entryNodeId: user,
+        nodes: {
+          [user]: step('ValidatedUsernameNode', 'Platform Username', {
+            outcome: lookup,
+          }),
+          [lookup]: step('IdentifyExistingUserNode', 'Identify Existing User', {
+            true: found,
+            false: notFound,
+          }),
+          [found]: message('Found'),
+          [notFound]: message('Not Found'),
+        },
+        staticNodes: {},
+      },
+    ],
+    nodes: [
+      node(user, 'ValidatedUsernameNode'),
+      node(lookup, 'IdentifyExistingUserNode', {
+        identifier: 'userName',
+        identityAttribute: 'userName',
+      }),
+      node(found, 'MessageNode'),
+      node(notFound, 'MessageNode'),
+    ],
+  };
+})();
+
 suite('frodo security describe, through the CLI against a fake tenant', () => {
   let fakeAm;
   let home;
@@ -239,6 +295,77 @@ suite('frodo security describe, through the CLI against a fake tenant', () => {
       // nothing is lost: the words of the document are those of the pipe, in the same order
       const words = (text) => text.replace(/[│\s]+/g, ' ').trim();
       expect(words(document.join('\n'))).toBe(words(piped.stdout.trimEnd()));
+    },
+    TIMEOUT
+  );
+
+  test(
+    'shows each way of a journey finding with two as a table of its own, from what the library says of them',
+    async () => {
+      fakeAm.stop();
+      fakeAm = await startFakeAm({
+        recordPath: path.join(home, 'requests.jsonl'),
+        journey: 'password',
+        realms: ['alpha'],
+        journeyStore: { alpha: TWO_WAYS },
+        emptyCollections: true,
+      });
+      const scanned = run([
+        'security',
+        'scan',
+        ...login(),
+        '--checks',
+        'journey.session-not-gated',
+        '--json',
+      ]);
+      const [finding] = JSON.parse(scanned.stdout).findings;
+      expect(finding.evidence.otherPaths).toHaveLength(1);
+      expect(finding.evidence.morePaths).toBe(0);
+      const result = run([
+        'security',
+        'describe',
+        '-i',
+        finding.id,
+        ...login(),
+      ]);
+      expect(result.status).toBe(0);
+      const lines = result.stdout.split('\n');
+      // from the first way to the section after the last
+      const mitigation = lines.findIndex((line) =>
+        line.startsWith('Mitigation')
+      );
+      expect(
+        lines.slice(lines.indexOf('Path 1'), mitigation).join('\n')
+      ).toMatchSnapshot();
+      // no journey calls this one, so the library offers no inner tree only: the other two levels, each with its heading
+      expect(lines.filter((line) => line.startsWith('Mitigation ('))).toEqual([
+        'Mitigation (level 2)',
+        'Mitigation (hard stop)',
+      ]);
+      expect(result.stdout).not.toMatch(/Journey path|otherPaths|morePaths/);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'reads only what the finding needs: the settings of its realm, not every source of every check',
+    () => {
+      const id = findingId();
+      const recorded = path.join(home, 'requests.jsonl');
+      fs.writeFileSync(recorded, '');
+      const result = run(['security', 'describe', '-i', id, ...login()]);
+      expect(result.status).toBe(0);
+      const asked = fs
+        .readFileSync(recorded, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => new URL(JSON.parse(line).url, host()).pathname);
+      // beside the login, one read: the authentication settings of the realm
+      const reads = asked.filter((url) => url.includes('/realm-config/'));
+      expect(reads).toEqual([
+        '/am/json/realms/root/realms/alpha/realm-config/authentication',
+      ]);
+      expect(asked.filter((url) => url.startsWith('/openidm/'))).toEqual([]);
     },
     TIMEOUT
   );

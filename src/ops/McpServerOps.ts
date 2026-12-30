@@ -60,6 +60,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { z } from 'zod';
 import packageJson from '../../package.json' with { type: 'json' };
+import { dccMcpHintFor } from '../utils/advice/DccHint.js';
 import {
   liveSecrets,
   scrubKnownValues,
@@ -87,6 +88,7 @@ import {
   MCP_SUPPORTED_PROTOCOL_VERSIONS,
 } from './McpServerMetadata.js';
 import type { McpSessionEnder } from './McpSessionKeeper.js';
+import { fetchWithPqcRequirement, isLoopback } from './PqcOps.js';
 
 // ---------------------------------------------------------------------------
 // Internal constants
@@ -806,16 +808,19 @@ function describeServerInDiscovery(
 /** The signals that stop a long-lived MCP server (see `startHttpTransport`). */
 const SHUTDOWN_SIGNALS = ['SIGTERM', 'SIGINT', 'SIGHUP', 'SIGQUIT'] as const;
 
+/** How long a stdio server that was told to stop has to end by itself. */
+const STDIO_STOP_GRACE_MS = 5000;
+
 /**
  * Ends the sessions of a stdio server when its client stops it: stdin reaching
  * end-of-file (the way the MCP stdio binding has a client stop a server) or
  * one of the shutdown signals.
  *
- * A signal used to end the process at once, and still does: once the sessions
- * are ended (or the time limit has passed), the handlers are removed and the
- * signal is sent again, so the process ends the way it did before, by the
- * signal, with whatever other listener the process has. After end-of-file the
- * process ends by itself, as it did before, once the logout has finished.
+ * Both are the normal end of a server (exit code 0, record 0074). After
+ * end-of-file the process ends by itself, once the logout has finished. A
+ * signal ends the sessions too and then closes stdin, so that the process ends
+ * the same way. A server that something still holds after that (a logout that
+ * is never answered) is ended by the signal, sent again without the handlers.
  */
 function endSessionsWhenStdioStops(
   sessions: McpSessionEnder,
@@ -832,7 +837,13 @@ function endSessionsWhenStdioStops(
     } else {
       printMessage(line, 'info');
     }
-    void endSessions().then(() => process.kill(process.pid, signal));
+    void endSessions().then(() => {
+      process.stdin.destroy();
+      setTimeout(
+        () => process.kill(process.pid, signal),
+        STDIO_STOP_GRACE_MS
+      ).unref();
+    });
   };
   for (const name of SHUTDOWN_SIGNALS) {
     process.on(name, onSignal);
@@ -1108,37 +1119,118 @@ export function buildAmTokenInfoVerifier(
 }
 
 /**
+ * Refuse an address of an external identity provider, the configured issuer or
+ * one that its discovery document names, unless it is https, or plain http to
+ * this computer (a provider that runs there, to try things out), so that a code
+ * and the keys that tokens are checked with travel encrypted.
+ * @param {unknown} address the address
+ * @param {string} name what it is, for the refusal
+ * @throws {Error} for any other address
+ */
+export function assertExternalIdpUrl(address: unknown, name: string): void {
+  let url: URL | undefined;
+  try {
+    if (typeof address === 'string') url = new URL(address);
+  } catch {
+    // refused below, as what is not a string
+  }
+  // what was given is not repeated in either refusal: it may hold a password
+  if (!url) {
+    throw new Error(
+      `The ${name} of the external identity provider is not an absolute URL.`
+    );
+  }
+  if (url.username || url.password) {
+    throw new Error(
+      `The ${name} of the external identity provider must not hold a user name or a password. Nothing was sent to it.`
+    );
+  }
+  if (url.protocol === 'https:') return;
+  if (url.protocol === 'http:' && isLoopback(url.hostname)) return;
+  throw new Error(
+    `${url.protocol}//${url.host} is not encrypted. The ${name} of the external identity provider must use https; plain http is accepted only for this computer (localhost, 127.0.0.1, [::1]). Nothing was sent to it.`
+  );
+}
+
+/**
+ * A document of the external identity provider, read from the address itself: a
+ * redirect is not followed, so the address that was checked is the one that
+ * answers (OpenID Connect Discovery 1.0, section 4.2, asks for 200).
+ */
+async function fetchExternalIdpDocument(
+  url: string,
+  what: string
+): Promise<unknown> {
+  const response = await fetchWithPqcRequirement(url, { redirect: 'manual' });
+  if (response.ok) return response.json();
+  const redirect =
+    response.status >= 300 && response.status < 400
+      ? ', a redirect, which is not followed'
+      : '';
+  throw new Error(
+    `Failed to fetch ${what} from ${url}: HTTP ${response.status}${redirect}`
+  );
+}
+
+/**
  * Fetches an OIDC provider's discovery document and JWKS once, at startup
  * — not per-request. A real production concern this deliberately doesn't
  * handle yet: key rotation mid-session (a JWKS fetched at startup can go
  * stale if the external IDP rotates its signing keys before the server is
  * restarted) — flagged here rather than silently assumed away.
+ *
+ * @throws for an address that {@link assertExternalIdpUrl} refuses (the
+ * configured issuer before anything is sent, then the addresses of the document
+ * that this server reads from, or sends a browser or a code to), and for a
+ * document that does not name the configured issuer. A slash at the end of
+ * either issuer does not count: both lead to the same discovery document.
  */
 export async function fetchExternalIdpMetadata(
   issuerUrl: string
 ): Promise<{ oauthMetadata: OAuthMetadata; jwks: JwksInterface }> {
-  const discoveryUrl = `${issuerUrl.replace(/\/$/, '')}/.well-known/openid-configuration`;
-  const discoveryResponse = await fetch(discoveryUrl);
-  if (!discoveryResponse.ok) {
+  assertExternalIdpUrl(issuerUrl, 'issuer (--external-idp-issuer)');
+  const withoutSlash = (url: string) => url.replace(/\/$/, '');
+  const discoveryUrl = `${withoutSlash(issuerUrl)}/.well-known/openid-configuration`;
+  const oauthMetadata = (await fetchExternalIdpDocument(
+    discoveryUrl,
+    'OIDC discovery document'
+  )) as OAuthMetadata & { jwks_uri?: string };
+  // OpenID Connect Discovery 1.0, section 4.3: the document is the provider's
+  // only if the issuer that it names is the configured one
+  const issuer: unknown = oauthMetadata?.issuer;
+  if (typeof issuer !== 'string') {
     throw new Error(
-      `Failed to fetch OIDC discovery document from ${discoveryUrl}: HTTP ${discoveryResponse.status}`
+      `OIDC discovery document at ${discoveryUrl} names no issuer.`
     );
   }
-  const oauthMetadata = (await discoveryResponse.json()) as OAuthMetadata & {
-    jwks_uri?: string;
-  };
+  // a template such as .../{tenantid}/v2.0, which no token names as its issuer:
+  // it is not something to give as the issuer either
+  if (/\{[^}]*\}/.test(issuer)) {
+    throw new Error(
+      `OIDC discovery document at ${discoveryUrl} names no single issuer, but a template for the issuers of many tenants (as common and organizations of Entra ID do). Give --external-idp-issuer the address of one tenant, for Entra ID https://login.microsoftonline.com/<tenant-id>/v2.0.`
+    );
+  }
+  if (withoutSlash(issuer) !== withoutSlash(issuerUrl)) {
+    throw new Error(
+      `OIDC discovery document at ${discoveryUrl} names the issuer ${issuer}, not the configured one, ${issuerUrl}. If that is the provider you mean, give --external-idp-issuer exactly as the document writes it.`
+    );
+  }
   if (!oauthMetadata.jwks_uri) {
     throw new Error(
       `OIDC discovery document at ${discoveryUrl} has no jwks_uri.`
     );
   }
-  const jwksResponse = await fetch(oauthMetadata.jwks_uri);
-  if (!jwksResponse.ok) {
-    throw new Error(
-      `Failed to fetch JWKS from ${oauthMetadata.jwks_uri}: HTTP ${jwksResponse.status}`
-    );
+  assertExternalIdpUrl(oauthMetadata.jwks_uri, 'jwks_uri');
+  // where --registered-client-id sends a browser, and relays a code to
+  for (const member of ['authorization_endpoint', 'token_endpoint'] as const) {
+    if (oauthMetadata[member]) {
+      assertExternalIdpUrl(oauthMetadata[member], member);
+    }
   }
-  const jwks = (await jwksResponse.json()) as JwksInterface;
+  const jwks = (await fetchExternalIdpDocument(
+    oauthMetadata.jwks_uri,
+    'JWKS'
+  )) as JwksInterface;
   return { oauthMetadata, jwks };
 }
 
@@ -1988,6 +2080,26 @@ async function handleHttpRequest(
   debug?.(
     `${req.method} ${routePath} from ${req.socket?.remoteAddress ?? 'unknown'}`
   );
+  // Each validator writes its own 403 response when it rejects, so call each
+  // at most once; the debug line names which gate and what it saw.
+  const passesHostAndOriginGate = (
+    req: IncomingMessage,
+    res: ServerResponse
+  ): boolean => {
+    if (!validateHost(req, res)) {
+      debug?.(
+        `rejected: invalid Host header ${hostHeaderForLog(req.headers.host)}`
+      );
+      return false;
+    }
+    if (!validateOrigin(req, res)) {
+      debug?.(
+        `rejected: invalid Origin header ${req.headers.origin ?? '(none)'}`
+      );
+      return false;
+    }
+    return true;
+  };
   // Route matching ignores the query string: a request to `/mcp?x=y` names
   // the same endpoint (RFC 9110 — the query is not part of the path). The
   // health probe keeps its exact match; it has no query-bearing caller and
@@ -2154,34 +2266,11 @@ async function handleHttpRequest(
       debug?.(
         `rejected: /oauth2/authorize unknown client_id '${requestedClientId}'`
       );
-      // RFC 6749 §4.1.2.1: an authorize-endpoint error belongs in a redirect
-      // back to the client's own redirect_uri (error/error_description/state
-      // appended), not a raw response -- the client's browser is mid-flow,
-      // expecting a redirect chain back to its own callback, not a JSON
-      // error page. Only fall back to a raw response when redirect_uri
-      // itself isn't a trustworthy target (missing or unparseable) --
-      // redirecting to an unvalidated destination would make this route an
-      // open redirect instead.
-      const requestedRedirectUri = incomingParams.get('redirect_uri');
-      if (requestedRedirectUri) {
-        try {
-          const errorRedirect = new URL(requestedRedirectUri);
-          errorRedirect.searchParams.set('error', 'unauthorized_client');
-          errorRedirect.searchParams.set(
-            'error_description',
-            'Unknown client_id.'
-          );
-          const requestedState = incomingParams.get('state');
-          if (requestedState) {
-            errorRedirect.searchParams.set('state', requestedState);
-          }
-          res.writeHead(302, { Location: errorRedirect.toString() }).end();
-          return;
-        } catch {
-          // Malformed redirect_uri -- fall through to the raw response
-          // below rather than redirect to an unparseable/untrusted target.
-        }
-      }
+      // RFC 6749 §4.1.2.1: with a client identifier that is not valid, the
+      // server answers the user itself and MUST NOT redirect to the redirect_uri
+      // of the request. This server registers no redirect_uri of its own (the
+      // app registration upstream does), so an address that a request names is
+      // never one it sends a browser to.
       res.writeHead(400, { 'Content-Type': 'application/json' }).end(
         JSON.stringify({
           error: 'unauthorized_client',
@@ -2261,6 +2350,10 @@ async function handleHttpRequest(
     routePath === '/oauth2/token' &&
     oauthResourceServer?.registeredClientId
   ) {
+    // the relay passes the same Host and Origin gate as /mcp: a request that
+    // does not come to this server by one of its names, or comes from a page of
+    // another site, is not relayed
+    if (!passesHostAndOriginGate(req, res)) return;
     const upstreamTokenEndpoint =
       oauthResourceServer.oauthMetadata.token_endpoint;
     if (!upstreamTokenEndpoint) {
@@ -2326,10 +2419,13 @@ async function handleHttpRequest(
     }
     let upstreamResponse: globalThis.Response;
     try {
-      upstreamResponse = await fetch(upstreamTokenEndpoint, {
+      upstreamResponse = await fetchWithPqcRequirement(upstreamTokenEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': contentType },
         body: outgoingBody,
+        // the body holds the code and the PKCE verifier: it goes to the token
+        // endpoint and to no address that the endpoint redirects to
+        redirect: 'error',
       });
     } catch (err) {
       debug?.(
@@ -2383,21 +2479,7 @@ async function handleHttpRequest(
     return;
   }
 
-  // Each validator writes its own 403 response when it rejects, so call each
-  // at most once; the debug line names which gate and what it saw.
-  const hostOk = validateHost(req, res);
-  if (!hostOk) {
-    debug?.(
-      `rejected: invalid Host header ${hostHeaderForLog(req.headers.host)}`
-    );
-    return;
-  }
-  if (!validateOrigin(req, res)) {
-    debug?.(
-      `rejected: invalid Origin header ${req.headers.origin ?? '(none)'}`
-    );
-    return;
-  }
+  if (!passesHostAndOriginGate(req, res)) return;
 
   if (req.method !== 'POST') {
     debug?.(`rejected: 405 ${req.method} on ${routePath}`);
@@ -2543,6 +2625,17 @@ async function handleHttpRequest(
       requestWithAuth.auth = oauthAuthInfo;
     }
     await serve(requestWithAuth, res);
+    if (res.statusCode === 499) {
+      // The client left before there was an answer for it: before its request
+      // was read (the SDK adapter's 499), or while the server was at work on
+      // it (the SDK handler's 499; a tool that has started may run to its
+      // end). Neither calls onerror, so this is the one line the log has of it.
+      debug?.(
+        req.complete
+          ? 'the client disconnected before it was answered'
+          : 'the client disconnected before its request was read'
+      );
+    }
     if (res.statusCode === 500) {
       if (!req.complete || req.socket?.destroyed) {
         // The client left (its body was not all there, or its connection is
@@ -2745,7 +2838,7 @@ export function buildSuccessResult(
 ): {
   content: { type: 'text'; text: string }[];
 } {
-  const serialized = scrubResultText(safeJsonStringify(result), secrets);
+  const serialized = successResultText(result, secrets);
   const payloadSizeBytes = Buffer.byteLength(serialized, 'utf8');
   const inlineLimitBytes = getInlineResultLimitBytes(result);
   if (payloadSizeBytes <= inlineLimitBytes) {
@@ -2768,7 +2861,7 @@ export function buildSuccessResult(
     content: [
       {
         type: 'text' as const,
-        text: scrubResultText(safeJsonStringify(truncatedPayload), secrets),
+        text: successResultText(truncatedPayload, secrets),
       },
     ],
   };
@@ -3065,6 +3158,80 @@ function requestSecrets(authInfo?: AuthInfo): unknown[] {
 }
 
 /**
+ * The text of a result that succeeded. A server that shows secrets (`--show-secrets`) writes the data as the tenant
+ * holds it: a text that was put in the place of a value would be stored by a write that sends the object back. Only the
+ * values that the server holds for its own connection, and those of the request, are replaced there. An error inside
+ * the result (an error that was written out, the failures of a run of many items) is still an error, and is scrubbed as
+ * one.
+ * @param {unknown} result what the tool runtime of the library returned, or what stands for it
+ * @param {readonly unknown[]} secrets the values of the request, besides the state
+ * @returns {string} the text that may be sent
+ */
+function successResultText(
+  result: unknown,
+  secrets: readonly unknown[]
+): string {
+  const text = safeJsonStringify(result);
+  if (state.getShowSecretsInToolResults?.() !== true) {
+    return scrubResultText(text, secrets);
+  }
+  const written = JSON.parse(text) as { itemResults?: unknown } | null;
+  // the failures of a run of many items, which stand beside its data
+  if (written?.itemResults !== undefined) {
+    written.itemResults = withErrorsScrubbed(
+      written.itemResults,
+      secrets,
+      true
+    );
+  }
+  return scrubKnownValues(
+    safeJsonStringify(withErrorsScrubbed(written, secrets)),
+    liveSecrets(state, ...secrets),
+    [],
+    { knownValuesOnly: true }
+  );
+}
+
+/**
+ * A value of a result with every error inside it scrubbed as the text of an error is.
+ * @param {unknown} value plain data, as JSON reads it
+ * @param {readonly unknown[]} secrets the values of the request, besides the state
+ * @param {boolean} isError true when the value is known to be about errors
+ * @returns {unknown} the value, with each error in it replaced by its scrubbed form
+ */
+function withErrorsScrubbed(
+  value: unknown,
+  secrets: readonly unknown[],
+  isError = false
+): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  const { name, message, originalErrors } = value as Record<string, unknown>;
+  if (
+    isError ||
+    Array.isArray(originalErrors) ||
+    (typeof name === 'string' &&
+      name.endsWith('Error') &&
+      typeof message === 'string')
+  ) {
+    const scrubbed = scrubResultText(safeJsonStringify(value), secrets, true);
+    try {
+      return JSON.parse(scrubbed);
+    } catch {
+      return scrubbed;
+    }
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => withErrorsScrubbed(entry, secrets));
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([key, member]) => [
+      key,
+      withErrorsScrubbed(member, secrets),
+    ])
+  );
+}
+
+/**
  * The last step before a tool result leaves the process: the known values of
  * the connection and of the request, and `Bearer` values, are replaced by
  * `<redacted>` (see `utils/domain/McpResultScrub.ts`).
@@ -3149,6 +3316,14 @@ export function buildErrorResult(
   // The library states what is wrong; how to fix it is ours
   const hint = errorHintFor(err);
   if (hint) errorText += `\n\n${hint}`;
+  // and so is the way on after a write of static configuration that the tenant
+  // refused as not editable, which the platform words and no code of the
+  // library marks
+  const dccHint = dccMcpHintFor(
+    err,
+    state.getDirectConfigurationControl?.() === true
+  );
+  if (dccHint) errorText += `\n\n${dccHint}`;
 
   // A browser-login session's credential expired with no unattended
   // refresh path (see BaseApi.ts's throwCannotSilentlyRefresh(), which sets

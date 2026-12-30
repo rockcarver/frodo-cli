@@ -83,9 +83,11 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
 
 /**
  * The options that are not a confirmation but change what a run does to a
- * tenant or to the connection it uses, so that a saved one would change every
- * later run of the command, against every tenant, without a word on the screen
- * (https://github.com/rockcarver/frodo-cli/issues/1673). Like the bypass list
+ * tenant, to the connection it uses or to what it shows of a secret, so that a
+ * saved one would change every later run of the command, against every tenant,
+ * without a word on the screen
+ * (https://github.com/rockcarver/frodo-cli/issues/1673 and
+ * https://github.com/rockcarver/frodo-cli/issues/1769). Like the bypass list
  * above they are decided on the command line of the run, never written as a
  * default and never applied from one, by attribute name, whatever command
  * declares them and whether or not it marks the option. This is a second
@@ -96,6 +98,11 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
  *   check of the TLS certificate of the tenant;
  * - `allowInsecure` (`--allow-insecure` of `conn set`) writes the same switch
  *   to a connection profile;
+ * - `requirePqc` (`--require-pqc`) refuses every server and proxy that cannot
+ *   do the post-quantum key exchange;
+ * - `dcc` (`--dcc`, every command of a Cloud tenant) makes the writes to static
+ *   configuration take effect in the Direct Configuration Control session that
+ *   the tenant has open;
  * - `allowFailures` (`--allow-failures`, every command that runs many
  *   operations) makes the exit code 0 for operations that failed;
  * - `allowUnauthenticated` (`--allow-unauthenticated` of `mcp server start`)
@@ -106,16 +113,57 @@ export function isConfirmationBypassAttribute(attributeName: string): boolean {
  *   `config pull journeys`) removes what the command does not write;
  * - `deep` (`--deep` of `connector delete`, `journey delete` and
  *   `service cors delete`; the attribute of `--no-deep` of `app delete` and
- *   `journey delete` too) changes how much a delete removes.
+ *   `journey delete` too) changes how much a delete removes;
+ * - `prune` (`--prune` of `config push secrets`, which deletes secret versions
+ *   for good, and of `security baseline update`, which drops records);
+ * - `rotateSecret` (`--rotate-secret` of `idm remote-proxy setup`) writes a
+ *   new client secret;
+ * - `reUuid`, `reUuidScripts`, `reUuidJourneys`, `reUuidCustomNodes` (the
+ *   `--re-uuid` options of the imports) create new objects on every import;
+ * - `repair` (`--repair` of `feature validate`) writes to the tenant;
+ * - `validate` (`--no-validate`) and `notValidate` (`--not-validate`) skip a
+ *   check before a write;
+ * - `includeActiveValues` (`--include-active-values`) puts secret values into
+ *   an export, or writes the ones of a file to the tenant;
+ * - `env` (`-E, --env`) fills the placeholders of what is written, and its
+ *   values are often secrets; `envFile` (`--env-file`) reads them from a file;
+ * - `forceUpdate` (`-F, --force-update`) writes although nothing changed;
+ * - `showSecrets` (`--show-secrets` of `conn describe`, `conn
+ *   service-account describe` and `mcp server start`) prints credentials, or
+ *   hands them to an AI client;
+ * - `allowedHosts` and `externalIdpIssuer` (of `mcp server start`) widen what
+ *   the server accepts.
+ *
+ * `--default` and `--no-deps` change what an import writes, and only what
+ * an export reads: the imports and pushes that declare them mark them as never
+ * saved (`markNeverSaved`), and the exports keep them.
  */
 export const TENANT_EFFECT_ATTRIBUTES: readonly string[] = [
   'insecure',
   'allowInsecure',
+  'requirePqc',
+  'dcc',
   'allowFailures',
   'allowUnauthenticated',
   'llt',
   'clean',
   'deep',
+  'prune',
+  'rotateSecret',
+  'reUuid',
+  'reUuidScripts',
+  'reUuidJourneys',
+  'reUuidCustomNodes',
+  'repair',
+  'validate',
+  'notValidate',
+  'includeActiveValues',
+  'env',
+  'envFile',
+  'forceUpdate',
+  'showSecrets',
+  'allowedHosts',
+  'externalIdpIssuer',
 ];
 
 /** Whether the attribute name is one of the options that change what a run does to a tenant or its connection. */

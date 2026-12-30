@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push aiagents' should be expected english 1`] = `
 "Usage: frodo config push aiagents [options] [host] [realm] [username] [password]
 
-[Experimental] Import AI agents from the files
+Import AI agents from the files
 realms/<realm>/realm-config/agents/AIAgent/<name>.json that "pull aiagents"
 writes, from the working directory (-D). An AI agent that does not exist is
 created and one that does is replaced by the file. Where the tenant has
@@ -13,9 +13,13 @@ the applications first), and the push names each link that it could not make. A
 realm that does not offer AI agents is skipped with a warning. Each \${NAME} is
 filled from -E/--env NAME=value, else from --env-file, else from the environment
 variable NAME of the process (a file that names a variable copies its value into
-what is pushed). A file that has \${<ID>_JWKSET} as its key set (a pull writes it
-for a key set with a private or secret key) is filled from that variable, which
-holds the key set as JSON text. No AI agent is ever deleted.
+what is pushed). Credential variables of frodo, of CI systems, of cloud
+providers and of package registries, such as GITHUB_TOKEN or
+AWS_SECRET_ACCESS_KEY, are never read from the process, and the names of the
+variables that were read are listed. A file that has a variable as its key set
+(a pull writes \${APP_<REALM>_<ID>_JWKSET} for a key set with a private or secret
+key) is filled from that variable, which holds the key set as JSON text. No AI
+agent is ever deleted.
 
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM

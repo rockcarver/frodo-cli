@@ -3,8 +3,15 @@
 exports[`CLI help interface for 'config pull' should be expected english 1`] = `
 "Usage: frodo config pull [options] [command]
 
-[Experimental] Export configuration optimized for CI/CD pipelines (format
-compatible with fr-config-manager).
+Export configuration optimized for CI/CD pipelines (format compatible with
+fr-config-manager).
+
+Where an object holds a secret that the tenant answers in the clear, its file
+holds a variable, \${TYPE_REALM_OBJECT_MEMBER}, in its place and a warning names
+it; a push fills it from the variable of that name. The variable of the client
+secret of an OAuth2 client is \${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}, that of
+its key set \${APP_<REALM>_<CLIENT ID>_JWKSET}. \`pull raw\` does the same, with
+variables \${RAW_...}.
 
 Options:
   -h, --help                 Help
@@ -17,73 +24,62 @@ Runtime Options:
                              FRODO_NO_PROMPT).
 
 Commands:
-  access-config              [Experimental] Export access-config objects.
-  agents                     [Experimental] Export agents, one file per agent.
-  aiagents                   [Experimental] Export AI agents, one file per AI
-                             agent.
-  all                        [Experimental] Export all config.
-  all-static                 [Experimental] Export all static config.
-  apps                       [Experimental] Export applications, one folder per
-                             application with the objects it owns. (formerly:
-                             applications)
-  audit                      [Experimental] Export audit objects.
-  authn                      [Experimental] Export authentication settings.
-                             (formerly: authentication)
-  authz-policies             [Experimental] Export authorization policies.
-  config-metadata            [Experimental] Show metadata.
-  connector-mappings         [Experimental] Export connector mappings.
-  connector-servers          [Experimental] Export RCS server configurations.
-                             (formerly: remote-servers)
-  connectors                 [Experimental] Export connector definitions.
-                             (formerly: connector-definitions)
-  cookie-domains             [Experimental] [Cloud-only] Export cookie domains.
-  cors                       [Experimental] Export CORS configuration.
-  csp                        [Experimental] [Cloud-only] Export content security
-                             policy.
-  email-provider             [Experimental] Export email provider configuration.
-  email-templates            [Experimental] Export email-templates objects.
-  endpoints                  [Experimental] Export custom endpoints.
-  idm-authentication         [Experimental] Export idm authentication config.
-  iga-workflows              [Experimental] [Cloud-only] Export iga-workflows.
-  internal-roles             [Experimental] Export internal roles.
-  journeys                   [Experimental] Export journeys.
-  kba                        [Experimental] Export KBA.
-  locales                    [Experimental] Export locales.
-  managed-objects            [Experimental] Export managed-objects.
-  nodes                      [Experimental] Export custom nodes. (formerly:
-                             custom-nodes)
-  oauth-cimd-profiles        [Experimental] Export CIMD profiles, one file per
-                             profile.
-  oauth-clients              [Experimental] Export OAuth2 clients, one file per
-                             client.
-  oauth-issuers              [Experimental] Export trusted JWT issuers, one file
-                             per issuer.
-  oauth-software-publishers  [Experimental] Export software publishers, one file
-                             per publisher.
+  access-config              Export access-config objects.
+  agents                     Export agents, one file per agent.
+  aiagents                   Export AI agents, one file per AI agent.
+  all                        Export all config.
+  all-static                 Export all static config.
+  apps                       Export applications, one folder per application
+                             with the objects it owns. (formerly: applications)
+  audit                      Export audit objects.
+  authn                      Export authentication settings. (formerly:
+                             authentication)
+  authz-policies             Export authorization policies.
+  config-metadata            Show metadata.
+  connector-mappings         Export connector mappings.
+  connector-servers          Export RCS server configurations. (formerly:
+                             remote-servers)
+  connectors                 Export connector definitions. (formerly:
+                             connector-definitions)
+  cookie-domains             [Cloud-only] Export cookie domains.
+  cors                       Export CORS configuration.
+  csp                        [Cloud-only] Export content security policy.
+  email-provider             Export email provider configuration.
+  email-templates            Export email-templates objects.
+  endpoints                  Export custom endpoints. The built-in endpoints of
+                             Identity Governance are not exported.
+  idm-authentication         Export idm authentication config.
+  iga-workflows              [Cloud-only] Export iga-workflows.
+  internal-roles             Export internal roles.
+  journeys                   Export journeys.
+  kba                        Export KBA.
+  locales                    Export locales.
+  managed-objects            Export managed-objects.
+  nodes                      Export custom nodes. (formerly: custom-nodes)
+  oauth-cimd-profiles        Export CIMD profiles, one file per profile.
+  oauth-clients              Export OAuth2 clients, one file per client.
+  oauth-issuers              Export trusted JWT issuers, one file per issuer.
+  oauth-software-publishers  Export software publishers, one file per publisher.
   oauth2-agents              [Deprecated] Deprecated: pulls what "pull
                              oauth-clients" and "pull agents" pull together.
-  org-privileges             [Experimental] Export organization privileges
-                             config.
-  password-policy            [Experimental] Export password policy.
-  raw                        [Experimental] Export raw configurations from the
-                             tenant.
-  remote-proxies             [Experimental] [Cloud-only] Export IDM remote
-                             proxies: one file remote-proxies/<name>.json for
-                             each.
-  saml                       [Experimental] Export saml.
-  schedules                  [Experimental] Export schedules.
-  scripts                    [Experimental] Export AM scripts.
-  secrets                    [Experimental] [Cloud-only] Export secrets.
-  secretstore-mappings       [Experimental] [Cloud-only] Export secret mappings.
-                             (formerly: secret-mappings)
-  service-objects            [Experimental] Export service objects.
-  services                   [Experimental] Export authentication services.
-  telemetry                  [Experimental] [Cloud-only] Export telemetry
-                             exporters.
-  terms-and-conditions       [Experimental] Export terms and conditions.
-  themes                     [Experimental] Export themes.
-  ui-config                  [Experimental] Export IDM UI configuration objects.
-  variables                  [Experimental] [Cloud-only] Export variables.
+  org-privileges             Export organization privileges config.
+  password-policy            Export password policy.
+  raw                        Export raw configurations from the tenant.
+  remote-proxies             [Cloud-only] Export IDM remote proxies: one file
+                             remote-proxies/<name>.json for each.
+  saml                       Export saml.
+  schedules                  Export schedules.
+  scripts                    Export AM scripts.
+  secrets                    [Cloud-only] Export secrets.
+  secretstore-mappings       [Cloud-only] Export secret mappings. (formerly:
+                             secret-mappings)
+  service-objects            Export service objects.
+  services                   Export authentication services.
+  telemetry                  [Cloud-only] Export telemetry exporters.
+  terms-and-conditions       Export terms and conditions.
+  themes                     Export themes.
+  ui-config                  Export IDM UI configuration objects.
+  variables                  [Cloud-only] Export variables.
 
 Utilities:
   help                       display help for command

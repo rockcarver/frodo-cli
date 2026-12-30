@@ -1,6 +1,7 @@
-import { configManagerImportServices } from '../../../configManagerOps/FrConfigServiceOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportServices } from '../../../ops/configManager/FrConfigServiceOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
@@ -48,6 +49,15 @@ export default function setup() {
 
       const getTokensIsSuccessful = await getTokens();
       if (!getTokensIsSuccessful) {
+        process.exitCode = 1;
+        return;
+      }
+      if (
+        refusesRootRealmOfCloud(
+          realmOfRun(command, realm),
+          'services that this command pushes'
+        )
+      ) {
         process.exitCode = 1;
         return;
       }

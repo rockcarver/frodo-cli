@@ -9,7 +9,16 @@ import {
   type MappingSkeleton,
   type SyncSkeleton,
 } from '@rockcarver/frodo-lib';
-import { extractDataToFile, getExtractedJsonData } from '../utils/Config';
+import {
+  exportedFilePath,
+  extractDataToFile,
+  extractedObjectFolder,
+  getExtractedJsonData,
+} from '../utils/Config';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseLinksOutBelow } from '../utils/configtree/TreeLinks';
+import { nameInStem } from '../utils/ConfigTreePath';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -22,7 +31,7 @@ import {
   updateProgressIndicator,
 } from '../utils/terminal/Console';
 import {
-  findIdmScripts,
+  extractableScripts,
   getLastString,
   getObjectByPath,
   getObjectByPathExcludeLast,
@@ -30,14 +39,8 @@ import {
   resolveAllExtractedScriptsForImport,
 } from './IdmOps';
 
-const {
-  getTypedFilename,
-  saveJsonToFile,
-  saveToFile,
-  getFilePath,
-  getWorkingDirectory,
-  readFiles,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory, readFiles } =
+  frodo.utils;
 
 const {
   createMapping,
@@ -336,6 +339,8 @@ export async function importMappingsFromFiles(
   const run = new OperationRun({ unit: 'mapping', allowFailures });
   try {
     const workingDirectory = getWorkingDirectory();
+    // every file below the directory is read: none through a link that leads out of it
+    refuseLinksOutBelow(workingDirectory, workingDirectory);
     const allMappingFiles = (await readFiles(workingDirectory)).filter(
       (f) =>
         f.path.endsWith('mapping.json') ||
@@ -470,12 +475,40 @@ export async function deleteMapping(mappingId: string): Promise<boolean> {
 export async function deleteMappings(
   connectorId?: string,
   moType?: string,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'mapping', allowFailures });
   const report = run.resultCallback();
   let seen = 0;
   try {
+    // the library deletes all mappings that it lists: when a preset keeps one, the others are deleted one by one
+    if (keep) {
+      const mappings = await frodo.idm.mapping.readMappings(
+        connectorId,
+        moType
+      );
+      const targets = withoutKept(mappings, 'mapping', keep, (mapping) => ({
+        id: mapping.name,
+      }));
+      // nothing left to delete also when there was nothing: the delete of all would write the store again
+      if (targets.length < mappings.length || targets.length === 0) {
+        if (targets.length === 0) {
+          printMessage('No mappings found to delete.');
+        }
+        for (const mapping of targets) {
+          try {
+            report(
+              undefined,
+              await frodo.idm.mapping.deleteMapping(mapping._id)
+            );
+          } catch (error) {
+            report(error as FrodoError);
+          }
+        }
+        return run.finish();
+      }
+    }
     await frodo.idm.mapping.deleteMappings(
       connectorId,
       moType,
@@ -607,9 +640,9 @@ export async function renameMappings(
  */
 export function extractMappingScriptsToDirectory(
   mapping: MappingSkeleton,
-  directory: string = mapping.name
+  directory: string = nameInStem(mapping.name, '')
 ): boolean {
-  const scripts = findIdmScripts(mapping);
+  const scripts = extractableScripts(mapping, mapping.name);
   if (!scripts.length) return false;
   for (const script of scripts) {
     const objectSource = getObjectByPath(mapping, script.path);
@@ -629,7 +662,7 @@ export function extractMappingScriptsToDirectory(
     }
     objectSource.source = extractDataToFile(
       script.source,
-      `${fileName}.${script.type}`,
+      `${nameInStem(fileName, `.${script.type}`)}.${script.type}`,
       directory
     );
   }
@@ -672,17 +705,16 @@ export function writeSyncJsonToDirectory(
     }
     attempt(`sync/${mapping.name}`, () => {
       const fileName = getTypedFilename(mapping.name, 'sync');
+      // the folder of the mapping, which the list refers to
+      const folder = nameInStem(mapping.name, '');
       if (
         extract &&
-        extractMappingScriptsToDirectory(
-          mapping,
-          `${directory}/${mapping.name}`
-        )
+        extractMappingScriptsToDirectory(mapping, `${directory}/${folder}`)
       ) {
         mappingPaths.push(
           extractDataToFile(
             mapping,
-            `${mapping.name}/${fileName}`,
+            `${folder}/${fileName}`,
             directory,
             keepModifiedProperties
           )
@@ -729,12 +761,10 @@ export function writeMappingJsonToDirectory(
 ) {
   const mappingType = getMappingTypeFromId(mapping._id);
   const fileName = getTypedFilename(mapping.name, mappingType);
+  const folder = `${directory}/${nameInStem(mapping.name, '')}`;
   let filePath;
-  if (
-    extract &&
-    extractMappingScriptsToDirectory(mapping, `${directory}/${mapping.name}`)
-  ) {
-    filePath = getFilePath(`${directory}/${mapping.name}/${fileName}`, true);
+  if (extract && extractMappingScriptsToDirectory(mapping, folder)) {
+    filePath = exportedFilePath(`${folder}/${fileName}`);
   } else {
     filePath = getFilePath(`${directory}/${fileName}`, true);
   }
@@ -779,7 +809,7 @@ export function getLegacyMappingsFromFiles(
         }
         resolveAllExtractedScriptsForImport(
           resolvedMapping,
-          `${syncJsonDir}/${resolvedMapping.name}`
+          extractedObjectFolder(syncJsonDir, mapping, resolvedMapping.name)
         );
         sync.mappings.push(resolvedMapping);
       }
@@ -850,7 +880,7 @@ function getMappingImportDataFromFile(file: string): MappingExportInterface {
     if (mapping.idm) {
       importData.sync = getLegacyMappingsFromFiles([
         {
-          path: `${filePath.substring(0, filePath.lastIndexOf('/'))}/sync.idm.json`,
+          path: `${baseDir}/sync.idm.json`,
           content: data,
         },
       ]);

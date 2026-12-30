@@ -1,12 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import {
-  frodo,
-  state,
-  type AgentType,
-  type FileSetReader,
-  type IdObjectSkeletonInterface,
-} from '@rockcarver/frodo-lib';
+import { frodo, state, type FileSetReader } from '@rockcarver/frodo-lib';
 import {
   handlesAgentType,
   OAUTH2_CLIENT_AGENT_TYPE,
@@ -15,21 +9,22 @@ import {
   type AgentFamilySelection,
 } from '../ops/AgentFamilies';
 import {
-  leftOutMessage,
-  plainOverrides,
-  toPlainShape,
-} from '../ops/AgentFileShape';
-import {
-  readAgentFile,
-  redactedKeySetMessage,
-  redactKeySets,
-} from '../ops/AgentKeySets';
-import {
-  objectNameInFile,
-  ownedObjectMessage,
   OwnedObjects,
   skipsOwnedObjects,
 } from '../ops/ApplicationOwnedObjects';
+import {
+  configFileProblem,
+  type AgentEntries,
+} from '../ops/configManager/AgentConfigFile';
+import {
+  configManagerExportOAuth2Clients,
+  configManagerImportOAuth2Clients,
+  idsOfClients,
+  oauth2ClientPulls,
+  pushedRealmFolders,
+  pushOAuth2ClientFiles,
+  type ClientEntry,
+} from '../ops/configManager/FrConfigOAuth2ClientOps';
 import { type KindOverrides } from '../ops/ConfigManagerAgentKind';
 import {
   DEDICATED_AGENT_KINDS,
@@ -37,47 +32,37 @@ import {
   skippedFilesMessage,
   skippedForDedicatedKind,
 } from '../ops/DedicatedAgentKinds';
-import { pullIntoFolder, pushIntoFolder } from '../ops/FileSetRuns';
-import { causeOf } from '../utils/advice/ErrorCause';
 import {
-  clearOperationalAttributes,
-  realmList,
-} from '../utils/configtree/FrConfig';
+  namingLinkedFolders,
+  pullIntoFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
+import { realmList } from '../utils/configtree/FrConfig';
 import { isLinkThatCannotBeFollowed } from '../utils/configtree/FsFileSetReader';
 import {
-  isOneSafeSegment,
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-  realmFolderOf,
-} from '../utils/ConfigTreePath';
+  entriesOfRealm,
+  leftAloneRealmsMessage,
+  leftOutRealmsMessage,
+  limitedRealm,
+  realmsLeftAlone,
+} from '../utils/configtree/RealmLimit';
+import { isThere } from '../utils/configtree/TreeLinks';
+import { isOneSafeSegment, realmFolderOf } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
-import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
+import { printable } from '../utils/PlainName';
 import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
-  verboseMessage,
 } from '../utils/terminal/Console';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
-const {
-  getFilePath,
-  saveJsonToFile,
-  getWorkingDirectory,
-  readJsonFile,
-  escapePlaceholders,
-} = frodo.utils;
-const { mergeDeep } = frodo.utils.json;
-const { readAgentByTypeAndId, readAgents, importAgent } = frodo.agent;
+const { getFilePath, getWorkingDirectory, readJsonFile } = frodo.utils;
+const { readAgents } = frodo.agent;
 
-/**
- * Why a file of an agent type that holds no `_id` is not pushed: the id of an object is the id that its file holds,
- * and the name of the file is not one (a pull may shorten it).
- */
-const NO_ID_REASON = `it has no '_id': the id of an object is the id that its file holds, not the name of the file`;
+export { configFileProblem };
 
 /**
  * The words of the messages of a command. `both` keeps the words that the old `oauth2-agents`
@@ -131,123 +116,92 @@ const FAMILY_WORDS: Record<AgentFamilySelection, FamilyWords> = {
 };
 
 /**
- * What a config file for `configManagerExportOAuth2Agents` would hold if it listed every agent
- * and every OAuth2 client of the realms: for each realm, the ids of its agents and OAuth2 clients
- * by type, read from the tenant. The realms are the one that was given, or every realm of the
- * tenant; the root realm of an Identity Cloud tenant has no agents and is left out. The agent types
- * that have a config-manager command of their own are not listed. A realm whose agents cannot be
- * read is one failed operation of the run and has no entry. An agent or an OAuth2 client whose type
- * or id is not one name that a file can have (empty, `.`, `..`, or a name with `/`, `\` or a
- * control character) is skipped with a warning that names it and the realm, and so is a realm whose
- * name is not a name or a path of names; a skip is not an operation.
+ * What a config file for `configManagerExportOAuth2Agents` would hold if it listed the one agent or OAuth2 client with an
+ * id: the realm, the agent type and the id. The lists of the realm tell which type holds the id. The realm is the one that
+ * was given, or the only realm of the tenant; the root realm of an Identity Cloud tenant has no agents. The agent types
+ * that have a config-manager command of their own are not listed. A realm whose name is not a name or a path of names is
+ * skipped with a warning that names it, which is one failed operation of the run.
  *
- * With an id the lists are filtered: the agent or OAuth2 client whose listed id is exactly the one
- * given is what the content holds. That needs a single realm. The listed type and id are used, never
- * the selector itself. An id that the lists do not hold, an id that more than one object holds (they
- * are named, and nothing is guessed), an object whose type or id is not one name that a file can
- * have (it exists, but is not skipped quietly), lists that cannot be read and a name that needs a
- * single realm fail the command: there is nothing for `--allow-failures` to allow.
- * @param {OperationRun} run the run of the command, which records the realms that cannot be read
+ * The listed type and id are used, never the selector itself. An id that the lists do not hold, an id that more than one
+ * object holds (they are named, and nothing is guessed), an object whose type or id is not one name that a file can have
+ * (empty, `.`, `..`, or a name with `/`, `\` or a control character: it exists, but is not skipped quietly), lists that
+ * cannot be read and a name that needs a single realm fail the command: there is nothing for `--allow-failures` to allow.
+ * @param {OperationRun} run the run of the command, which records a realm that cannot be named
  * @param {string} onlyRealm the realm to read; default: every realm
- * @param {string} agentId pull only the agent or OAuth2 client with this id
+ * @param {string} agentId the id of the agent or OAuth2 client
  * @param {AgentFamilySelection} family what the command handles; the list of the other family is not asked for
- * @returns {Promise<Record<string, Record<string, { id: string }[]>> | undefined>} the content of the file: for each realm, the ids of each agent type; undefined when the command cannot go on (the reason is printed)
+ * @returns {Promise<AgentEntries | undefined>} the content of the file; undefined when the command cannot go on (the reason is printed)
  */
-async function everythingOfAgents(
+async function entriesOfNamedObject(
   run: OperationRun,
   onlyRealm: string | undefined,
-  agentId: string | undefined,
+  agentId: string,
   family: AgentFamilySelection
-): Promise<Record<string, Record<string, { id: string }[]>> | undefined> {
+): Promise<AgentEntries | undefined> {
   const words = FAMILY_WORDS[family];
-  const everything: Record<string, Record<string, { id: string }[]>> = {};
   const realms =
     onlyRealm && onlyRealm !== DEFAULT_REALM_KEY
       ? [onlyRealm]
       : await realmList();
-  if (agentId !== undefined && realms.length !== 1) {
+  if (realms.length !== 1) {
     printMessage(
       `Error: for a named ${words.one}, specify a single realm`,
       'error'
     );
     return undefined;
   }
+  const [realm] = realms;
   // the types of the objects whose listed id is the one that was asked for
   const holders = new Set<string>();
   // an object that was asked for exists but has no type or id that a file can have
   let refused = false;
-  for (const currentRealm of realms) {
-    if (
-      currentRealm === '/' &&
-      state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
-    )
-      continue;
+  const add = (agentType: string, id: string): void => {
+    if (!handlesAgentType(family, agentType) || id !== agentId) return;
+    holders.add(agentType);
+    if (!isOneSafeSegment(agentType) || !isOneSafeSegment(id)) {
+      // the one object that was asked for: nothing for the flag to allow
+      printMessage(
+        `Agent '${id}' of type '${agentType}' of realm '${realm}' cannot be pulled: its type or its id is not one name that a file can have.`,
+        'error'
+      );
+      refused = true;
+    }
+  };
+  if (!(
+    realm === '/' && state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
+  )) {
     // the tenant names the realm: it is the name of a folder here, never a path
     const realmDir = run.deriveOrFail(
-      `realm ${currentRealm}`,
-      () => realmFolderOf(currentRealm),
+      `realm ${realm}`,
+      () => realmFolderOf(realm),
       'Its agents are not pulled.'
     );
-    if (realmDir === undefined) continue;
-    state.setRealm(currentRealm);
-    try {
-      const found = new Map<string, Set<string>>();
-      const add = (agentType: string, id: string): void => {
-        if (!handlesAgentType(family, agentType)) return;
-        if (agentId !== undefined) {
-          if (id !== agentId) return;
-          holders.add(agentType);
-        }
-        if (!isOneSafeSegment(agentType) || !isOneSafeSegment(id)) {
-          if (agentId !== undefined) {
-            // the one object that was asked for: nothing for the flag to allow
-            printMessage(
-              `Agent '${id}' of type '${agentType}' of realm '${currentRealm}' cannot be pulled: its type or its id is not one name that a file can have.`,
-              'error'
-            );
-            refused = true;
-          } else {
-            printMessage(
-              `Skipping agent '${id}' of type '${agentType}' of realm '${currentRealm}': its type or its id is not one name that a file can have.`,
-              'warn'
-            );
+    if (realmDir !== undefined) {
+      state.setRealm(realm);
+      try {
+        if (family !== 'oauth-clients') {
+          for (const agent of await readAgents(false)) {
+            add(String(agent._type?._id ?? ''), String(agent._id ?? ''));
           }
-          return;
         }
-        found.set(agentType, (found.get(agentType) ?? new Set()).add(id));
-      };
-      if (family !== 'oauth-clients') {
-        for (const agent of await readAgents(false)) {
-          add(String(agent._type?._id ?? ''), String(agent._id ?? ''));
+        if (family !== 'agents') {
+          for (const id of await idsOfClients()) {
+            add(OAUTH2_CLIENT_AGENT_TYPE, id);
+          }
         }
+      } catch (error) {
+        printError(
+          error,
+          `Error reading the ${words.many} of realm '${realm}'`
+        );
+        return undefined;
       }
-      if (family !== 'agents') {
-        for (const client of await frodo.oauth2oidc.client.readOAuth2Clients()) {
-          add('OAuth2Client', String(client._id ?? ''));
-        }
-      }
-      everything[currentRealm] = Object.fromEntries(
-        [...found.keys()]
-          .sort()
-          .map((agentType) => [
-            agentType,
-            [...found.get(agentType)].sort().map((id) => ({ id })),
-          ])
-      );
-    } catch (error) {
-      printError(
-        error,
-        `Error reading the ${words.many} of realm '${currentRealm}'`
-      );
-      // the one object that was asked for: nothing for the flag to allow
-      if (agentId !== undefined) return undefined;
-      run.recordFailure(`realm ${realmDir}`, causeOf(error));
     }
   }
   if (refused) return undefined;
-  if (agentId !== undefined && holders.size === 0) {
+  if (holders.size === 0) {
     printMessage(
-      `${words.oneCapital} '${agentId}' not found in realm '${realms[0]}'.` +
+      `${words.oneCapital} '${agentId}' not found in realm '${realm}'.` +
         (family === 'oauth-clients'
           ? ''
           : ` The agent types that have a command of their own (${Object.values(
@@ -259,9 +213,9 @@ async function everythingOfAgents(
     );
     return undefined;
   }
-  if (agentId !== undefined && holders.size > 1) {
+  if (holders.size > 1) {
     printMessage(
-      `More than one object of realm '${realms[0]}' has the id '${agentId}': ${[
+      `More than one object of realm '${realm}' has the id '${agentId}': ${[
         ...holders,
       ]
         .sort()
@@ -272,95 +226,7 @@ async function everythingOfAgents(
     );
     return undefined;
   }
-  return everything;
-}
-
-/**
- * The entries of a config file, or of the one object that a name stands for: for each realm, for each agent type, the objects
- * (`id`, and the `overrides` of a config file).
- */
-type AgentEntries = Record<
-  string,
-  Record<string, { id: string; overrides?: Record<string, unknown> }[]>
->;
-
-/** What a JSON value is, in the words of a message. */
-function describeJsonValue(value: unknown): string {
-  if (value === null) return 'null';
-  if (Array.isArray(value)) return 'a list';
-  if (typeof value === 'object') return 'an object';
-  if (typeof value === 'string') return 'a string';
-  if (typeof value === 'number') return 'a number';
-  return 'a boolean';
-}
-
-/**
- * Check that a config file has the shape that a pull reads: `{ "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }`.
- * The entries of an agent type that another command pulls are not looked at, because this command only names them.
- * @param {unknown} content what the file holds
- * @param {string} file the path of the file, for the message (written out, so that no control character of the name reaches the terminal)
- * @param {AgentFamilySelection} family the family that the command pulls
- * @returns {string | undefined} undefined when the file has the shape, otherwise the message that names the file, the realm and the agent type (a realm, an agent type and an id are written out, so that no control character of the file reaches the terminal)
- */
-export function configFileProblem(
-  content: unknown,
-  file: string,
-  family: AgentFamilySelection
-): string | undefined {
-  const expected =
-    'Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }';
-  const wrong = (reason: string) =>
-    `The config file ${printable(file)} ${reason}. ${expected}`;
-  if (
-    typeof content !== 'object' ||
-    content === null ||
-    Array.isArray(content)
-  ) {
-    return wrong(`is ${describeJsonValue(content)}, not a JSON object`);
-  }
-  for (const [realm, types] of Object.entries(content)) {
-    if (typeof types !== 'object' || types === null || Array.isArray(types)) {
-      return wrong(
-        `holds ${describeJsonValue(types)} for the realm ${shownIdInSingleQuotes(realm)}, not an object of agent types`
-      );
-    }
-    for (const [agentType, entries] of Object.entries(types)) {
-      if (
-        skippedForDedicatedKind(agentType) ||
-        skippedForOtherFamily(family, agentType)
-      ) {
-        continue;
-      }
-      if (!Array.isArray(entries)) {
-        return wrong(
-          `holds ${describeJsonValue(entries)} for the agent type ${shownIdInSingleQuotes(agentType)} of the realm ${shownIdInSingleQuotes(realm)}, not a list`
-        );
-      }
-      for (const entry of entries) {
-        if (
-          typeof entry !== 'object' ||
-          entry === null ||
-          Array.isArray(entry) ||
-          typeof entry.id !== 'string'
-        ) {
-          return wrong(
-            `has an entry of the agent type ${shownIdInSingleQuotes(agentType)} in the realm ${shownIdInSingleQuotes(realm)} without an id`
-          );
-        }
-        if (
-          entry.overrides !== undefined &&
-          (typeof entry.overrides !== 'object' ||
-            entry.overrides === null ||
-            Array.isArray(entry.overrides))
-        ) {
-          return wrong(
-            `has an entry ${shownIdInSingleQuotes(entry.id)} of the agent type ${shownIdInSingleQuotes(agentType)} in the realm ${shownIdInSingleQuotes(realm)} whose overrides are not an object`
-          );
-        }
-      }
-    }
-  }
-  return undefined;
+  return { [realm]: { [[...holders][0]]: [{ id: agentId }] } };
 }
 
 /**
@@ -368,15 +234,21 @@ export function configFileProblem(
  *
  * What is asked for is one of three things. Without a config file and without an id, every agent and every OAuth2 client of
  * the realm that was given or of every realm of the tenant. With an id, the one agent or OAuth2 client that holds it, in a
- * single realm: the lists of the realm tell which type holds it (see {@link everythingOfAgents}), then it is read by its type
- * and its id. With a config file, the file selects what is exported and the realm is not used.
+ * single realm: the lists of the realm tell which type holds it (see {@link entriesOfNamedObject}), then it is read by its
+ * type and its id. With a config file, the file selects what is exported, and a realm that is given limits it to that realm.
  *
- * The agents (every agent type that no other command pulls) are the library's: `pullAgentsConfig` asks the realm for its agent
- * types, lists each type that it pulls and reads each agent, or, when it is given the types and the ids, reads exactly those; it
- * splits and escapes what it read and merges the overrides. The OAuth2 clients are not: in a tree that uses the application
- * layout (one folder per application, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md) an OAuth2 client that an application owns is not exported here, `pull apps` writes it into the
- * folder of the application. It is named and skipped, which is not a failure, and the config file is not changed. A realm whose
- * applications cannot be read is one failed operation, and its OAuth2 clients are not exported (the other agents of the realm are).
+ * Both families are the library's. The agents (every agent type that no other command pulls) are pulled by
+ * `pullAgentsConfig`: it asks the realm for its agent types, lists each type that it pulls and reads each agent, or, when it
+ * is given the types and the ids, reads exactly those. The OAuth2 clients are pulled by `pullOAuth2ClientsConfig`, page by
+ * page: it reads the list of the clients a page at a time (or the ids that it is given), and each page of files is written as
+ * it arrives. It puts a variable in the place of each secret (the client secret of a confidential client, a key set with
+ * private or secret key material), which its notices name. A page of the list that cannot be read ends the pull of the
+ * realm, which the summary names, and fails the command whatever `allowFailures` says.
+ *
+ * In a tree that uses the application layout (one folder per application, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md) an OAuth2 client that an application owns is not exported here, `pull apps` writes it into the
+ * folder of the application. It is named and skipped, which is not a failure, and the config file is not changed: the ids of
+ * the realm are listed first, and only the clients that no application owns are read. A realm whose applications cannot be
+ * read is one failed operation, and its OAuth2 clients are not exported (the other agents of the realm are).
  *
  * An agent type that has a config-manager command of its own (`CIMDProfile`: `oauth-cimd-profiles`, `TrustedJwtIssuer`:
  * `oauth-issuers`, `SoftwarePublisher`: `oauth-software-publishers`, `AIAgent`: `aiagents`) is not exported here either: its
@@ -386,12 +258,16 @@ export function configFileProblem(
  * neither the result nor what `allowFailures` does, and the config file is never changed. Without a family (`both`) it handles
  * both, as the old `oauth2-agents` command did: the agents of what is asked for first, then its OAuth2 clients, in one run that
  * counts both.
+ *
+ * The OAuth2 clients are pulled by `configManagerExportOAuth2Clients` and its parts
+ * (`src/ops/configManager/FrConfigOAuth2ClientOps.ts`): the family `oauth-clients` is handed to it as a whole.
  * @param {string | null} configFile The path to the file; null to export every agent
  * @param {boolean} allowFailures True to succeed although some agents could not be exported (the failures are still summarised)
  * @param {ApplicationLayoutDecision} layout The layout of the tree, when `pull all` has decided it before its first step; default: read from the marker of the tree
  * @param {string} onlyRealm Without a file: the realm to export; default: every realm
  * @param {string} agentId Without a file: export only the agent or OAuth2 client with this id (needs a single realm)
  * @param {AgentFamilySelection} family What to export: the OAuth2 clients (`oauth-clients`), the other agents (`agents`) or both. Default: both
+ * @param {boolean} quietOtherTypes True when the entries of the other family in the file belong to another step of the same run (`pull all`)
  * @returns False if the config file cannot be read or an agent cannot be exported (unless failures are allowed), true otherwise
  */
 export async function configManagerExportOAuth2Agents(
@@ -400,93 +276,35 @@ export async function configManagerExportOAuth2Agents(
   layout?: ApplicationLayoutDecision,
   onlyRealm?: string,
   agentId?: string,
-  family: AgentFamilySelection = 'both'
+  family: AgentFamilySelection = 'both',
+  quietOtherTypes: boolean = false
 ): Promise<boolean> {
+  if (family === 'oauth-clients') {
+    return configManagerExportOAuth2Clients(
+      configFile,
+      allowFailures,
+      layout,
+      onlyRealm,
+      agentId,
+      quietOtherTypes
+    );
+  }
   const words = FAMILY_WORDS[family];
   try {
-    const run = new OperationRun({ unit: words.unit, allowFailures });
+    // one agent or client that is asked for is not forgiven
+    const run = new OperationRun({
+      unit: words.unit,
+      allowFailures: allowFailures && agentId === undefined,
+    });
     // only an OAuth2 client can be owned by an application, so the other family never asks
-    const owned =
+    const clients = oauth2ClientPulls(
+      run,
       family !== 'agents' && skipsOwnedObjects(layout)
         ? new OwnedObjects()
-        : undefined;
-    // what the files of the OAuth2 clients do not hold: the properties that are not set on their clients
-    let leftOut = 0;
-    let written = 0;
-    // a pull of the library that threw: nothing was counted for it, so the run cannot say it failed
+        : undefined
+    );
+    // a pull of the library that threw: what it did not pull is not counted, so the command fails whatever the run says
     let pullThrew = false;
-    const pulledPaths = new PulledPaths();
-
-    /**
-     * Pull one OAuth2 client of the realm that the state holds, as one operation of the run.
-     * @param {string} realm the realm, as the state names it
-     * @param {{ id: string; overrides?: Record<string, unknown> }} client the id of the client and, from a config file, its overrides
-     */
-    const pullClient = async (
-      realm: string,
-      client: { id: string; overrides?: Record<string, unknown> }
-    ): Promise<void> => {
-      const owners = owned
-        ? owned.ownersInCurrentRealm('oauth2Client', client.id)
-        : [];
-      if (owners.length > 0) {
-        printMessage(
-          ownedObjectMessage('oauth2Client', client.id, owners),
-          'info'
-        );
-        return;
-      }
-      await run.run(
-        `${realm === '/' ? 'root' : realm}/${OAUTH2_CLIENT_AGENT_TYPE}/${client.id}`,
-        async () => {
-          // the tenant, or the file, names the realm and the id: each is one name here, never a path
-          const realmDir = realmFolderOf(realm);
-          pulledPaths.owner = `${OAUTH2_CLIENT_AGENT_TYPE}/${client.id}`;
-          const clientFile = pulledFilePath(
-            `realms/${realmDir}/realm-config/agents/${nameInFolder(OAUTH2_CLIENT_AGENT_TYPE)}/${nameInFolder(client.id)}.json`,
-            pulledPaths
-          );
-          const clientResponse = await readAgentByTypeAndId(
-            OAUTH2_CLIENT_AGENT_TYPE as AgentType,
-            client.id
-          );
-          // the plain shape, before placeholders are escaped and overrides are merged (one writer and the plain shape, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0054-a-config-manager-object-has-one-writer-and-agent-files-are-written-in-the-plain-shape.md)
-          const plain = toPlainShape(
-            clientResponse as unknown as Record<string, unknown>
-          );
-          let config = escapePlaceholders(plain.value);
-          // an overrides file written for the wrapped files of the first 5.0.0 prereleases still works
-          if (client.overrides) {
-            config = mergeDeep(config, plainOverrides(client.overrides));
-          }
-          // a key set with private or secret key material is never written (no private key material in a file, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md)
-          for (const redacted of redactKeySets(
-            config as Record<string, unknown>,
-            client.id
-          )) {
-            printMessage(
-              redactedKeySetMessage(
-                OAUTH2_CLIENT_AGENT_TYPE,
-                client.id,
-                realm,
-                redacted
-              ),
-              'warn'
-            );
-          }
-          saveJsonToFile(
-            config,
-            getFilePath(clientFile, true),
-            false,
-            false,
-            true
-          );
-          leftOut += plain.leftOut;
-          written++;
-        }
-      );
-    };
-
     /**
      * The library's pull of the agents, counted in the run.
      * @param {string} realm the one realm to pull, or undefined for the realms that the selection names
@@ -512,7 +330,7 @@ export async function configManagerExportOAuth2Agents(
       // a config file, or the one object that a name stands for: the entries say what to pull
       const entries: AgentEntries | undefined =
         configFile === null
-          ? await everythingOfAgents(run, onlyRealm, agentId, family)
+          ? await entriesOfNamedObject(run, onlyRealm, agentId, family)
           : (readJsonFile(configFile, false) as AgentEntries | undefined);
       if (!entries) return false;
       // a file of the wrong shape is refused before anything is asked of the tenant, and the message names the file
@@ -524,6 +342,15 @@ export async function configManagerExportOAuth2Agents(
         printMessage(problem, 'error');
         return false;
       }
+      // a realm that is given limits the entries of a file, which lists what to pull for each realm
+      const limit = limitedRealm(onlyRealm);
+      const { kept, leftOut } =
+        configFile === null
+          ? { kept: entries, leftOut: [] as string[] }
+          : entriesOfRealm(entries, limit);
+      if (leftOut.length > 0) {
+        printMessage(leftOutRealmsMessage(leftOut, limit), 'info');
+      }
       // the agents of the library, one group for each realm and agent type of the file, in the order of the file: the library
       // matches an override to an agent by its id alone, so an id that two types hold in one realm gets the overrides of its own type
       const groups: {
@@ -532,19 +359,16 @@ export async function configManagerExportOAuth2Agents(
         ids: string[];
         overrides: KindOverrides[string];
       }[] = [];
-      const clients: Record<
-        string,
-        { id: string; overrides?: Record<string, unknown> }[]
-      > = {};
-      for (const realm of Object.keys(entries)) {
+      const clientEntries: Record<string, ClientEntry[]> = {};
+      for (const realm of Object.keys(kept)) {
         if (
           realm === '/' &&
           state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
         )
           continue;
-        for (const agentType of Object.keys(entries[realm])) {
+        for (const agentType of Object.keys(kept[realm])) {
           if (skippedForDedicatedKind(agentType)) {
-            const skipped = entries[realm][agentType];
+            const skipped = kept[realm][agentType];
             if (Array.isArray(skipped) && skipped.length > 0) {
               printMessage(
                 skippedEntriesMessage(realm, agentType, skipped),
@@ -554,8 +378,12 @@ export async function configManagerExportOAuth2Agents(
             continue;
           }
           if (skippedForOtherFamily(family, agentType)) {
-            const skipped = entries[realm][agentType];
-            if (Array.isArray(skipped) && skipped.length > 0) {
+            const skipped = kept[realm][agentType];
+            if (
+              !quietOtherTypes &&
+              Array.isArray(skipped) &&
+              skipped.length > 0
+            ) {
               printMessage(
                 skippedOtherFamilyEntriesMessage(realm, agentType, skipped),
                 'warn'
@@ -564,9 +392,9 @@ export async function configManagerExportOAuth2Agents(
             continue;
           }
           if (agentType === OAUTH2_CLIENT_AGENT_TYPE) {
-            clients[realm] = [
-              ...(clients[realm] ?? []),
-              ...entries[realm][agentType],
+            clientEntries[realm] = [
+              ...(clientEntries[realm] ?? []),
+              ...kept[realm][agentType],
             ];
             continue;
           }
@@ -577,7 +405,7 @@ export async function configManagerExportOAuth2Agents(
             ids: [] as string[],
             overrides: [] as KindOverrides[string],
           };
-          for (const agent of entries[realm][agentType]) {
+          for (const agent of kept[realm][agentType]) {
             group.ids.push(agent.id);
             if (agent.overrides) {
               // the library reads an overrides file written for the wrapped files of the first 5.0.0 prereleases
@@ -597,27 +425,7 @@ export async function configManagerExportOAuth2Agents(
           overrides.length > 0 ? { [realm]: overrides } : undefined
         );
       }
-      for (const realm of Object.keys(clients)) {
-        state.setRealm(realm);
-        let ownershipKnown = true;
-        if (owned) {
-          try {
-            await owned.loadCurrentRealm();
-          } catch (error) {
-            printError(
-              error,
-              `Error reading the applications of realm '${realm}'`
-            );
-            run.recordFailure(
-              `ownership of realm ${realm === '/' ? 'root' : realm}`,
-              causeOf(error)
-            );
-            ownershipKnown = false;
-          }
-        }
-        if (!ownershipKnown) continue;
-        for (const client of clients[realm]) await pullClient(realm, client);
-      }
+      await clients.pullListed(clientEntries);
     } else if (family === 'agents') {
       // every agent of the realm that was given or of every realm: the library asks the tenant for the realms
       if (!(
@@ -629,48 +437,32 @@ export async function configManagerExportOAuth2Agents(
         );
       }
     } else {
-      // every OAuth2 client of the realm that was given or of every realm, found first as before; with them, every agent of
-      // each realm, which is the library's
-      const everything = await everythingOfAgents(
-        run,
-        onlyRealm,
-        undefined,
-        'oauth-clients'
-      );
-      if (!everything) return false;
-      for (const realm of Object.keys(everything)) {
+      // every agent and every OAuth2 client of the realm that was given or of every realm, one realm after the other, so that a
+      // realm that cannot be read does not end the pull of the others
+      const realms =
+        onlyRealm && onlyRealm !== DEFAULT_REALM_KEY
+          ? [onlyRealm]
+          : await realmList();
+      for (const realm of realms) {
+        if (
+          realm === '/' &&
+          state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
+        )
+          continue;
+        // the tenant names the realm: it is the name of a folder here, never a path
+        const realmDir = run.deriveOrFail(
+          `realm ${realm}`,
+          () => realmFolderOf(realm),
+          'Its agents are not pulled.'
+        );
+        if (realmDir === undefined) continue;
         state.setRealm(realm);
-        if (family === 'both') await pullAgents(realm);
-        const clients = everything[realm][OAUTH2_CLIENT_AGENT_TYPE] ?? [];
-        if (clients.length === 0) continue;
-        state.setRealm(realm);
-        if (owned) {
-          try {
-            await owned.loadCurrentRealm();
-          } catch (error) {
-            printError(
-              error,
-              `Error reading the applications of realm '${realm}'`
-            );
-            run.recordFailure(
-              `ownership of realm ${realm === '/' ? 'root' : realm}`,
-              causeOf(error)
-            );
-            continue;
-          }
-        }
-        for (const client of clients) await pullClient(realm, client);
+        await pullAgents(realm);
+        await clients.pullRealm(realm);
       }
     }
-    if (leftOut > 0) {
-      // only the OAuth2 clients are written here; the agents of every other type are written by the library
-      const clientWords = FAMILY_WORDS['oauth-clients'];
-      verboseMessage(
-        leftOutMessage(leftOut, written, clientWords.unit, clientWords.many)
-      );
-    }
     // the run says what it counted; a pull of the library that threw was printed and counted nothing
-    return run.finish() && !pullThrew;
+    return run.finish() && !pullThrew && !clients.threw;
   } catch (error) {
     printError(error, `Error exporting ${words.exporting}`);
     return false;
@@ -692,18 +484,35 @@ function countJsonFiles(folder: string): number {
   }
 }
 
+/** What the files of each family hold, for the sentence about the realms that a push leaves alone. */
+const FAMILY_PLURALS: Record<AgentFamilySelection, string> = {
+  both: 'agents and OAuth2 clients',
+  'oauth-clients': 'OAuth2 clients',
+  agents: 'agents',
+};
+
 /**
- * Whether a name is there in its folder, as a folder, a file or a link, also a link whose target is not there or loops.
- * @param {string} name the path
- * @returns {boolean} false if there is nothing of that name (or its folder is not there)
+ * Whether the folder of a realm holds files that a push of the family would send.
+ * @param {string} folder the folder of the realm
+ * @param {AgentFamilySelection} family the family of the push
+ * @returns {boolean} true if a folder of one of its agent types holds a file
  */
-function nameIsThere(name: string): boolean {
+function holdsFilesOfFamily(
+  folder: string,
+  family: AgentFamilySelection
+): boolean {
+  const agents = `${folder}/realm-config/agents`;
+  let types: string[];
   try {
-    fs.lstatSync(name);
-    return true;
+    types = fs.readdirSync(agents);
   } catch {
     return false;
   }
+  return types.some(
+    (type) =>
+      handlesAgentType(family, type) &&
+      countJsonFiles(path.join(agents, type)) > 0
+  );
 }
 
 /** The folder of the agent types of a realm in a file set. */
@@ -744,9 +553,11 @@ function namingLinkedTypeFolders(
 /**
  * Import all agent configurations.
  *
- * The agents (every agent type that no other command pushes) are the library's: `pushAgentsConfig` lists the folders of the agent
- * types below `realms/<realm>/realm-config/agents` and writes each file as an agent of the type of its folder (a file whose `_type`
- * names another type is refused and nothing is sent for it; the id is the `_id` of the file). The OAuth2 clients are not: in a tree
+ * Both families are the library's. The agents (every agent type that no other command pushes) are pushed by `pushAgentsConfig`:
+ * it lists the folders of the agent types below `realms/<realm>/realm-config/agents` and writes each file as an agent of the type
+ * of its folder (a file whose `_type` names another type is refused and nothing is sent for it; the id is the `_id` of the file).
+ * The OAuth2 clients are pushed by `pushOAuth2ClientsConfig`, which reads their files a hundred at a time, fills the
+ * placeholders, refuses a confidential client whose file holds no secret, and writes each client. In a tree
  * that uses the application layout (one folder per application, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md) an OAuth2 client that an application owns is not imported here,
  * `push apps` imports it from the folder of the application. The application folders of the realm tell which clients those are;
  * an OAuth2 client file that one of them owns is named and skipped, which is not a failure, and no file of the tree is changed. A
@@ -757,18 +568,26 @@ function namingLinkedTypeFolders(
  * in one warning per realm and type that counts its files and names the command, and nothing in it is read or imported (the folder
  * is only listed to count the files). A skip is not an operation, so it changes neither the result nor what `allowFailures` does; a
  * folder that is not a directory counts no file.
- * With a family (`oauth-clients` or `agents`) only the folders of that family are imported; the folders of the other family are not
- * this command's business and are neither read nor named. Without a family (`both`) the folders of both are imported, as the old
- * `oauth2-agents` command did: the agents first, then the OAuth2 clients, in one run that counts both.
+ * With the family `agents` only the folders of the agents are imported; the folder of the OAuth2 clients is not this command's
+ * business and is neither read nor named. The family `oauth-clients` is handed to `configManagerImportOAuth2Clients`
+ * (`src/ops/configManager/FrConfigOAuth2ClientOps.ts`), which pushes the client files. Without a family (`both`) the folders of
+ * both are imported, as the old `oauth2-agents` command did: the agents first, then the OAuth2 clients, in one run that counts
+ * both.
  * @param {boolean} allowFailures True to succeed although some agents could not be imported (the failures are still summarised)
  * @param {AgentFamilySelection} family What to import: the OAuth2 clients (`oauth-clients`), the other agents (`agents`) or both. Default: both
+ * @param {string} realm The one realm to import; default: every realm folder of the tree
  * @returns {Promise<boolean>} False if the realms folder is missing or an agent cannot be imported (unless failures are allowed), true otherwise
  */
 export async function configManagerImportAgents(
   allowFailures: boolean = false,
-  family: AgentFamilySelection = 'both'
+  family: AgentFamilySelection = 'both',
+  realm?: string
 ): Promise<boolean> {
+  if (family === 'oauth-clients') {
+    return configManagerImportOAuth2Clients(allowFailures, realm);
+  }
   const words = FAMILY_WORDS[family];
+  const onlyRealm = limitedRealm(realm);
   const indicatorId = createProgressIndicator(
     'indeterminate',
     0,
@@ -776,7 +595,7 @@ export async function configManagerImportAgents(
   );
   try {
     const realmsDir = `${getWorkingDirectory()}/realms`;
-    if (!fs.existsSync(realmsDir)) {
+    if (!isThere(realmsDir)) {
       stopProgressIndicator(
         indicatorId,
         `${words.importLabel} import failed.`,
@@ -788,17 +607,43 @@ export async function configManagerImportAgents(
       );
       return false;
     }
-    const realms: string[] = fs
-      .readdirSync(realmsDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
+    const selected = pushedRealmFolders(onlyRealm);
+    if ('missing' in selected) {
+      stopProgressIndicator(
+        indicatorId,
+        `${words.importLabel} import failed.`,
+        'fail'
+      );
+      printMessage(
+        `No folder of realm '${printable(onlyRealm)}' found to import ${words.exporting} from: ${selected.missing}`,
+        'error'
+      );
+      return false;
+    }
+    const realms = selected.folders;
+
+    // a realm that is given leaves the folders of the other realms alone: say which of them hold files of the family
+    const leftAlone =
+      onlyRealm === undefined
+        ? []
+        : realmsLeftAlone(realmsDir, onlyRealm, (folder) =>
+            holdsFilesOfFamily(folder, family)
+          );
+    if (leftAlone.length > 0) {
+      printMessage(
+        leftAloneRealmsMessage(
+          leftAlone,
+          onlyRealm as string,
+          FAMILY_PLURALS[family]
+        ),
+        'info'
+      );
+    }
 
     const run = new OperationRun({ unit: words.unit, allowFailures });
     // only an OAuth2 client can be owned by an application; a marker that cannot be read stops the command before anything is pushed
     const owned =
-      family !== 'agents' && skipsOwnedObjects()
-        ? new OwnedObjects()
-        : undefined;
+      family === 'both' && skipsOwnedObjects() ? new OwnedObjects() : undefined;
     // the folders that are left to a command of their own are named first, realm by realm: the order of a directory
     // listing depends on the file system and the output of a run must not, so the types come in the order of their names
     for (const realmDir of realms) {
@@ -809,7 +654,12 @@ export async function configManagerImportAgents(
       )
         continue;
       const agentDir = getFilePath(`realms/${realmDir}/realm-config/agents`);
-      if (!fs.existsSync(agentDir)) continue;
+      try {
+        if (!isThere(agentDir)) continue;
+      } catch {
+        // a link that cannot be followed is reported by what reads below it, further down
+        continue;
+      }
       for (const agentType of fs
         .readdirSync(agentDir)
         .filter((type) => skippedForDedicatedKind(type))
@@ -823,105 +673,29 @@ export async function configManagerImportAgents(
 
     // a push of the library that threw: it is printed and nothing was counted for it, so the run cannot say it failed
     let pushThrew = false;
-    if (family !== 'oauth-clients') {
-      const done = await pushIntoFolder(
-        (reader) =>
-          frodo.agent.pushAgentsConfig(
-            namingLinkedTypeFolders(reader, getWorkingDirectory())
+    const done = await pushIntoFolder(
+      (reader) =>
+        frodo.agent.pushAgentsConfig(
+          namingLinkedTypeFolders(
+            // the folder of a realm that is a link that cannot be followed is one failed realm, and the others are pushed
+            namingLinkedFolders(reader, 'realms'),
+            getWorkingDirectory()
           ),
-        'agents',
-        run
+          onlyRealm
+        ),
+      'agents',
+      run
+    );
+    if (done === undefined) pushThrew = true;
+
+    if (family === 'both') {
+      const { threw } = await pushOAuth2ClientFiles(
+        run,
+        realms,
+        owned,
+        onlyRealm
       );
-      if (done === undefined) pushThrew = true;
-    }
-
-    if (family !== 'agents') {
-      for (const realmDir of realms) {
-        const realm = realmDir === 'root' ? '/' : realmDir;
-        if (
-          realm === '/' &&
-          state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
-        )
-          continue;
-        state.setRealm(realm);
-        const clientDir = path.join(
-          getFilePath(`realms/${realmDir}/realm-config/agents`),
-          OAUTH2_CLIENT_AGENT_TYPE
-        );
-        // a folder that is not there is nothing to push; a link that leads nowhere or round in a loop is there, and listing it fails
-        // (and so does the command, as it did before): `existsSync` follows the link and would take it for a folder that is not there
-        if (!nameIsThere(clientDir)) continue;
-        let ownershipKnown = true;
-        if (owned) {
-          try {
-            owned.loadRealmOfTree(getWorkingDirectory(), realm);
-          } catch (error) {
-            printError(
-              error,
-              `Error reading the application folders of realm '${realm}'`
-            );
-            run.recordFailure(
-              `application folders of realm ${realmDir}`,
-              causeOf(error)
-            );
-            ownershipKnown = false;
-          }
-        }
-        if (!ownershipKnown) continue;
-        for (const file of fs
-          .readdirSync(clientDir)
-          .filter((f) => path.extname(f) === '.json')) {
-          // the id of a client is the id that its file holds: a file that holds none (or cannot be read) names no
-          // client, whatever its own name is, so no application can own it, and the push below reports the file
-          const clientId = owned
-            ? objectNameInFile(
-                path.join(clientDir, file),
-                (content) => content?._id,
-                ''
-              )
-            : undefined;
-          const owners =
-            clientId === undefined || clientId === ''
-              ? []
-              : owned.ownersInCurrentRealm('oauth2Client', clientId);
-          if (owners.length > 0) {
-            printMessage(
-              ownedObjectMessage(
-                'oauth2Client',
-                clientId,
-                owners,
-                false,
-                'pushed'
-              ),
-              'info'
-            );
-            continue;
-          }
-          await run.run(
-            `${realmDir}/${OAUTH2_CLIENT_AGENT_TYPE}/${file}`,
-            async () => {
-              // a key set that a pull replaced by a variable is filled from it as JSON text (no private key material in a file, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md)
-              const client = readAgentFile(
-                path.join(clientDir, file),
-                (clientFile) => readJsonFile(clientFile),
-                state
-              ) as IdObjectSkeletonInterface;
-              const clientId = client._id;
-              // nothing is sent for a file that holds no id: it would be written to an object named `undefined`
-              if (typeof clientId !== 'string' || clientId === '') {
-                throw new Error(NO_ID_REASON);
-              }
-              clearOperationalAttributes(client);
-
-              await importAgent(
-                clientId,
-                { agent: { [clientId]: client } },
-                false
-              );
-            }
-          );
-        }
-      }
+      if (threw) pushThrew = true;
     }
     const failed = run.hasFailures || pushThrew;
     stopProgressIndicator(

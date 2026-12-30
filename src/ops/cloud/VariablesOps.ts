@@ -7,13 +7,18 @@ import {
   type VariablesExportInterface,
   type VariableSkeleton,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteVariables } from '../../configManagerOps/FrConfigVariableOps';
-import { getFullExportConfig, getIdLocations } from '../../utils/Config';
+import {
+  getFullExportConfigForSearch,
+  getIdLocations,
+} from '../../utils/Config';
+import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../utils/configtree/TreeLinks';
 import { refuseListedId } from '../../utils/ListedId';
 import {
   countItems,
   recordImportOfFile,
 } from '../../utils/operation/ImportItems';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import c from '../../utils/terminal/ColorTheme';
@@ -31,15 +36,11 @@ import {
   updateProgressIndicator,
   warnSpinner,
 } from '../../utils/terminal/Console';
+import { configManagerDeleteVariables } from '../configManager/FrConfigVariableOps';
 import wordwrap from '../utils/Wordwrap';
 
-const {
-  decodeBase64,
-  getFilePath,
-  getTypedFilename,
-  getWorkingDirectory,
-  saveJsonToFile,
-} = frodo.utils;
+const { decodeBase64, getFilePath, getTypedFilename, getWorkingDirectory } =
+  frodo.utils;
 const { resolveIdentity } = frodo.idm.managed;
 const {
   createVariable: _createVariable,
@@ -124,7 +125,7 @@ export async function listVariables(
     : [c.heading('Id')];
   if (usage) {
     try {
-      fullExport = await getFullExportConfig(file);
+      fullExport = await getFullExportConfigForSearch(file);
     } catch (error) {
       printMessage(`Error determining variable usage`, 'error');
       printError(error);
@@ -283,12 +284,16 @@ export async function deleteVariableById(variableId: string): Promise<boolean> {
 /**
  * Delete all variables
  * @param {boolean} allowFailures true to report variables that could not be deleted but still succeed. Default: false
+ * @param {KeepRule} [keep] why a variable is kept; each kept one is named and left
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
-export async function deleteVariables(allowFailures = false): Promise<boolean> {
+export async function deleteVariables(
+  allowFailures = false,
+  keep?: KeepRule
+): Promise<boolean> {
   let indicatorId: string;
   try {
-    const variables = await readVariables();
+    const variables = withoutKept(await readVariables(), 'variable', keep);
     indicatorId = createProgressIndicator(
       'determinate',
       variables.length,
@@ -322,7 +327,9 @@ export async function deleteVariables(allowFailures = false): Promise<boolean> {
       indicatorId,
       run.hasFailures
         ? `Some variables could not be deleted.`
-        : `Variables deleted`,
+        : keep !== undefined && variables.length === 0
+          ? `No variables deleted`
+          : `Variables deleted`,
       run.hasFailures ? 'fail' : 'success'
     );
     return run.finish();
@@ -339,12 +346,14 @@ export async function deleteVariables(allowFailures = false): Promise<boolean> {
  * variables. The result never depends on `--allow-failures`: a variable that
  * is not there fails the preview as it fails the delete.
  * @param {string} variableId variable id. If omitted, all variables are shown.
+ * @param {KeepRule} [keep] why a variable is kept; each kept one is named and not shown as deleted
  * @returns {Promise<boolean>} false if the variables cannot be read or the named variable does not exist, true otherwise
  */
 export async function previewVariableDelete(
-  variableId?: string
+  variableId?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteVariables(variableId, true, false);
+  return configManagerDeleteVariables(variableId, true, false, keep);
 }
 
 /**
@@ -367,7 +376,7 @@ export async function describeVariable(
     };
     if (usage) {
       try {
-        const fullExport = await getFullExportConfig(file);
+        const fullExport = await getFullExportConfigForSearch(file);
         //Delete variables from full export so they aren't mistakenly used for determining usage
         delete fullExport.global.variable;
         variable.locations = getIdLocations(fullExport, variableId, true);
@@ -718,6 +727,7 @@ export async function importVariablesFromFiles(
     for (const file of files) {
       let fileData: VariablesExportInterface;
       try {
+        refuseImportLinkOut(file);
         fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
       } catch (error) {
         printError(error);

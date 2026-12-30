@@ -5,7 +5,14 @@ import {
   state,
   type RetryStrategy,
 } from '@rockcarver/frodo-lib';
-import { AddHelpTextContext, Argument, Command, Help, Option } from 'commander';
+import {
+  AddHelpTextContext,
+  Argument,
+  Command,
+  Help,
+  Option,
+  type ErrorOptions,
+} from 'commander';
 import propertiesReader from 'properties-reader';
 import {
   setCredentialOverride,
@@ -13,8 +20,10 @@ import {
   setOpenBrowser,
   setUseDeviceFlow,
 } from '../ops/AuthenticateOps.js';
+import { REQUIRE_PQC_FLAG, requirePqc } from '../ops/PqcOps.js';
 import { accessFootnote } from '../utils/AccessCommandAreas.js';
-import { realmFolderOf } from '../utils/ConfigTreePath.js';
+import { realmFolderOf, trimRealmSlashes } from '../utils/ConfigTreePath.js';
+import { refuseUserInfo } from '../utils/connection/RefuseHostUserInfo.js';
 import { flushAuthoringPrint } from '../utils/interactive/AuthoringPrintState.js';
 // Type-only: the credential vocabulary lives in the interactive layer
 // (see docs/INTERACTIVE-COMMANDS.md, layering).
@@ -30,8 +39,16 @@ import {
 import { EXIT_ALL, EXIT_ALL_SIGNAL } from '../utils/interactive/ExitAll.js';
 import { isLoneNegated } from '../utils/interactive/OptionConflicts.js';
 import { passStateApplied } from '../utils/interactive/PassLogin.js';
-import { positionalValue } from '../utils/interactive/PositionalArgs.js';
-import { canPrompt, setNeverPrompt } from '../utils/interactive/PromptGate.js';
+import {
+  positionalIndex,
+  positionalValue,
+  replacePositionalValue,
+} from '../utils/interactive/PositionalArgs.js';
+import { canPrompt } from '../utils/interactive/PromptGate.js';
+import {
+  promptingOptedOut,
+  setNoPromptOption,
+} from '../utils/interactive/PromptOptOut';
 import {
   declareRealmPickerOnlyWith,
   declareRealmUse,
@@ -41,6 +58,8 @@ import {
   markSecret,
   SECRET_OPTION_HELP,
 } from '../utils/interactive/SecretOptions.js';
+import { reportNamesTakenFromEnvironment } from '../utils/operation/EnvironmentNames.js';
+import { refuseForgivenessOfNamedDelete } from '../utils/operation/NamedDelete.js';
 import {
   ALLOW_UNRESOLVED_ESV_ATTRIBUTE,
   allowFailuresHelpWithEsv,
@@ -821,6 +840,12 @@ export const hostArgument = new Argument(
   'AM base URL, e.g.: https://cdk.iam.example.com/am. To use a connection profile, just specify a unique substring or alias.'
 );
 
+// FRODO_REALM is read in two places: as the default of the realm argument, and by the library for a command that sets no
+// realm (`state.getRealm()`). Its slashes come off here, before either one reads it.
+if (process.env.FRODO_REALM) {
+  process.env.FRODO_REALM = trimRealmSlashes(process.env.FRODO_REALM);
+}
+
 const realmArgument = new Argument(
   '[realm]',
   "Realm. Specify realm as '/' for the root realm or 'realm' or '/parent/child' otherwise."
@@ -974,13 +999,15 @@ const serviceAccountJwkFileOption = withHelpGroup(
   OptionCategory.Authentication
 );
 
-const amsterPrivateKeyPassphraseOption = withHelpGroup(
-  new Option(
-    '--passphrase <passphrase>',
-    'The passphrase for the Amster private key if it is encrypted.'
-  ),
-  AUTHENTICATION_OPTIONS_HEADING,
-  OptionCategory.Authentication
+const amsterPrivateKeyPassphraseOption = markSecret(
+  withHelpGroup(
+    new Option(
+      '--passphrase <passphrase>',
+      'The passphrase for the Amster private key if it is encrypted.'
+    ),
+    AUTHENTICATION_OPTIONS_HEADING,
+    OptionCategory.Authentication
+  )
 );
 
 const amsterPrivateKeyFileOption = withHelpGroup(
@@ -1001,7 +1028,7 @@ cloud:    A ForgeRock Identity Cloud environment. \n\
 forgeops: A ForgeOps CDK or CDM deployment. \n\
 The detected or provided deployment type controls certain behavior like obtaining an Identity \
 Management admin token or not and whether to export/import referenced email templates or how \
-to walk through the tenant admin login flow of Identity Cloud and handle MFA'
+to walk through the tenant admin login flow of Identity Cloud and handle MFA.'
   ).choices(DEPLOYMENT_TYPES),
   CONNECTION_OPTIONS_HEADING,
   OptionCategory.Connection
@@ -1066,7 +1093,7 @@ const promptOption = withHelpGroup(
 const noPromptOption = withHelpGroup(
   new Option(
     '--no-prompt',
-    'Never prompt for missing input; fail with the usual errors instead (same as setting FRODO_NO_PROMPT).'
+    'Never prompt for missing input; fail with the usual errors instead (same as setting FRODO_NO_PROMPT). A service account that lacks a permission is then not followed by a login with the user name and password, which may ask for a code.'
   ),
   RUNTIME_OPTIONS_HEADING,
   OptionCategory.Runtime
@@ -1099,6 +1126,28 @@ const insecureOption = withHelpGroup(
     '-k, --insecure',
     'Allow insecure connections when using SSL/TLS, including expired certificates.'
   ).default(false, "Don't allow insecure connections"),
+  CONNECTION_OPTIONS_HEADING,
+  OptionCategory.Connection
+);
+
+export const requirePqcOption = withHelpGroup(
+  new Option(
+    REQUIRE_PQC_FLAG,
+    'Require post-quantum TLS: only TLS 1.3 with the key exchange group X25519MLKEM768, and plain HTTP to this computer only. An insecure connection (-k) is refused. Same as the environment variable FRODO_REQUIRE_PQC.'
+  ),
+  CONNECTION_OPTIONS_HEADING,
+  OptionCategory.Connection
+);
+
+// Said on the command line of each run: a write with the header takes effect in
+// whatever session the tenant has open, so it is never saved as a default
+// (TENANT_EFFECT_ATTRIBUTES), never read from the environment and never found
+// out by looking for a session.
+const dccOption = withHelpGroup(
+  new Option(
+    '--dcc',
+    "Work in an open Direct Configuration Control session: send the header 'X-Configuration-Type: mutable' with every request to static configuration, reads and writes: a read then shows the configuration of the session, and without it what the environment serves. PingOne Advanced Identity Cloud only. Open the session first with 'frodo dcc session init'. Never saved as a default."
+  ),
   CONNECTION_OPTIONS_HEADING,
   OptionCategory.Connection
 );
@@ -1235,6 +1284,8 @@ const defaultOpts = [
   deploymentOption,
   directoryOption,
   insecureOption,
+  requirePqcOption,
+  dccOption,
   verboseOption,
   debugOption,
   curlirizeOption,
@@ -1335,6 +1386,11 @@ const stateMap = {
     state.setDirectory(directory.replaceAll('\\', '/').replaceAll('C:', '')),
   [insecureOption.attributeName()]: (insecure: boolean) =>
     state.setAllowInsecureConnection(insecure),
+  [requirePqcOption.attributeName()]: (required: boolean) => {
+    if (required) requirePqc();
+  },
+  [dccOption.attributeName()]: (dcc: boolean) =>
+    state.setDirectConfigurationControl(dcc),
   [verboseOption.attributeName()]: (verbose: boolean) =>
     state.setVerbose(verbose),
   [debugOption.attributeName()]: (debug: boolean) => state.setDebug(debug),
@@ -1420,6 +1476,24 @@ export function replayEditorOptionStates(command: Command): void {
       handler(value, command.opts());
     }
   }
+}
+
+/**
+ * Whether a command writes or reads export files, whose secrets are encrypted: the export and import commands, and the
+ * commands that search an export file. Of the ESV commands only those with a search (`-u, --usage`) are among them:
+ * the values of ESV secrets are encrypted with the keys of the tenant.
+ * @param command Command whose help is rendered.
+ * @returns True if the key of export files means something to the command.
+ */
+function usesExportFiles(command: Command): boolean {
+  const path = getCommandPath(command);
+  if (path.startsWith('frodo esv '))
+    return command.options.some((option) => option.long === '--usage');
+  return (
+    / (export|import)$/.test(path) ||
+    path === 'frodo script list' ||
+    path === 'frodo script describe'
+  );
 }
 
 /**
@@ -1602,13 +1676,13 @@ const environmentVariables: EnvironmentVariableDescriptor[] = [
   {
     name: 'FRODO_AUTHENTICATION_HEADER_OVERRIDES',
     description:
-      'Map of headers: \'{"host":"am.example.com:8081"}\'. These headers are sent with all requests and can be used to override default behavior, for example to set a custom host header for Proxy Connect-protected PingOne Advanced Identity Cloud environments. The values are secrets: a connection profile stores them encrypted.',
+      'Map of headers: \'{"host":"am.example.com:8081"}\'. These headers are sent with all requests and can be used to override default behavior, for example to set a custom host header for Proxy Connect-protected PingOne Advanced Identity Cloud environments. The variable is never saved into a connection profile: save headers with \'frodo conn set --authentication-header-overrides\'.',
     group: AUTHENTICATION_ENVIRONMENT_VARIABLES_HEADING,
   },
   {
     name: 'FRODO_CONFIGURATION_HEADER_OVERRIDES',
     description:
-      'Map of headers: \'{"X-Configuration-Type":"mutable"}\'. These headers are sent with all configuration requests and can be used to override default behavior, for example to set a custom configuration header for mutable PingOne Advanced Identity Cloud environments. The values are secrets: a connection profile stores them encrypted.',
+      'Map of headers: \'{"X-Configuration-Type":"mutable"}\'. These headers are sent with all configuration requests and can be used to override default behavior, for example to set a custom configuration header for mutable PingOne Advanced Identity Cloud environments. The variable is never saved into a connection profile: save headers with \'frodo conn set --configuration-header-overrides\'.',
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {
@@ -1645,9 +1719,22 @@ const environmentVariables: EnvironmentVariableDescriptor[] = [
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {
+    name: 'FRODO_EXPORT_KEY',
+    description:
+      'Key for the secrets of export files, used instead of the master key: an export encrypts them with it, and an import opens them with it. Set the same value on every machine that has to read the files. Saved connection profiles keep using the master key.',
+    group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
+    include: (command) => usesExportFiles(command),
+  },
+  {
+    name: 'FRODO_REQUIRE_PQC',
+    description:
+      "Set to require post-quantum TLS for every connection: only TLS 1.3 with the key exchange group X25519MLKEM768, and plain HTTP to this computer only. The values 0, false, no, off and the empty value leave it off. Same as '--require-pqc'.",
+    group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
+  },
+  {
     name: 'FRODO_NO_PROMPT',
     description:
-      "Never prompt for missing input; fail with the usual errors instead (same as '--no-prompt').",
+      "Never prompt for missing input; fail with the usual errors instead (same as '--no-prompt'). A service account that lacks a permission is then not followed by a login with the user name and password, which may ask for a code.",
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {
@@ -2469,7 +2556,8 @@ function enforceOptionStabilityAndWarn(actionCommand: Command): void {
  * far. It is the first thing a command does, before anything prompts or logs in, and it reads the
  * value that the action will get, which is the default (FRODO_REALM) when none was typed: commander
  * does not parse a default, so a parser on the argument would miss it. The exit code is 1, as for an
- * empty selector (see SelectorOption.ts).
+ * empty selector (see SelectorOption.ts). The message names no value: a word in the place of the realm
+ * is often a password.
  * @param actionCommand Concrete command being executed.
  */
 function refuseInvalidRealm(actionCommand: Command): void {
@@ -2477,12 +2565,59 @@ function refuseInvalidRealm(actionCommand: Command): void {
   const realm = positionalValue(actionCommand, 'realm');
   if (realm === undefined) return;
   try {
-    realmFolderOf(realm);
+    realmFolderOf(trimRealmSlashes(realm));
   } catch {
+    const typed = actionCommand.args[positionalIndex(actionCommand, 'realm')];
+    const value = typed ? 'command-argument value' : 'the value of FRODO_REALM';
     actionCommand.error(
-      `error: command-argument value '${realm}' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.`,
+      `error: ${value} is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.`,
       { exitCode: 1, code: 'commander.invalidArgument' }
     );
+  }
+}
+
+/**
+ * Refuses a host that holds a user name or a password, wherever it is given:
+ * the host argument, an option that takes a host and the environment variables
+ * that stand in for them. It runs before anything reads the host, so that no
+ * message and no log line can name it.
+ * @param actionCommand Concrete command being executed.
+ */
+function refuseHostUserInfo(actionCommand: Command): void {
+  if (positionalIndex(actionCommand, 'host') !== -1) {
+    const host = positionalValue(actionCommand, 'host');
+    refuseUserInfo(
+      actionCommand,
+      host ?? process.env.FRODO_HOST,
+      host === undefined ? 'FRODO_HOST' : "argument 'host'"
+    );
+  }
+  for (const option of actionCommand.options) {
+    const isIdmHost = option.attributeName() === idmHostOption.attributeName();
+    if (!isIdmHost && !option.flags.includes('<host url>')) continue;
+    const value: string | undefined = actionCommand.getOptionValue(
+      option.attributeName()
+    );
+    const fromEnvironment = isIdmHost && value === undefined;
+    refuseUserInfo(
+      actionCommand,
+      fromEnvironment ? process.env.FRODO_IDM_HOST : value,
+      fromEnvironment ? 'FRODO_IDM_HOST' : `option '${option.flags}'`
+    );
+  }
+}
+
+/**
+ * Takes the slashes off the realm argument, once and before anything reads it: `/alpha` is the realm `alpha` for the action,
+ * the pickers and frodo-lib's state alike. A realm that is typed and one that is the default are treated the same.
+ * @param actionCommand Concrete command being executed.
+ */
+function trimRealmArgument(actionCommand: Command): void {
+  const realm = positionalValue(actionCommand, 'realm');
+  if (realm === undefined) return;
+  const trimmed = trimRealmSlashes(realm);
+  if (trimmed !== realm) {
+    replacePositionalValue(actionCommand, 'realm', trimmed);
   }
 }
 
@@ -2859,6 +2994,8 @@ export class FrodoStubCommand extends Command {
         `FrodoCommand: running postAction hook: this command: ${thisCommand.name()}, action command: ${actionCommand.name()}`
       );
       cleanupProgressIndicators();
+      // what the run took from the environment of the process, by name
+      reportNamesTakenFromEnvironment();
       // The deferred authoring print: the only point where
       // nothing can change the command anymore -- resolution pass, realm
       // pick, entity picks, and the action's output have all concluded.
@@ -2876,11 +3013,13 @@ export class FrodoStubCommand extends Command {
     // on every FrodoCommand in the ancestry and all receive the same
     // actionCommand, so dedupe on the executing command.
     this.hook('preAction', (_thisCommand, actionCommand) => {
+      refuseHostUserInfo(actionCommand);
       refuseInvalidRealm(actionCommand);
+      trimRealmArgument(actionCommand);
       refuseInvalidSelectors(actionCommand);
       enforceStabilityAndWarn(actionCommand);
       adoptPromptingFromActionStub(actionCommand);
-      // `--json` and `--scriptFriendly` mean a program reads the output: the
+      // `--json` and `--script-friendly` mean a program reads the output: the
       // notes that are meant for a person (what a new login can do) stay silent.
       if (
         actionCommand.getOptionValue('json') === true ||
@@ -2895,7 +3034,7 @@ export class FrodoStubCommand extends Command {
       if (
         actionCommand.getOptionValue(promptOption.attributeName()) === false
       ) {
-        setNeverPrompt();
+        setNoPromptOption();
       }
     });
 
@@ -2912,6 +3051,8 @@ export class FrodoStubCommand extends Command {
       // what the pass picked or edited is a selector as well; what was typed was checked above, before
       // anything prompted
       refuseInvalidSelectors(actionCommand);
+      // after the pass: a picked object is a named one
+      refuseForgivenessOfNamedDelete(actionCommand);
     });
   }
 
@@ -3128,6 +3269,98 @@ export class FrodoStubCommand extends Command {
     return this;
   }
 
+  /**
+   * An unknown option is named without what came with it: `--pasword=...` and
+   * `-p...` hold the value that was typed, and commander's own message prints
+   * the whole word. A word that does not look like the name of an option (it may
+   * be a password that starts with a dash) is not printed at all.
+   * @param flag The word that no option matches.
+   */
+  unknownOption(flag: string): void {
+    const name =
+      /^(--[a-z]+(-[a-z]+)*)(=|$)/.exec(flag)?.[1] ??
+      /^-[a-zA-Z]/.exec(flag)?.[0];
+    if (name === undefined) {
+      this.error('error: unknown option', { code: 'commander.unknownOption' });
+    }
+    // commander's own message, with its suggestion, for the name alone
+    (
+      Command.prototype as unknown as {
+        unknownOption(this: Command, flag: string): void;
+      }
+    ).unknownOption.call(this, name);
+  }
+
+  /**
+   * A value that the parser of an option or an argument refuses (a number of
+   * seconds that is none, a value that is not one of the choices) is not printed:
+   * commander's message holds it, and it may be a password typed in the place of
+   * another value. The words of the parser stay, which say what is wanted. An
+   * empty value is shown as empty, it holds nothing.
+   * @param target The option or argument whose parser runs.
+   * @param value The value that was given.
+   * @param previous The value that the parser has made so far.
+   * @param invalidArgumentMessage commander's words for a refused value.
+   * @returns What the parser makes of the value.
+   */
+  _callParseArg(
+    target: Option | Argument,
+    value: string,
+    previous: unknown,
+    invalidArgumentMessage: string
+  ): unknown {
+    return (
+      Command.prototype as unknown as {
+        _callParseArg(
+          this: Command,
+          target: Option | Argument,
+          value: string,
+          previous: unknown,
+          invalidArgumentMessage: string
+        ): unknown;
+      }
+    )._callParseArg.call(
+      this,
+      target,
+      value,
+      previous,
+      value === ''
+        ? invalidArgumentMessage
+        : invalidArgumentMessage.replace(` '${value}'`, '')
+    );
+  }
+
+  /**
+   * The refusals that would repeat what was typed. An unknown command is named
+   * by the group that does not know it, never by the word: a line without its
+   * command word puts the host or a password where the word is expected. The
+   * suggestion that commander adds stays, it holds only names of commands. An
+   * extra argument is refused without naming any value: the line that has one
+   * too many is usually one that holds a password (a realm typed on a command
+   * that takes none), and commander's own message lists every argument that was
+   * given.
+   */
+  override error(message: string, errorOptions?: ErrorOptions): never {
+    if (errorOptions?.code === 'commander.unknownCommand') {
+      const suggestion =
+        /'(\n\(Did you mean [^\n']*\?\))$/.exec(message)?.[1] ?? '';
+      const group = ['frodo', commandPathOf(this)].filter(Boolean).join(' ');
+      return super.error(
+        `error: unknown command for '${group}'.${suggestion}`,
+        errorOptions
+      );
+    }
+    if (errorOptions?.code !== 'commander.excessArguments') {
+      return super.error(message, errorOptions);
+    }
+    const expected = this.registeredArguments.length;
+    const where = this.parent ? ` for '${this.name()}'` : '';
+    return super.error(
+      `error: too many arguments${where}. Expected ${expected} argument${expected === 1 ? '' : 's'} but got ${this.args.length}.`,
+      errorOptions
+    );
+  }
+
   override addCommand(
     command: Command,
     opts?: Parameters<Command['addCommand']>[1]
@@ -3255,15 +3488,15 @@ export class FrodoStubCommand extends Command {
     // a descendant leaf also declares, silently defeating the leaf's
     // own --no-prompt), so commander would reject it as unknown --
     // handle it HERE as the legacy bare-stub behavior instead: print
-    // this command's help and exit 0 (no picker, no action).
+    // this command's help (no picker, no action). Nothing was done, so
+    // it ends as the same line without a terminal does: exit code 1
+    // (record 0074), as commander ends a group with no sub-command.
     if (
       self._actionHandler === null &&
       positional.length === 0 &&
       unknown.some((token) => token === '--no-prompt')
     ) {
-      this.outputHelp();
-      // eslint-disable-next-line no-restricted-syntax -- stops after the help path of the command framework (record 0033)
-      process.exit(0);
+      this.help({ error: true });
     }
     // Action path (bare invocation of an action-bearing stub): the
     // action may throw STEP_BACK (its interactive mode was DECLINED) --
@@ -4015,7 +4248,6 @@ export class FrodoCommand extends FrodoStubCommand {
     super(name);
 
     this.types = types;
-    this.allowExcessArguments();
     const commandOmits = new Set(omits);
     const supportsCloud = types.includes(constants.CLOUD_DEPLOYMENT_TYPE_KEY);
     const supportsForgeops = types.includes(
@@ -4048,6 +4280,11 @@ export class FrodoCommand extends FrodoStubCommand {
     // them) never gets it.
     if (commandOmits.has(curlirizeOption.name())) {
       commandOmits.add(curlirizeSecretsOption.name());
+    }
+
+    // Direct Configuration Control exists on Cloud only.
+    if (!supportsCloud) {
+      commandOmits.add(dccOption.name());
     }
 
     // Cloud-only commands do not need Amster private key defaults.
@@ -4441,13 +4678,8 @@ export class FrodoCommand extends FrodoStubCommand {
 
     // handle arguments first
     for (const [i, v] of writtenByPass ? [] : command.args.entries()) {
-      if (!command._args[i]) {
-        printMessage(
-          `${command.args.length} arguments supplied but command only supports ${command._args.length}.`,
-          'warn'
-        );
-        break;
-      }
+      // commander refuses an extra argument before anything runs
+      if (!command._args[i]) break;
       const arg = command._args[i].name();
       // handle only default arguments
       if (Object.keys(stateMap).includes(arg)) {
@@ -4497,6 +4729,22 @@ export class FrodoCommand extends FrodoStubCommand {
     state.setUseProcessEnvironmentForPlaceholders(
       command.readsProcessEnvironmentForPlaceholders?.() === true
     );
+
+    // Set on every call too: a run without --dcc never inherits it from one
+    // that ran before it in the same process.
+    state.setDirectConfigurationControl?.(
+      options[dccOption.attributeName()] === true
+    );
+
+    // With prompting turned off nobody is to be asked, so a call that needs
+    // more rights does not go on to a user login, which may ask for a code
+    // (see keepToTheSignIn in AuthenticateOps for a library without the
+    // switch). Set on every call, like the switch above.
+    (
+      state as unknown as {
+        setAllowUserLoginEscalation?: (allow: boolean) => void;
+      }
+    ).setAllowUserLoginEscalation?.(!promptingOptedOut());
 
     // The library refuses a script text, and on the commands that push a file
     // set a configuration file, that names an ESV placeholder for an ESV that

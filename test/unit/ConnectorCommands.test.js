@@ -81,11 +81,11 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 // `connector delete` and `connector server delete` run the delete functions of the
 // configuration types; the group file loads them, and this test is about other verbs
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorDefinitionsOps',
+  '../../src/ops/configManager/FrConfigConnectorDefinitionsOps',
   () => ({ configManagerDeleteConnectorDefinitions: jest.fn() })
 );
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigRemoteServersOps',
+  '../../src/ops/configManager/FrConfigRemoteServersOps',
   () => ({ configManagerDeleteRemoteServers: jest.fn() })
 );
 

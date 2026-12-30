@@ -1,25 +1,26 @@
 ---
-status: proposed
-date: 2026-10-24
+status: accepted
+date: 2026-12-28
 decision-makers:
   - maintainers
 applies-to:
   - src/utils/Config.ts
   - src/ops/ConfigOps.ts
   - src/ops/IdmOps.ts
+seal: sha256-g1:2b03aa1217eba377d0a4d74468f4e576a025a74e5c53334d56dd870c258115ba
 ---
 
-# Directory layouts and the where-used search live in CLI utilities (proposed)
+# The where-used search moves to the library, and the directory layouts are designed with its file sets
 
 ## Context and problem statement
 
-Several commands read or write a directory of configuration files and one searches a configuration export for where an id is used. The logic sits in `src/utils/Config.ts` and a few ops modules, and the library has no counterpart. Whether this is a deviation is a judgement call that the maintainers have not made: files are the CLI's business (umbrella 0001 lets the CLI own files), but the layouts and the search are knowledge about configuration that a script or the MCP server would also need. This record states the facts so that the call can be made. Measured on `main` (75c58f4c, 2026-10-24); status proposed because it rests on that judgement.
+Several commands read or write a directory of configuration files and one searches a configuration export for where an id is used. When this was measured, on 2026-10-24 (`main` at 75c58f4c), the logic sat in `src/utils/Config.ts` and a few ops modules, and the library had no counterpart. Files are the CLI's business (umbrella 0001 lets the CLI own files), but the layouts and the search are knowledge about configuration that a script or the MCP server would also need.
 
 ## Decision
 
-Proposed, not accepted. If accepted: the where-used search moves to the library, and the directory layouts are designed once, together with the config-manager file sets (record 0024), because they have the same shape (entity data to a set of files and back).
+The where-used search moves to the library, because a common function is library first ([record 0036](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0036-the-library-holds-common-functions-and-the-cli-composes-them.md)). The layouts of a directory export are designed once, with the file sets of the library, which owns the format of a configuration tree ([record 0072](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0072-the-config-manager-operations-are-part-of-the-ops-layer.md)), because they have the same shape (entity data to a set of files and back). Neither move is scheduled.
 
-### Evidence
+### Evidence (measured on 2026-10-24)
 
 | What | Where | Size | Library counterpart |
 | - | - | - | - |
@@ -32,9 +33,9 @@ Proposed, not accepted. If accepted: the where-used search moves to the library,
 
 ## Consequences
 
-- Six commands (the where-used ones) cannot be offered to other consumers; `config import` and `config export` are tied to the CLI's directory layout.
+- Until the moves, the where-used commands cannot be offered to other consumers, and `config import` and `config export` are tied to the CLI's directory layout.
 - The import cycle makes `Config.ts` hard to test on its own.
 
 ### Remediation
 
-Direction only; not scheduled. (1) Move `getIdLocations` into the library: size S. (2) Break the cycle by moving the ops-specific readers out of `Config.ts` into their ops modules: size S. (3) Decide, with record 0024, whether the layout readers and writers become library file-set functions: size M.
+Direction only; not scheduled. (1) Move `getIdLocations` into the library: size S. (2) Break the cycle by moving the ops-specific readers out of `Config.ts` into their ops modules: size S. (3) Design the layouts of the directory export with the file sets of the library: size M.

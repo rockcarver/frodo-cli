@@ -57,15 +57,7 @@ const NO_COMMAND_BEING_AUTHORED = {
  * to a later decision). This is the inventory of the existing ones; a new
  * file waits for that decision.
  */
-const PACKAGED_CONFIRMS = [
-  'src/cli/esv/esv-apply.ts',
-  'src/cli/esv/esv-secret-version-prune.ts',
-  'src/cli/idm/idm-schema-object-import.ts',
-  'src/cli/journey/journey-prune.ts',
-  'src/ops/FeatureOps.ts',
-  'src/ops/IdmOps.ts',
-  'src/utils/BulkDeleteGuard.ts',
-];
+const PACKAGED_CONFIRMS = ['src/utils/BulkDeleteGuard.ts'];
 
 /** The source without its comments, so a mention in prose does not count as use. */
 export function code(source) {

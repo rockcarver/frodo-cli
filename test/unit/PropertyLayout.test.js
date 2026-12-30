@@ -1915,3 +1915,151 @@ describe('wrapToWidth: a line of a message, broken the way the layout breaks a v
     expect(wrapToWidth('', 40)).toEqual(['']);
   });
 });
+
+describe('a table', () => {
+  const table = (head, rows, extra = {}) => ({
+    section: 'T',
+    table: { head, rows, narrow: ['item one\nits detail'], ...extra },
+  });
+  const render = (part, options) => renderDocument([part], options);
+  const NARROW = ['T', '  item one', '    its detail'].join('\n');
+
+  it('is a box with vertical dividers and one rule under the header, none between the rows, its columns as wide as their widest cell', () => {
+    expect(
+      render(
+        table(
+          ['#', 'Name'],
+          [
+            ['1', 'a'],
+            ['2', 'a longer name'],
+          ]
+        )
+      )
+    ).toBe(
+      [
+        'T',
+        '  ┌───┬───────────────┐',
+        '  │ # │ Name          │',
+        '  ├───┼───────────────┤',
+        '  │ 1 │ a             │',
+        '  │ 2 │ a longer name │',
+        '  └───┴───────────────┘',
+      ].join('\n')
+    );
+  });
+
+  it('paints the header as a heading and the lines of the box as muted, and the cells not at all, only when there is a width', () => {
+    const part = table(['#', 'Name'], [['1', 'a']]);
+    const bar = paint.muted('│');
+    expect(render(part, { width: 40, paint })).toBe(
+      [
+        paint.heading('T'),
+        `  ${paint.muted('┌───┬──────┐')}`,
+        `  ${bar} ${paint.heading('#')} ${bar} ${paint.heading('Name')} ${bar}`,
+        `  ${paint.muted('├───┼──────┤')}`,
+        `  ${bar} 1 ${bar} a    ${bar}`,
+        `  ${paint.muted('└───┴──────┘')}`,
+      ].join('\n')
+    );
+    // no width is stdout that is no terminal: the table has no colour, the title of the section has its own
+    expect(
+      render(part, { paint }).split('\n').slice(1).join('\n')
+    ).not.toContain(ESC);
+  });
+
+  it('wraps at their spaces the cells of the columns that may wrap, so that the table is one column short of the terminal', () => {
+    const part = table(
+      ['K', 'Comment'],
+      [['ab', 'reached with no proof of who is asking']],
+      { wraps: [1] }
+    );
+    expect(render(part, { width: 35 })).toBe(
+      [
+        'T',
+        '  ┌────┬─────────────────────────┐',
+        '  │ K  │ Comment                 │',
+        '  ├────┼─────────────────────────┤',
+        '  │ ab │ reached with no proof   │',
+        '  │    │ of who is asking        │',
+        '  └────┴─────────────────────────┘',
+      ].join('\n')
+    );
+    // the widest table that fits is not wrapped
+    expect(widest(render(part, { width: 50 }))).toBe(49);
+    expect(render(part, { width: 50 })).toContain(
+      '│ reached with no proof of who is asking │'
+    );
+    expect(widest(render(part, { width: 49 }))).toBeLessThanOrEqual(48);
+  });
+
+  it('gives way in the first column of `wraps` before the next one', () => {
+    const words = 'aaaa bbbb cccc dddd eeee ffff';
+    const part = table(['A', 'B'], [[words, words]], { wraps: [1, 0] });
+    // 29 + 29 + 7 columns: only the second column gives way
+    const [, , , , first, second] = render(part, { width: 58 }).split('\n');
+    expect(first).toBe(`  │ ${words} │ aaaa bbbb cccc dddd │`);
+    expect(second).toBe(`  │ ${' '.repeat(29)} │ eeee ffff${' '.repeat(10)} │`);
+  });
+
+  it.each([
+    [
+      'the columns are at their floor of 16',
+      'reached with no proof of who is asking',
+      27,
+    ],
+    ['a word would be cut', 'x'.repeat(30), 41],
+  ])(
+    'is the narrow list when it cannot fit because %s',
+    (_why, cell, width) => {
+      const part = table(['K', 'Comment'], [['ab', cell]], { wraps: [1] });
+      expect(render(part, { width })).toBe(NARROW);
+      expect(render(part, { width: width + 1 })).toContain('│ K  │');
+    }
+  );
+
+  it('is never wrapped without a width, and is the narrow list when it is wider than any terminal', () => {
+    const at = (length) =>
+      render(table(['N'], [['y'.repeat(length)]], { wraps: [0] }));
+    expect(widest(at(490))).toBe(496);
+    expect(at(500)).toBe(NARROW);
+  });
+
+  it('writes out what a cell holds, aligns wide characters and takes a missing cell as an empty one', () => {
+    const rows = [
+      [`a${ESC}[31m\n\tb`, '中文'],
+      [undefined],
+      [null, 'x', 'no column for this'],
+    ];
+    expect(
+      render(table(['A', 'B'], rows))
+        .split('\n')
+        .slice(4, -1)
+    ).toEqual([
+      '  │ a\\x1b[31m\\x0a b │ 中文 │',
+      `  │ ${' '.repeat(15)} │      │`,
+      `  │ ${' '.repeat(15)} │ x    │`,
+    ]);
+  });
+
+  it('prints nothing without rows or without columns, and never throws', () => {
+    const { proxy, revoke } = Proxy.revocable([], {});
+    revoke();
+    const unreadable = {};
+    Object.defineProperty(unreadable, '0', {
+      enumerable: true,
+      get() {
+        throw new Error('no');
+      },
+    });
+    for (const part of [
+      table(['A'], []),
+      table([], [['a']]),
+      table(proxy, [['a']]),
+      table(['A'], proxy),
+      { section: 'T', table: proxy },
+      { section: 'T', table: 'text' },
+    ])
+      expect(render(part)).toBe('');
+    expect(() => render(table(['A'], [unreadable, proxy]))).not.toThrow();
+  });
+});

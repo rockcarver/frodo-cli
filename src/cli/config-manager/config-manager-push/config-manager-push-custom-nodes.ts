@@ -1,7 +1,7 @@
 import { Option } from 'commander';
-import { configManagerImportCustomNodes } from '../../../configManagerOps/FrConfigCustomNodesOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportCustomNodes } from '../../../ops/configManager/FrConfigCustomNodesOps';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -28,7 +28,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--filename-filter <filenameFilter>',
-        'Combine multiple files using comma, use ~ prefix on entry for wildcard match'
+        'Combine multiple files using comma, use ~ prefix on entry for wildcard match.'
       )
     )
     .addHelpText(

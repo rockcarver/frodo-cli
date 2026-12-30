@@ -23,8 +23,9 @@ import {
  *
  * The alias is declared inside src/cli/config/config.ts, so the tree that this
  * test builds from the group modules (as src/app.ts registers them) sees it.
- * The experimental label sits on the four verb groups, so `config export` and
- * `config import` stay stable and every leaf below a verb keeps its label.
+ * Neither the group nor the four verbs carry a stability label: only the
+ * deprecated `oauth2-agents` pair under `pull` and `push` has one. The labels of
+ * the commands that stay experimental are pinned in StabilityLabels.test.js.
  */
 
 const VERBS = ['migrate', 'promote', 'pull', 'push'];
@@ -93,14 +94,14 @@ describe('frodo config, the one group', () => {
     expect(find(groups, ['config-manager'])).toBe(config);
   });
 
-  it('has the seven children: the four verbs, export and import, and the delete of the whole configuration, which is hidden', () => {
+  it('has the nine children: the four verbs, export, import and reset, and the delete of the whole configuration and the presets of it, which are hidden', () => {
     expect(config.commands.map((c) => c.name()).sort()).toEqual(
-      [...VERBS, 'export', 'import', 'delete'].sort()
+      [...VERBS, 'export', 'import', 'delete', 'preset', 'reset'].sort()
     );
-    // the one delete is the whole-configuration delete and is not listed
+    // the one delete is the whole-configuration delete and is not listed, and neither are its presets
     expect(
       config.commands.filter((c) => c._hidden).map((c) => c.name())
-    ).toEqual(['delete']);
+    ).toEqual(['delete', 'preset']);
   });
 
   it('has a leaf under every verb, so the checks below have something to check', () => {
@@ -134,49 +135,37 @@ describe('frodo config, the one group', () => {
     }
   });
 
-  it('keeps the experimental label on the four verb groups and not on config: the row and the page of every leaf say Experimental or Deprecated, export and import say neither', () => {
+  it('puts no stability label on config, on export and import, or on a verb or a leaf of the four verbs: only the deprecated pair has one', () => {
+    const label = /\[(Experimental|Preview|Deprecated)\]/;
     // the page of the group has no label of its own
-    expect(renderHelp(config).split('Commands:')[0]).not.toMatch(
-      /\[(Experimental|Deprecated)\]/
-    );
-    for (const verb of ['export', 'import']) {
+    expect(renderHelp(config).split('Commands:')[0]).not.toMatch(label);
+    for (const verb of ['export', 'import', ...VERBS]) {
       const command = config.commands.find((c) => c.name() === verb);
-      expect(descriptionOf(command)).not.toMatch(
-        /\[(Experimental|Deprecated)\]/
-      );
+      expect(descriptionOf(command)).not.toMatch(label);
       expect(renderHelp(config)).toMatch(
-        new RegExp(`^ {2}${verb} {2,}(?!\\[(Experimental|Deprecated)\\])`, 'm')
+        new RegExp(`^ {2}${verb} {2,}(?!\\[)`, 'm')
       );
     }
-    const unlabelled = [];
+    const labelled = [];
     for (const verb of VERBS) {
       const group = config.commands.find((c) => c.name() === verb);
-      // the row of the verb in the list of config and its own page
-      if (
-        !new RegExp(`^ {2}${verb} {2,}\\[Experimental\\]`, 'm').test(
-          renderHelp(config)
-        )
-      ) {
-        unlabelled.push(`row of ${verb}`);
-      }
-      if (!/^\[Experimental\]/.test(descriptionOf(group))) {
-        unlabelled.push(`page of ${verb}`);
-      }
       for (const leaf of leafCommands(group)) {
-        const parent = leaf.parent;
         const row = new RegExp(
-          `^ {2}${leaf.name()} {2,}\\[(Experimental|Deprecated)\\]`,
+          `^ {2}${leaf.name()} {2,}\\[(Experimental|Preview|Deprecated)\\]`,
           'm'
         );
-        if (!row.test(renderHelp(parent))) {
-          unlabelled.push(`row ${fullName(leaf)}`);
-        }
-        if (!/^\[(Experimental|Deprecated)\]/.test(descriptionOf(leaf))) {
-          unlabelled.push(`page ${fullName(leaf)}`);
+        if (
+          row.test(renderHelp(leaf.parent)) ||
+          label.test(descriptionOf(leaf))
+        ) {
+          labelled.push(fullName(leaf));
         }
       }
     }
-    expect(unlabelled).toEqual([]);
+    expect(labelled.sort()).toEqual([
+      'frodo config pull oauth2-agents',
+      'frodo config push oauth2-agents',
+    ]);
   });
 
   it('keeps the deprecated pair deprecated: the strongest label of the ancestry wins', () => {

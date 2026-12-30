@@ -90,6 +90,23 @@ describe('which realm and which application', () => {
     );
   });
 
+  test('what the library tells of an application that it wrote is a warning, and no failure', async () => {
+    put('realms/alpha/applications/One/application.json');
+    push.mockResolvedValue([
+      {
+        id: 'alpha/One',
+        notices: ['no secret store of the realm maps the secret label zion'],
+      },
+    ]);
+
+    expect(await configManagerImportApplications()).toBe(true);
+
+    expect(console_.printMessage).toHaveBeenCalledWith(
+      "application 'alpha/One': no secret store of the realm maps the secret label zion",
+      'warn'
+    );
+  });
+
   test('a named application of the one realm folder that holds applications, the folder root read as the realm /', async () => {
     put('realms/root/applications/One/application.json');
 
@@ -207,11 +224,11 @@ describe('what fails the command whatever --allow-failures says', () => {
     }
   );
 
-  test('any other failure of the named application is forgiven by the option', async () => {
+  test('any other failure of the named application is not forgiven by the option either', async () => {
     expect(await run([failed('alpha/One', 'the connector refused it')])).toBe(
-      true
+      false
     );
-    expect(messages()).toMatch(/The exit code stays 0/);
+    expect(messages()).not.toMatch(/The exit code stays 0/);
   });
 
   test('a folder that is left alone for the selection is a warning and no failure', async () => {

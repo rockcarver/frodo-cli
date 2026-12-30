@@ -32,7 +32,8 @@ Options:
                                     runs every operation, prints a summary of
                                     what failed and exits with code 1.
   -f, --file <file>                 Name of the journey export file to describe.
-  -i, --journey-id <journey>        Name of a journey/tree.
+  -i, --journey-id <journey>        Name of a journey/tree. Without it all
+                                    journeys are described.
   --markdown                        Output in markdown.
   -o, --override-version <version>  Override version. Notation:
                                     '<major>.<minor>.<patch>' e.g. '7.2.0'.

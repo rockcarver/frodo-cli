@@ -5,13 +5,14 @@ import {
   state,
   type AccessTokenMetaType,
   type AccessTokenResponseType,
-  type JwkRsa,
+  type JwkPrivate,
   type JwksInterface,
   type OAuth2ClientSkeleton,
   type OAuth2TrustedJwtIssuerSkeleton,
   type Readable,
   type Writable,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -27,12 +28,8 @@ import GENERIC_EXTENSION_ATTRIBUTES from './templates/GenericExtensionAttributes
 import OAUTH2_CLIENT from './templates/OAuth2ClientTemplate.json' with { type: 'json' };
 import { cloneDeep } from './utils/OpsUtils';
 
-const {
-  getTypedFilename,
-  saveJsonToFile,
-  getFilePath,
-  getCurrentRealmManagedUser,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getCurrentRealmManagedUser } =
+  frodo.utils;
 const { get, isEqualJson } = frodo.utils.json;
 const {
   generateRfc7523AuthZGrantArtefacts: _generateRfc7523AuthZGrantArtefacts,
@@ -836,7 +833,7 @@ export async function createOAuth2ClientWithAdminPrivileges(
       table.push([c.heading('Scope'), tokenResponse.scope]);
       table.push([c.heading('Expires'), tokenResponse.expires_on]);
     }
-    printMessage(table.toString());
+    printMessage(table.toString(), 'data');
     if (tokenResponse && !longLivedToken.esv) {
       printMessage(`\nBearer token:`, 'info');
       printMessage(`${tokenResponse.access_token}`, 'data');
@@ -1223,7 +1220,7 @@ function getJwksFilePath(clientId: string): string {
  * private key that cannot be written does not keep the public key from being written.
  * @param {string} clientId id of the oauth2 client
  * @param {string} iss trusted issuer
- * @param {JwkRsa} [jwk] private key to use instead of generating one
+ * @param {JwkPrivate} [jwk] private key to use instead of generating one
  * @param {string} [sub] subject the trusted issuer is restricted to
  * @param {string[]} [scope] scopes of the oauth2 client
  * @param {{ save: boolean }} [options] `save`: create the client and issuer and save the keys to files
@@ -1234,7 +1231,7 @@ function getJwksFilePath(clientId: string): string {
 export async function generateRfc7523AuthZGrantArtefacts(
   clientId: string,
   iss: string,
-  jwk?: JwkRsa,
+  jwk?: JwkPrivate,
   sub?: string,
   scope?: string[],
   options?: { save: boolean },
@@ -1243,7 +1240,7 @@ export async function generateRfc7523AuthZGrantArtefacts(
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'step', allowFailures });
   let artefacts: {
-    jwk: JwkRsa;
+    jwk: JwkPrivate;
     jwks: JwksInterface;
     client: OAuth2ClientSkeleton;
     issuer: OAuth2TrustedJwtIssuerSkeleton;
@@ -1417,7 +1414,7 @@ export async function generateRfc7523AuthZGrantArtefacts(
 export async function executeRfc7523AuthZGrantFlow(
   clientId: string,
   iss?: string,
-  jwk?: JwkRsa,
+  jwk?: JwkPrivate,
   sub?: string,
   scope?: string[],
   json?: boolean

@@ -25,6 +25,8 @@ const login = {
   deployment: 'cloud',
   host: 'https://openam-matrix.example.com/am',
   realm: 'alpha',
+  /** What the login found about Identity Governance; undefined is not found out. */
+  isIGA: undefined,
 };
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
@@ -40,6 +42,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
   state: {
     getDeploymentType: () => login.deployment,
+    getIsIGA: () => login.isIGA,
     getHost: () => login.host,
     getRealm: () => login.realm,
     setRealm,
@@ -77,6 +80,7 @@ jest.unstable_mockModule('../../src/ops/ConfigDeleteSelf', () => ({
 }));
 jest.unstable_mockModule('../../src/ops/ConfigDeleteStepRuns', () => ({
   STEP_RUNS: {},
+  PRESET_CHECKS: {},
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
@@ -149,6 +153,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   login.deployment = 'cloud';
   login.realm = 'alpha';
+  login.isIGA = undefined;
   getTokens.mockResolvedValue(true);
   checkBulkDelete.mockReturnValue(true);
   confirmBulkDelete.mockResolvedValue(true);
@@ -391,6 +396,21 @@ describe('the question and the exit code', () => {
     expect(await run({ all: true, yes: true })).toBe(0);
   });
 
+  test.each([
+    [true, true],
+    [undefined, true],
+    [false, false],
+  ])(
+    'where the login says IGA is %s, the run is asked to name its items in the line of what is never touched: %s',
+    async (isIGA, expected) => {
+      login.isIGA = isIGA;
+
+      await run({ all: true, yes: true });
+
+      expect(runConfigDelete.mock.calls.at(-1)[0].iga).toBe(expected);
+    }
+  );
+
   test('--allow-failures, --force and -d reach the run', async () => {
     await run({ all: true, yes: true, allowFailures: true, force: true });
     expect(runConfigDelete.mock.calls.at(-1)[0]).toMatchObject({
@@ -516,6 +536,20 @@ describe('--include: what a good name does', () => {
 
     expect([...runRequest.include]).toEqual(['secrets']);
     expect(typed.preview.match(/--include/g)).toHaveLength(1);
+  });
+
+  test('with the name of the log exporters the run and the plan include them without --reset, and the footer has the name', async () => {
+    const { runRequest, planRequest, typed, warning } = await bothWith({
+      all: true,
+      include: ['telemetry'],
+    });
+
+    expect([...runRequest.include]).toEqual(['telemetry']);
+    expect({ ...planRequest, dryRun: false }).toEqual(runRequest);
+    expect(typed.preview).toBe(
+      'frodo config delete --all --include telemetry --yes matrix'
+    );
+    expect(warning).not.toMatch(/secret/i);
   });
 
   test('--static with the name: no secret in the question, and the footer is what was typed, so that a copy does the same', async () => {
@@ -856,7 +890,26 @@ describe('--reset: what is refused, and what a good use does', () => {
     );
   });
 
-  test.each([['csp'], ['kba'], ['cors'], ['password-policy'], ['ui-config']])(
+  test.each([['csp'], ['password-policy']])(
+    'the guarded type %s is refused without --reset and included with it',
+    async (type) => {
+      expect(await run({ all: true, yes: true, include: [type] })).toBe(1);
+      expect(messages()).toContain(`--include ${type} needs --reset`);
+      expect(getTokens).not.toHaveBeenCalled();
+
+      const { runRequest, typed } = await bothReset({
+        all: true,
+        reset: true,
+        include: [type],
+      });
+      expect([...runRequest.include]).toEqual([type]);
+      expect(typed.preview).toBe(
+        `frodo config delete --all --reset --include ${type} --yes matrix`
+      );
+    }
+  );
+
+  test.each([['kba'], ['cors'], ['ui-config']])(
     'the name of the safe type %s is refused before the login, with or without --reset, and the refusal says that --reset alone resets it',
     async (type) => {
       for (const reset of [true, ABSENT]) {
@@ -881,7 +934,7 @@ describe('--reset: what is refused, and what a good use does', () => {
         dryRun: true,
         reset: true,
         allowFailures: true,
-        include: ['csp'],
+        include: ['kba'],
       })
     ).toBe(1);
 

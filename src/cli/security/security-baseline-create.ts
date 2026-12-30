@@ -5,6 +5,12 @@ import { createSecurityBaseline } from '../../ops/SecurityOps';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import {
+  includeNoneRealmOption,
+  policyOption,
+  profileOption,
+  realmOnlyOption,
+} from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION =
@@ -14,7 +20,12 @@ export default function setup() {
   const program = new FrodoCommand('frodo security baseline create');
   program
     .summary(DESCRIPTION)
-    .description(securityDescription(DESCRIPTION, 'baseline create'))
+    .description(
+      securityDescription(
+        `${DESCRIPTION}\n\nWith a realm named, what belongs to no realm (Identity Management, Cloud Environment) is written only with --include-none-realm; what was found and not written is said.`,
+        'baseline create'
+      )
+    )
     .usesRealm()
     .addOption(
       new Option(
@@ -22,15 +33,12 @@ export default function setup() {
         'Baseline file to create. Default: .frodo/security-scan/<connection alias or host>.baseline.json. A file that exists is never replaced.'
       )
     )
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(profileOption())
+    .addOption(realmOnlyOption(true))
+    .addOption(includeNoneRealmOption())
+    .addOption(policyOption())
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
-    )
-    .addOption(
-      new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
-      ).default(false)
     )
     .addHelpText(
       'after',
@@ -40,6 +48,10 @@ export default function setup() {
         `  Create it at an explicit path:\n` +
         c.command(
           `  $ frodo security baseline create -b ${s.securityBaselineFile} ${s.connId}\n`
+        ) +
+        `  Create it for one realm, with what belongs to no realm:\n` +
+        c.command(
+          `  $ frodo security baseline create --include-none-realm ${s.connId} ${s.realm}\n`
         )
     )
     .action(async (host, realm, user, password, options, command) => {

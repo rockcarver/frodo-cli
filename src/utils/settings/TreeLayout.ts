@@ -3,6 +3,7 @@ import path from 'path';
 import { FrodoError } from '@rockcarver/frodo-lib';
 import { OAUTH2_CLIENT_AGENT_TYPE } from '../../ops/AgentFamilies';
 import { DEDICATED_AGENT_KINDS } from '../../ops/DedicatedAgentKinds';
+import { isThere, refuseLinkOut } from '../configtree/TreeLinks';
 import { sameOnAnyFileSystem, underscoredName } from '../ConfigTreePath';
 import {
   CONFIG_MANAGER_APPLICATION_LAYOUTS,
@@ -95,7 +96,9 @@ function isDirectory(dir: string): boolean {
  */
 export function readTreeMarker(treeDir: string): TreeLayoutMarker | undefined {
   const file = markerPath(treeDir);
-  if (!fs.existsSync(file)) return undefined;
+  // a link that cannot be followed is an error: the layout of the tree cannot be known
+  if (!isThere(file)) return undefined;
+  refuseLinkOut(treeDir, file);
   let parsed: unknown;
   try {
     parsed = JSON.parse(fs.readFileSync(file, 'utf8'));

@@ -25,6 +25,8 @@ import { Command } from 'commander';
 const getTokens = jest.fn();
 const deleteAgent = jest.fn();
 const deleteAgents = jest.fn();
+const previewDeleteAgent = jest.fn();
+const previewDeleteAgents = jest.fn();
 const checkBulkDelete = jest.fn();
 const confirmBulkDelete = jest.fn();
 const printMessage = jest.fn();
@@ -58,6 +60,8 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
 jest.unstable_mockModule('../../src/ops/AgentOps', () => ({
   deleteAgent,
   deleteAgents,
+  previewDeleteAgent,
+  previewDeleteAgents,
 }));
 jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   checkBulkDelete,
@@ -94,6 +98,7 @@ describe('agent delete after the picker', () => {
     confirmBulkDelete.mockResolvedValue(true);
     deleteAgent.mockResolvedValue(true);
     deleteAgents.mockResolvedValue(true);
+    previewDeleteAgents.mockResolvedValue(true);
   });
 
   afterAll(() => {
@@ -119,18 +124,16 @@ describe('agent delete after the picker', () => {
     expect(deleteAgent).not.toHaveBeenCalled();
   });
 
-  test('-a asks about all agents except the software publishers, and the plan before the question says where they go', async () => {
+  test('-a asks about all agents, and shows the plan before the question', async () => {
     expect(await invoke({ all: true })).toBe(0);
-    const WHAT = 'all agents except the software publishers';
+    const WHAT = 'all agents';
     expect(checkBulkDelete).toHaveBeenCalledWith(
       expect.objectContaining({ what: WHAT })
     );
     const asked = confirmBulkDelete.mock.calls[0][0];
     expect(asked.what).toBe(WHAT);
     expect(await asked.showPlan()).toBe(true);
-    expect(printMessage).toHaveBeenCalledWith(
-      'Software publishers are skipped: delete them with frodo oauth publisher delete.'
-    );
+    expect(previewDeleteAgents).toHaveBeenCalledWith('agent');
   });
 
   test('deletes nothing with -a when the confirmation is declined', async () => {

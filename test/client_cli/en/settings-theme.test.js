@@ -13,8 +13,8 @@ test("CLI help interface for 'settings theme list' should be expected english", 
   expect(stdout).toMatchSnapshot();
 });
 
-test("CLI help interface for 'settings theme show' should be expected english", async () => {
-  const { stdout } = await exec('frodo settings theme show --help');
+test("CLI help interface for 'settings theme describe' should be expected english", async () => {
+  const { stdout } = await exec('frodo settings theme describe --help');
   expect(stdout).toMatchSnapshot();
 });
 

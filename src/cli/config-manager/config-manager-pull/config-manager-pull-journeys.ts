@@ -1,6 +1,6 @@
 import { Option } from 'commander';
-import { configManagerExportJourneys } from '../../../configManagerOps/FrConfigJourneysOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportJourneys } from '../../../ops/configManager/FrConfigJourneysOps';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';

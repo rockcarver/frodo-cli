@@ -26,10 +26,10 @@ Arguments:
 Options:
   -a, --all                    Export all IDM configuration managed objects into
                                a single file in directory -D. Cannot be used
-                               with -o or -A.
+                               with -o, -A or -x.
   -A, --all-separate           Export all managed object schema definitions into
                                separate JSON files in directory -D. Cannot be
-                               used with -o, -f or -a.
+                               used with -o, -f, -a or -x.
   --allow-failures             Report operations that fail, but still exit with
                                code 0. Without this option the command runs
                                every operation, prints a summary of what failed

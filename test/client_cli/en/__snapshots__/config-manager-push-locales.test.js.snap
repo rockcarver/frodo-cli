@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push locales' should be expected english 1`] = `
 "Usage: frodo config push locales [options] [host] [realm] [username] [password]
 
-[Experimental] Import custom locales objects.
+Import custom locales objects.
 
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
@@ -47,7 +47,7 @@ Options:
                           script text or configuration file. Never saved as a
                           default.
   -i, --locale-id <id>    Locale id, it only imports the locale with the
-                          specified id (alias: -n, --name)
+                          specified id. (alias: -n, --name)
   -h, --help              Help
   -hh, --help-more        Help with all options.
   -hhh, --help-all        Help with all options, environment variables, and

@@ -1,5 +1,7 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../utils/configtree/TreeLinks';
 import {
   countItems,
   recordImportOfFile,
@@ -24,8 +26,7 @@ const {
   importFirstAdminFederationProvider,
 } = frodo.cloud.adminFed;
 
-const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
-  frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory } = frodo.utils;
 
 /**
  * The export interface isn't exported from frodo-lib's root; derive it from the
@@ -337,6 +338,7 @@ export async function importAdminFederationProvidersFromFiles(
     for (const file of files) {
       let fileData: AdminFederationExportInterface;
       try {
+        refuseImportLinkOut(file);
         fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
       } catch (error) {
         printError(error);

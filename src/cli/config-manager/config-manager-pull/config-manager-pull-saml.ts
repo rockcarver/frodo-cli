@@ -1,8 +1,12 @@
 import { Option } from 'commander';
-import { configManagerExportSaml } from '../../../configManagerOps/FrConfigSamlOps';
 import * as s from '../../../help/SampleData';
 import { ownedObjectsHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportSaml } from '../../../ops/configManager/FrConfigSamlOps';
+import {
+  refusesFileWithoutRealm,
+  refusesRootRealmOfCloud,
+} from '../../../ops/configManager/RealmRefusal';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -12,7 +16,10 @@ export default function setup() {
   const program = new FrodoCommand('frodo config pull saml');
 
   program
-    .description('Export saml.')
+    .summary('Export saml.')
+    .description(
+      'Export saml.\n\nA secret of a provider is not written: the file has a variable ${SAML_PROVIDERS_<REALM>_<HOSTED or REMOTE>_<ENTITY ID>_<PLACE>_<CHECKSUM>} in its place, which the command names and push saml fills from the variable of that name. AM substitutes no reference to an ESV in a SAML provider, so none is written. The password of basic authentication of a remote provider that a secret label supplies is left out where the realm maps the label.'
+    )
     .addOption(
       selectorOption(
         '-i, --entity-id <id>',
@@ -28,7 +35,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--config-file <file>',
-        'A JSON file that lists the SAML providers and circles of trust to pull, with replacements. Without it, every provider and every circle of trust of every realm is pulled. The realm argument narrows a pull without a file; with a file the realms of the file are pulled and the realm argument is not used. Cannot be used with -i or --cot-id.'
+        'A JSON file that lists the SAML providers and circles of trust to pull, with replacements. Without it, every provider and every circle of trust of every realm is pulled. The realm argument (or FRODO_REALM) narrows the pull, also with a file: the entries of the file for other realms are not used, and a file that lists nothing for the realm is refused. Cannot be used with -i or --cot-id.'
       )
         .argParser(refuseEmptySelector)
         .conflicts(['entityId', 'cotId'])
@@ -76,6 +83,18 @@ export default function setup() {
       );
 
       if (await getTokens()) {
+        const pulledFrom = realmOfRun(command, realm);
+        if (
+          options.configFile !== undefined &&
+          (refusesRootRealmOfCloud(
+            pulledFrom,
+            'SAML providers and circles of trust'
+          ) ||
+            refusesFileWithoutRealm(options.configFile, pulledFrom))
+        ) {
+          process.exitCode = 1;
+          return;
+        }
         verboseMessage(
           options.entityId
             ? `Exporting SAML provider "${options.entityId}".`
@@ -83,13 +102,12 @@ export default function setup() {
               ? `Exporting circle of trust "${options.cotId}".`
               : 'Exporting config entity saml'
         );
-        // With a file the realms of the file are pulled and the realm is not used;
-        // without one, the realm narrows the pull (see configManagerExportSaml).
+        // the realm narrows the pull, also with a config file (see the operation).
         const outcome = await configManagerExportSaml(
           options.configFile ?? null,
           options.allowFailures,
           undefined,
-          realmOfRun(command, realm),
+          pulledFrom,
           options.entityId,
           options.cotId
         );

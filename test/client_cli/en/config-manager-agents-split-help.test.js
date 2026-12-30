@@ -153,14 +153,14 @@ describe.each(['pull', 'push'])(
     });
 
     if (verb === 'push') {
-      test('says that it does not read the folders of the agents, and which command pushes them, and that the folders of the four types with a command of their own are skipped with a warning', () => {
+      test('says that it does not read the folders of the agents, and which command pushes them, nor the folders of the four types with a command of their own', () => {
         expect(text).toContain(
           'The folders of the agent types that "push agents" handles are not read here: "push agents" pushes them.'
         );
         expect(text).toContain(
           'The agent types CIMDProfile, TrustedJwtIssuer, SoftwarePublisher and AIAgent have a command of their own: ' +
             '"frodo config push oauth-cimd-profiles", "frodo config push oauth-issuers", "frodo config push oauth-software-publishers" and "frodo config push aiagents". ' +
-            'The folders of those types are skipped here with a warning; no file in them is read or changed.'
+            'Their folders are not read here.'
         );
       });
     }
@@ -242,17 +242,17 @@ describe.each(['pull', 'push'])(
 );
 
 describe('the help of the commands that still name oauth2-agents says that it is deprecated and pulls both', () => {
-  test("'config pull all' says that its step pulls the OAuth2 clients and the other agents, and that the command is deprecated", async () => {
+  test("'config pull all' says that its steps of the agents and of the OAuth2 clients read the file of the deprecated command when their own is not there", async () => {
     const { text } = await helpOf('pull', 'all');
     expect(text).toContain(
-      'The command "pull oauth2-agents" is deprecated, but its step here still pulls both the OAuth2 clients ("pull oauth-clients") and the other agents ("pull agents").'
+      'agents and oauth-clients also read the file of the deprecated "pull oauth2-agents", oauth2-agents.json, when their own is not there; with both, the old one is not read for that step, and a warning says so.'
     );
   });
 
-  test("'config migrate apps' says that the command whose config file it reads is deprecated and still pulls both", async () => {
+  test("'config migrate apps' says that it reads the file of the deprecated command when that of the OAuth2 clients is not there", async () => {
     const { text } = await helpOf('migrate', 'apps');
     expect(text).toContain(
-      'The command "pull oauth2-agents" is deprecated; it still pulls both the OAuth2 clients and the other agents.'
+      'Without oauth-clients.json the file of the deprecated "pull oauth2-agents", oauth2-agents.json, is read instead.'
     );
   });
 });

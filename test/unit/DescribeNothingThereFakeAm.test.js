@@ -181,7 +181,16 @@ suite(
         'prints a saved profile and exits 0; the password stays masked',
         async () => {
           await startTenant({ realms: ['alpha'] });
-          const saved = run(['conn', 'save', ...classic()]);
+          // conn save takes no realm
+          const saved = run([
+            'conn',
+            'save',
+            host(),
+            'someone',
+            'secret',
+            '-m',
+            'classic',
+          ]);
           expect(saved.status).toBe(0);
 
           const { status, stdout } = run(['conn', 'describe', host()]);

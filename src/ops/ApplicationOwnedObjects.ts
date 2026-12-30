@@ -3,6 +3,11 @@ import path from 'path';
 import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 import { realmList } from '../utils/configtree/FrConfig';
 import {
+  folderNamesOf,
+  isThere,
+  refuseLinkOut,
+} from '../utils/configtree/TreeLinks';
+import {
   readTreeLayout,
   type ApplicationLayoutDecision,
 } from '../utils/settings/TreeLayout';
@@ -90,6 +95,8 @@ export function objectNameInFile(
   fallback: string
 ): string {
   try {
+    // nothing is read through a link that leads out of the tree: the push refuses such a file and names the link
+    refuseLinkOut(getWorkingDirectory(), file);
     const name = pick(JSON.parse(fs.readFileSync(file, 'utf8')));
     return typeof name === 'string' && name !== '' ? name : fallback;
   } catch {
@@ -118,21 +125,20 @@ function readApplicationRecordsOfFolder(
     realmFolder,
     'applications'
   );
-  if (!isDirectory(applicationsDir)) return { records, problems };
-  const folders = fs
-    .readdirSync(applicationsDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
+  // a link that cannot be followed is an error: what the realm owns cannot be known
+  if (!isThere(applicationsDir) || !isDirectory(applicationsDir)) {
+    return { records, problems };
+  }
+  refuseLinkOut(treeDir, applicationsDir);
+  const folders = folderNamesOf(applicationsDir).sort();
   for (const folder of folders) {
     const where = `realms/${realmFolder}/applications/${folder}`;
     try {
-      const record = JSON.parse(
-        fs.readFileSync(
-          path.join(applicationsDir, folder, 'application.json'),
-          'utf8'
-        )
-      );
+      const recordFile = path.join(applicationsDir, folder, 'application.json');
+      // a link that cannot be followed is named as that: the read would say that there is no such file
+      isThere(recordFile);
+      refuseLinkOut(treeDir, recordFile);
+      const record = JSON.parse(fs.readFileSync(recordFile, 'utf8'));
       if (
         typeof record !== 'object' ||
         record === null ||
@@ -235,13 +241,9 @@ export class OwnedObjects {
    */
   loadAllRealmsOfTree(treeDir: string): void {
     const realmsDir = path.join(treeDir, 'realms');
-    if (!isDirectory(realmsDir)) return;
+    if (!isThere(realmsDir) || !isDirectory(realmsDir)) return;
     const problems: string[] = [];
-    for (const folder of fs
-      .readdirSync(realmsDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort()) {
+    for (const folder of folderNamesOf(realmsDir).sort()) {
       const realm = realmOfFolder(folder);
       if (
         realm === '/' &&

@@ -9,8 +9,8 @@ import ts from 'typescript';
  * through `objectFilePath` or `objectFolderPath`. The behaviour of each of the 22 places is in
  * ConfigManagerFileReferences.test.js; this file keeps a place from being forgotten:
  *
- * - every module of src/configManagerOps and every application module of src/ops is read (a new
- *   module is scanned without being listed here);
+ * - every module of src/ops/configManager and of src/configManagerOps and every application module
+ *   of src/ops is read (a new module is scanned without being listed here);
  * - a read of `.file` is guarded when it is inside a call of `referencedFilePath`; it is not a read
  *   of a file when it only decides something (the test of an `if`, a `!`, a comparison, the argument
  *   of the name filter `fileFilter`), is deleted, or is assigned (a pull writes it); every other read
@@ -27,9 +27,10 @@ const root = path.resolve(
   '../..'
 );
 
-/** The modules that push what a tree holds: every module of the folder, the application modules, and the refusal of a reference that leaves a folder, which every push of a type with a folder for each object shares. */
+/** The modules that push what a tree holds: every module of the two folders, the application modules, and the refusal of a reference that leaves a folder, which every push of a type with a folder for each object shares. */
 function modulesOfPush() {
   const folders = [
+    ['src/ops/configManager', () => true],
     ['src/configManagerOps', () => true],
     [
       'src/ops',
@@ -53,13 +54,13 @@ function modulesOfPush() {
  */
 const EXEMPT = [
   {
-    module: 'src/configManagerOps/FrConfigAllOps.ts',
+    module: 'src/ops/configManager/FrConfigAllOps.ts',
     text: 'reading = steps',
     reason:
       'the file of a step of an all command is the one named with the option for a config file, not a reference found inside a file of the tree',
   },
   {
-    module: 'src/configManagerOps/FrConfigAllOps.ts',
+    module: 'src/ops/configManager/FrConfigAllOps.ts',
     text: 'namesOf = (everything',
     reason:
       'the file of a step of an all command is the one named with the option for a config file, not a reference found inside a file of the tree',
@@ -315,8 +316,8 @@ describe('the reads of a file reference in the push code of the config tree', ()
     expect(modules.length).toBeGreaterThan(30);
     expect(modules).toEqual(
       expect.arrayContaining([
-        'src/configManagerOps/FrConfigScriptOps.ts',
-        'src/configManagerOps/FrConfigSamlOps.ts',
+        'src/ops/configManager/FrConfigScriptOps.ts',
+        'src/ops/configManager/FrConfigSamlOps.ts',
         'src/ops/ApplicationConfigOps.ts',
       ])
     );
@@ -378,7 +379,7 @@ const PLACES = {
   'src/ops/ObjectFolderNarrowing.ts': {
     referencedFilePath: 1, // S1 and S2 of `push connector-mappings`, S3 of `push managed-objects` and the mappings of `push apps`: the refusal of a reference that leaves the folder of the object (`whyReferenceLeavesFolder`)
   },
-  'src/configManagerOps/FrConfigManagedObjectsOps.ts': {
+  'src/ops/configManager/FrConfigManagedObjectsOps.ts': {
     objectFilePath: 1, // the file that a named object is looked for in, for the words of `push managed-objects -i` when it is not there
     objectFolderPath: 1,
   },

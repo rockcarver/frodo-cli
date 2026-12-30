@@ -9,6 +9,7 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import { fakePullClients } from '../utils/FakeOAuth2ClientFileSets.js';
 import {
   fakePullCircles,
   fakePullProviders,
@@ -46,6 +47,9 @@ import {
  * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes), of ConfigManagerServicesFakeTenant.test.js (the services), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions, the connector mappings and the remote proxies), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`), of
  * ConfigManagerVariablesFakeTenant.test.js (the variables: the ids that hold a path or leave no name, a long id, ids that differ in case and ids whose placeholder cannot be filled) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
+ *
+ * The files of the OAuth2 clients are named by the library's file-set function, so their ids are not a family of this table: the
+ * realm, which the command names a folder after before it asks for the clients, is a row of the realms below.
  *
  * The files of the SAML circles of trust are named by the library's file-set function too: their hostile ids are rows of
  * ConfigManagerSamlFakeTenant.test.js. What is the command's own for SAML stays here: the `fileName` of a provider of a
@@ -120,10 +124,10 @@ jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
-const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const saml = await ops('FrConfigSamlOps');
-const agents = await ops('FrConfigOauth2AgentOps');
-const raw = await ops('FrConfigRawOps');
+const ops = async (file) => import(`../../src/${file}.ts`);
+const saml = await ops('ops/configManager/FrConfigSamlOps');
+const agents = await ops('configManagerOps/FrConfigOauth2AgentOps');
+const raw = await ops('configManagerOps/FrConfigRawOps');
 
 /** The config files that a family hands to its command. */
 const ctx = {};
@@ -451,26 +455,6 @@ const FAMILIES = [
     run: () => saml.configManagerExportSaml(ctx.saml),
     files: (n) => [`realms/alpha/realm-config/saml/remote/${n}.json`],
   },
-  // the OAuth2 clients are the files that this command names itself; the agents of every other type are the library's pull, and
-  // the names of their files (and the ids and types that it refuses) are rows of its tests and of the fake-tenant table of the
-  // agents family (ConfigManagerAgentsFamilyFakeTenant.test.js)
-  {
-    family: 'oauth2 agents (an OAuth2 client id)',
-    under: 'realms/alpha/realm-config/agents',
-    arrange: (values) => {
-      facade.agent.readAgentByTypeAndId.mockImplementation(
-        async (type, id) => ({
-          _id: id,
-          _type: { _id: type },
-        })
-      );
-      ctx.agents = json('agents.json', {
-        alpha: { OAuth2Client: values.map((id) => ({ id })) },
-      });
-    },
-    run: () => agents.configManagerExportOAuth2Agents(ctx.agents),
-    files: (n) => [`realms/alpha/realm-config/agents/OAuth2Client/${n}.json`],
-  },
   {
     family: 'raw',
     under: 'raw',
@@ -478,6 +462,9 @@ const FAMILIES = [
       facade.rawConfig.exportRawConfig.mockImplementation(async (config) => ({
         _id: config.path,
       }));
+      facade.rawConfig.replaceRawConfigSecrets.mockImplementation(
+        (apiPath, data) => ({ data, notices: [] })
+      );
       ctx.raw = json(
         'raw.json',
         values.map((name) => ({ path: name }))
@@ -516,13 +503,12 @@ const REALM_FAMILIES = [
         fileSet: { files: [], ownedFolders: [] },
         findings: [],
       });
-      facade.oauth2oidc.client.readOAuth2Clients.mockResolvedValue([
-        { _id: 'one' },
-      ]);
-      facade.agent.readAgentByTypeAndId.mockResolvedValue({
-        _id: 'one',
-        _type: { _id: 'OAuth2Client' },
-      });
+      facade.oauth2oidc.client.pullOAuth2ClientsConfig.mockImplementation(
+        fakePullClients({
+          list: async () => ['one'],
+          read: async (_realm, id) => ({ _id: id }),
+        })
+      );
     },
     run: () => agents.configManagerExportOAuth2Agents(null),
     files: (realm) => [
@@ -784,7 +770,10 @@ describe.each(REALM_FAMILIES)(
         }
       } else if (how === 'toolong') {
         expect(result).toBe(false);
-        expect(said).toMatch(/longer than 255 bytes|ENAMETOOLONG/);
+        // the second wording is the writer of a file set's, for the files that the library gives
+        expect(said).toMatch(
+          /longer than 255 bytes|ENAMETOOLONG|a part of more than 255 bytes/
+        );
       } else {
         expect(result).toBe(false);
         expect(said).toMatch(

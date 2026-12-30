@@ -13,6 +13,7 @@ import { causeOf } from '../utils/advice/ErrorCause';
 import { realmList } from '../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
+import { folderNamesOf, isThere } from '../utils/configtree/TreeLinks';
 import { realmFolderOf, sameOnAnyFileSystem } from '../utils/ConfigTreePath';
 import { OperationRun } from '../utils/OperationRun';
 import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
@@ -27,6 +28,7 @@ import {
   namingLinkedFolders,
   printFailedFile,
   printFinding,
+  printPushNotices,
   pushSurroundings,
 } from './FileSetRuns';
 import { whyReferenceLeavesFolder } from './ObjectFolderNarrowing';
@@ -224,7 +226,8 @@ function applicationOfFinding(
  * the SAML providers, the connector and its mappings). The scripts and circles of
  * trust that an application shares with others are written where `pull scripts`
  * and `pull saml` write them. The files are the library's (`pullApplicationsConfig`),
- * which writes references to ESVs as the pulls of connectors and of SAML providers do.
+ * which writes references to ESVs for the secrets of a connector and variables for those
+ * of a SAML provider, as the pulls of the two do.
  *
  * A tree that uses the application layout is marked (`frodo-config-manager.json`
  * at its root). A new tree gets the marker, with the layout of the per-user
@@ -290,7 +293,11 @@ export async function configManagerExportApplications(
       markerWritten = true;
     };
 
-    const run = new OperationRun({ unit: 'application', allowFailures });
+    // one application that is asked for is not forgiven, nor anything that it holds
+    const run = new OperationRun({
+      unit: 'application',
+      allowFailures: allowFailures && !select,
+    });
     let namedFailed = false;
     let found = 0;
     for (const currentRealm of realms) {
@@ -413,30 +420,28 @@ function otherSpelling(
 }
 
 /**
- * The reader of a push, with one difference: a folder or a file that the tree spells otherwise than the push reads it is an
- * error that names it. The library takes such a folder for one that is not there, so a push of `Applications` or of a
- * folder `cot` of the circles of trust would write less without a word.
+ * The reader of a push, with one difference: a file that the tree spells otherwise than the push reads it
+ * (`Application.json`) is an error that names it. The library says so of a folder below `realms`; for a file it only
+ * says that the folder has none.
  * @param {FileSetReader} reader the reader of the file set
  * @returns {FileSetReader} the reader to hand to the library
  */
 function refusingOtherSpellings(reader: FileSetReader): FileSetReader {
-  const answer = <T>(setPath: string, found: T | undefined): T | undefined => {
-    const other =
-      found === undefined
-        ? otherSpelling(getWorkingDirectory(), setPath)
-        : undefined;
-    if (other) {
-      throw new FrodoError(
-        `The path '${printable(other.spelled)}' is spelled otherwise than '${printable(other.expected)}', which is what a push reads: rename it.`
-      );
-    }
-    return found;
-  };
   return {
-    listDirectory: async (setPath) =>
-      answer(setPath, await reader.listDirectory(setPath)),
-    readFile: async (setPath) =>
-      answer(setPath, await reader.readFile(setPath)),
+    listDirectory: (setPath) => reader.listDirectory(setPath),
+    readFile: async (setPath) => {
+      const found = await reader.readFile(setPath);
+      const other =
+        found === undefined
+          ? otherSpelling(getWorkingDirectory(), setPath)
+          : undefined;
+      if (other) {
+        throw new FrodoError(
+          `The path '${printable(other.spelled)}' is spelled otherwise than '${printable(other.expected)}', which is what a push reads: rename it.`
+        );
+      }
+      return found;
+    },
   };
 }
 
@@ -498,14 +503,10 @@ function isListNotRead(error: unknown): boolean {
  * @returns {string[]} their names
  */
 function realmFoldersWithApplications(realmsDir: string): string[] {
-  return fs
-    .readdirSync(realmsDir, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() &&
-        fs.existsSync(`${realmsDir}/${entry.name}/applications`)
-    )
-    .map((entry) => entry.name);
+  // a link that cannot be followed is an error here: whether its realm holds the application cannot be known
+  return folderNamesOf(realmsDir).filter((name) =>
+    isThere(`${realmsDir}/${name}/applications`)
+  );
 }
 
 /**
@@ -550,7 +551,7 @@ export async function configManagerImportApplications(
       return false;
     }
     // the type is named by the command: a tree that has no realms folder cannot hold what it names
-    if (!fs.existsSync(realmsDir)) {
+    if (!isThere(realmsDir)) {
       printMessage(
         `There is no 'realms' folder in '${treeDir}', so there are no applications to push.`,
         'error'
@@ -633,7 +634,7 @@ export async function configManagerImportApplications(
     // a command that fails in any case does not say that the option keeps its exit code at 0
     const run = new OperationRun({
       unit: 'application',
-      allowFailures: allowFailures && !askedFailed,
+      allowFailures: allowFailures && !asked && !askedFailed,
     });
     for (const [index, outcome] of outcomes.entries()) {
       const reason = reasons[index];
@@ -666,6 +667,7 @@ export async function configManagerImportApplications(
           run.recordFailure(printable(outcome.id), printable(reason));
         }
       } else {
+        printPushNotices('application', outcome);
         run.recordSuccess();
       }
     }

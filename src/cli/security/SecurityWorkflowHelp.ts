@@ -1,10 +1,10 @@
 /**
  * The words that teach the workflow of `frodo security` in the help of its
- * commands: what each command does to the tenant and to the baseline file,
- * where it fits among its neighbours, and the five steps that the group and
- * the scan show.
+ * commands: what each command does to the tenant and to the baseline and
+ * journal files, where it fits among its neighbours, and the five steps that
+ * the group and the scan show.
  *
- * The text lives here once, so that the thirteen command files only name which
+ * The text lives here once, so that the command files only name which
  * command they are. It is plain text with no imports: the command files print
  * it, and `test/unit/SecurityWorkflowHelp.test.js` checks that every command
  * and option it names exists. The longer guide is docs/SECURITY_WORKFLOW.md.
@@ -38,9 +38,14 @@ export const SECURITY_WORKFLOW_HELP = [
   '     Without a realm, every realm is scanned. Without a baseline, every',
   '     finding is new. Exit code 1 reports a new or reopened finding at or',
   '     above --fail-on (default high), exit code 2 reports incomplete',
-  '     coverage; the guide lists every case.',
+  '     coverage; the guide lists every case. A profile (--profile, default',
+  '     nist) gives the risks, which rise on the dates that it holds.',
   '  2. Decide, per finding: frodo security describe -i <finding-id> <connection>',
   '     shows it in full. Fix the finding in the tenant, or accept the risk.',
+  '     frodo security mitigate -i <finding-id> <connection> fixes a finding',
+  '     that frodo can fix (on a Cloud tenant, today the sign-in cookie that',
+  '     is not HttpOnly and journeys, made inner tree only or disabled), and',
+  '     frodo security revert puts it back.',
   '  3. Record what you know: frodo security baseline create scans the tenant',
   '     itself and makes every finding of that scan known, without asking. It',
   '     needs no scan before it, but read one first. It never replaces a file,',
@@ -65,11 +70,13 @@ export const SECURITY_WORKFLOW_HELP = [
   `  ${SECURITY_WORKFLOW_DOCS}`,
 ].join('\n');
 
-/** The commands that carry a note: the group, its three verbs and groups, and the verbs of each. */
+/** The commands that carry a note: the group, its verbs and groups, and the verbs of each group. */
 export type SecurityCommandKey =
   | 'security'
   | 'scan'
   | 'describe'
+  | 'mitigate'
+  | 'revert'
   | 'baseline'
   | 'baseline create'
   | 'baseline update'
@@ -79,7 +86,10 @@ export type SecurityCommandKey =
   | 'check list'
   | 'check describe'
   | 'check validate'
-  | 'check status';
+  | 'check status'
+  | 'profile'
+  | 'profile list'
+  | 'profile describe';
 
 const LOCAL = 'Local: no tenant, writes no file in your project.';
 
@@ -91,8 +101,8 @@ const LOCAL = 'Local: no tenant, writes no file in your project.';
 const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   security: {
     effect:
-      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check commands are local. Only baseline create, update and accept write a file there, the baseline.',
-    fits: 'this is the start. Run frodo security scan first, to see what there is, then follow the workflow below. What a scan looks for is shown by frodo security check list.',
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check and profile commands are local. Only mitigate and revert change the tenant, and they keep a journal file of their changes. Only baseline create, update and accept write the other file there, the baseline.',
+    fits: 'this is the start. Run frodo security scan first, to see what there is, then follow the workflow below. What a scan looks for is shown by frodo security check list, and the profiles that give the risks by frodo security profile list.',
   },
   scan: {
     effect:
@@ -101,8 +111,18 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   },
   describe: {
     effect:
-      'Reads the tenant, and the baseline file if there is one, because it scans again; writes no result and no file in your project.',
-    fits: 'run it after frodo security scan, for one finding at a time, to decide whether to fix the finding in the tenant or to accept the risk with frodo security baseline accept, once the baseline holds the finding (frodo security baseline create the first time, frodo security baseline update later). Do not confuse it with frodo security check describe, which describes a check.',
+      'Reads the tenant, and the baseline file if there is one: it looks the finding up again by its id and reads only what that finding needs; writes no result and no file in your project.',
+    fits: 'run it after frodo security scan, for one finding at a time, to decide whether to fix the finding in the tenant or to accept the risk with frodo security baseline accept, once the baseline holds the finding (frodo security baseline create the first time, frodo security baseline update later). frodo security mitigate makes the change for the findings that it can fix. Do not confuse it with frodo security check describe, which describes a check.',
+  },
+  mitigate: {
+    effect:
+      'Reads the tenant, and the baseline file if there is one. Changes the tenant, only after you approve each change (or with -y), and writes the journal file of its changes. A dry run (-d) changes nothing and writes no file.',
+    fits: 'run it after frodo security scan, for the findings that you decided to fix; frodo security describe shows one of them in full. Run it with -d first. Afterwards frodo security scan no longer reports what was fixed, and frodo security revert puts it back from the journal. It does not write the baseline: frodo security baseline update does.',
+  },
+  revert: {
+    effect:
+      'Reads the tenant and the journal file. Changes the tenant back, only after you approve each change (or with -y), and records it in the journal file. A dry run (-d) changes nothing and writes no file.',
+    fits: 'it undoes what frodo security mitigate did, from the journal of those changes, for one run (--run-id) or for single findings (-i). The findings come back: frodo security scan reports them again.',
   },
   baseline: {
     effect:
@@ -144,7 +164,19 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   },
   'check status': {
     effect: LOCAL,
-    fits: 'shows the catalogue version, the tool versions, and what is loaded and covered: the state that frodo security scan runs with. For each check, see frodo security check list.',
+    fits: 'shows the catalogue version, the tool versions, and what is loaded and covered: the state that frodo security scan runs with. For each check, see frodo security check list -l.',
+  },
+  profile: {
+    effect: LOCAL,
+    fits: 'a profile says which checks run, their risk and the dates on which it rises; one is always in force, nist unless you say otherwise. List them with frodo security profile list, and give one to frodo security scan with --profile.',
+  },
+  'profile list': {
+    effect: LOCAL,
+    fits: 'shows the profiles that --profile takes: the bundled ones and those of .frodo/security-scan/profiles. Read one with frodo security profile describe.',
+  },
+  'profile describe': {
+    effect: LOCAL,
+    fits: 'explains one profile of frodo security profile list: its dates and what it changes. The risk that it gives each check today is shown by frodo security check list -l with --profile.',
   },
 };
 

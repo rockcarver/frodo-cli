@@ -45,35 +45,38 @@ export default function setup() {
       ).default('ALL', `${resolveLevel('ALL')}`)
     )
     .addOption(
-      new Option('-t, --transaction-id <txid>', 'Filter by transactionId')
+      new Option('-t, --transaction-id <txid>', 'Filter by transactionId.')
     )
     .addOption(
       new Option(
         '-f, --query-filter <filter exp>',
-        'Filter using a query expression'
+        'Filter using a query expression.'
       )
     )
     .addOption(
       new Option(
         '-b, --begin-timestamp <beginTs>',
         'Begin timestamp for period (in ISO8601, example: "2022-10-13T19:06:28Z", or "2022-09.30". \
-  Cannot be more than 30 days in the past. If not specified, logs from one hour ago are fetched'
+  Cannot be more than 30 days in the past. If not specified, logs from one hour ago are fetched.'
       )
     )
     .addOption(
       new Option(
         '-e, --end-timestamp <endTs>',
-        'End timestamp for period. Default: "now"'
+        'End timestamp for period. Default: "now".'
       )
     )
     .addOption(
       new Option(
         '-s, --search-string <ss>',
-        'Filter by a specific string (ANDed with transactionID filter)'
+        'Filter by a specific string (ANDed with transactionID filter).'
       )
     )
     .addOption(
-      new Option('-d, --defaults', 'Use default logging noise filters').default(
+      new Option(
+        '-d, --defaults',
+        'Use default logging noise filters.'
+      ).default(
         false,
         `Use custom logging noise filters defined in $HOME/${config.FRODO_LOG_NOISEFILTER_FILENAME}`
       )
@@ -126,7 +129,7 @@ export default function setup() {
           state.setLogApiKey(creds.api_key_id as string);
           state.setLogApiSecret(creds.api_key_secret as string);
           try {
-            await saveConnectionProfile(state.getHost());
+            await saveConnectionProfile(state.getHost(), { automatic: true });
           } catch (error) {
             printError(error);
           }

@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of schedules, behind `frodo idm schedule delete` (configManagerDeleteSchedules
- * in src/configManagerOps/FrConfigSchedulesOps.ts), without a tenant. The facade
+ * in src/ops/configManager/FrConfigSchedulesOps.ts), without a tenant. The facade
  * and the console are mocked before the module is imported (the bundled ESM of
  * frodo-lib cannot load under jest's ESM runtime); OperationRun and ErrorCause
  * stay real. The recorded end-to-end replay cannot notice that no request was
@@ -27,6 +27,8 @@ const deleted = [];
 const listed = [];
 let entities = [];
 let failingIds = new Set();
+/** The ids that the (mocked) library says are built in; which ids are, is the library's rule. */
+let builtIns = new Set();
 // what the listing does: 'ok' answers `entities`, 'fail' rejects, anything else
 // (undefined, null, an object, a string) is answered as it is
 let listing = 'ok';
@@ -69,6 +71,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
           return listing === 'ok' ? entities : listing;
         },
         importConfigEntities: async () => {},
+        isBuiltInConfigEntity: (entity) => builtIns.has(entity._id),
         deleteConfigEntity: async (id) => {
           if (failingIds.has(id)) throw deleteError(id, 500);
           deleted.push(id);
@@ -102,7 +105,7 @@ jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
 }));
 
 const { configManagerDeleteSchedules } =
-  await import('../../src/configManagerOps/FrConfigSchedulesOps.ts');
+  await import('../../src/ops/configManager/FrConfigSchedulesOps.ts');
 
 beforeEach(() => {
   printed.length = 0;
@@ -110,6 +113,7 @@ beforeEach(() => {
   listed.length = 0;
   listing = 'ok';
   failingIds = new Set();
+  builtIns = new Set();
   entities = [
     schedule('Groovy'),
     schedule('Javascript'),
@@ -535,5 +539,51 @@ describe('the plan shown before the question is the dry run of all schedules', (
       'Dry run: Deleting schedule: taskscan_activate',
       'Dry run: Deleting schedule: taskscan_expire',
     ]);
+  });
+});
+
+describe('built-in schedules', () => {
+  beforeEach(() => {
+    builtIns = new Set(['schedule/Javascript', 'schedule/taskscan_expire']);
+  });
+
+  test('a delete of all leaves them, names each, and is not a failure', async () => {
+    expect(await configManagerDeleteSchedules(undefined, false)).toBe(true);
+
+    expect(deleted).toEqual(['schedule/Groovy', 'schedule/taskscan_activate']);
+    expect(messages(undefined)).toEqual([
+      'Keeping built-in schedule: Javascript',
+      'Keeping built-in schedule: taskscan_expire',
+      'Deleting schedule: Groovy',
+      'Deleting schedule: taskscan_activate',
+    ]);
+  });
+
+  test('the plan says which are kept, and deletes nothing', async () => {
+    expect(await configManagerDeleteSchedules(undefined, true)).toBe(true);
+
+    expect(deleted).toEqual([]);
+    expect(messages(undefined)).toEqual([
+      'Keeping built-in schedule: Javascript',
+      'Keeping built-in schedule: taskscan_expire',
+      'Dry run: Deleting schedule: Groovy',
+      'Dry run: Deleting schedule: taskscan_activate',
+    ]);
+  });
+
+  test('the one that is named is deleted', async () => {
+    expect(await configManagerDeleteSchedules('Javascript', false)).toBe(true);
+
+    expect(deleted).toEqual(['schedule/Javascript']);
+    expect(messages(undefined)).toEqual(['Deleting schedule: Javascript']);
+  });
+
+  test('a tenant that has no other schedule says that there is nothing to delete', async () => {
+    entities = [schedule('Javascript')];
+
+    expect(await configManagerDeleteSchedules(undefined, false)).toBe(true);
+
+    expect(deleted).toEqual([]);
+    expect(messages('warn')).toEqual(['No schedules found to delete.']);
   });
 });

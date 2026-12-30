@@ -1,6 +1,6 @@
-import { configManagerExportCors } from '../../../configManagerOps/FrConfigCorsOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportCors } from '../../../ops/configManager/FrConfigCorsOps';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';

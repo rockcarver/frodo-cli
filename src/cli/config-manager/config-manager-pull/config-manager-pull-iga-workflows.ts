@@ -1,7 +1,7 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { configManagerExportIgaWorkflows } from '../../../configManagerOps/FrConfigIgaWorkflowsOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportIgaWorkflows } from '../../../ops/configManager/FrConfigIgaWorkflowsOps';
 import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';

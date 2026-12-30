@@ -3,9 +3,10 @@
 exports[`CLI help interface for 'config' should be expected english 1`] = `
 "Usage: frodo config [options] [command]
 
-Manage configuration: export and import it as JSON, or pull, push, migrate and
+Manage configuration: export and import it as JSON, pull, push, migrate and
 promote it as one file per object for CI/CD pipelines (format compatible with
-fr-config-manager). (formerly: config-manager)
+fr-config-manager), or reset the settings to their default. (formerly:
+config-manager)
 
 Options:
   -h, --help        Help
@@ -20,14 +21,18 @@ Runtime Options:
 Commands:
   export            Export the full configuration as JSON.
   import            Import the full configuration from JSON.
-  migrate           [Experimental] Move a config-manager tree to a newer layout.
-  promote           [Experimental] [Cloud-only] Promote configuration optimized
-                    for CI/CD pipelines (format compatible with
-                    fr-config-manager).
-  pull              [Experimental] Export configuration optimized for CI/CD
+  migrate           Move a config-manager tree to a newer layout.
+  promote           [Cloud-only] Promote configuration optimized for CI/CD
                     pipelines (format compatible with fr-config-manager).
-  push              [Experimental] Import configuration optimized for CI/CD
-                    pipelines (format compatible with fr-config-manager).
+  pull              Export configuration optimized for CI/CD pipelines (format
+                    compatible with fr-config-manager).
+  push              Import configuration optimized for CI/CD pipelines (format
+                    compatible with fr-config-manager).
+  reset             [Experimental] [Cloud-only] Return the settings types of a
+                    tenant to their verified default, in every realm except the
+                    root realm and for the tenant itself, and delete nothing
+                    (--all is required). Only the safe settings types are reset
+                    unless --include names a guarded one.
 
 Utilities:
   help              display help for command

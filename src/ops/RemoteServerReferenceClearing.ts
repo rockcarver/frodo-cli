@@ -1,32 +1,19 @@
-import { frodo, type ConnectorServerReference } from '@rockcarver/frodo-lib';
-import {
-  clearingError,
-  describeFields,
-  differences,
-  jsonCopy,
-  reasonOf,
-} from '../utils/operation/ReferenceDelete';
+import { type ConnectorServerReference } from '@rockcarver/frodo-lib';
+import { jsonCopy } from '../utils/operation/ReferenceDelete';
 
 /**
  * What `frodo connector server delete --force` does for each object that still
- * names a connector server: the one table of the command (`HOLDER_RULES`), the
- * pure functions that plan the delete and word it, and the one write that
- * removes the connector server and its name in the server clusters.
+ * names a connector server: the one table of the command (`HOLDER_RULES`) and
+ * the pure functions that plan the delete and word it.
  *
  * A connector server is an entry of `remoteConnectorClients` of the
  * configuration `provisioner.openicf.connectorinfoprovider`, and a server
  * cluster is an entry of `remoteConnectorClientsGroups` of the same
  * configuration: they are one document, and a write replaces the whole of it.
  *
- * The lookup itself (`findConnectorServerReferences`) is a library function.
- * The write composes library functions that read and update the configuration,
- * so it lives here and not in the library (the library holds the common
- * functions and the CLI composes them:
- * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0036-the-library-holds-common-functions-and-the-cli-composes-them.md).
- *
- * The library values are read through `frodo` when a function runs, never at
- * module level: many tests replace the library by a stub that has no such
- * namespace.
+ * The lookup (`findConnectorServerReferences`) and the delete of a named
+ * connector server with its name in the server clusters
+ * (`deleteConnectorServer`) are library functions.
  */
 
 /** The IDM configuration that holds the connector servers and the server clusters. */
@@ -168,30 +155,6 @@ export function connectorServersOf(entity: object): ConnectorServers {
 }
 
 /**
- * The names of the server clusters that list a connector server, in the order of
- * the list, each once. An absent list is an empty list.
- * @param {object} entity the configuration as the library read it
- * @param {string} server the name of the connector server
- * @returns {string[]} the names of the server clusters
- */
-export function clustersListing(entity: object, server: string): string[] {
-  const found: string[] = [];
-  for (const cluster of listOf(entity, 'remoteConnectorClientsGroups') ?? []) {
-    if (
-      isEntry(cluster) &&
-      typeof cluster.name === 'string' &&
-      !found.includes(cluster.name) &&
-      (listOf(cluster, 'serversList') ?? []).some(
-        (entry) => isEntry(entry) && entry.name === server
-      )
-    ) {
-      found.push(cluster.name);
-    }
-  }
-  return found;
-}
-
-/**
  * The names of the server clusters that would list none of their connector
  * servers any more if the named connector servers were deleted. A cluster that
  * lists nothing already is not reported: the delete does not empty it.
@@ -270,132 +233,6 @@ export function removeServerFromEntity(
     }
   }
   return { entity: copy, emptied };
-}
-
-/** What was changed besides the connector server itself, for the message after it. */
-export type ServerRemoval = {
-  /** The server clusters whose list lost the name. */
-  removedFrom: string[];
-  /** The server clusters that list no connector server any more. */
-  emptied: string[];
-};
-
-/**
- * Deletes a connector server: reads the configuration, checks that it is still
- * as the lookup saw it, writes it once without the connector server and without
- * its name in the server clusters, reads it again and checks that it holds what
- * was written. The configuration is one document that a write replaces whole
- * and that holds no revision to check, so the delete is one write (the server
- * cluster and the connector server change together or not at all), and it is
- * read again to see that IDM kept all of it. If anything else changed (a write
- * that replaces what it is not sent, or normalises it), the configuration is
- * written back as it was before, and the error says what had changed and
- * whether the restore worked; the connector server is not deleted after that.
- * @param {string} server the exact name of the connector server
- * @param {object} what what the lookup saw
- * @param {string[]} what.clusters the server clusters whose list loses the name
- * @param {string[]} [what.seen] every server cluster that lists the name, as the lookup saw them, to check that none was added or removed since. Leave it out when the lookup could not be made
- * @returns {Promise<ServerRemoval>} what was changed besides the connector server
- * @throws {import('../utils/operation/ReferenceDelete').ClearingError} when the configuration is not as the lookup saw it
- * (nothing is written), or does not read back as it should. `holderChanged` on
- * the error says that the configuration was written and may differ from what it
- * was, so the caller can say what stays changed. A failed call of the library is
- * thrown as it is.
- */
-export async function deleteRemoteServerWithLinks(
-  server: string,
-  { clusters, seen }: { clusters: string[]; seen?: string[] }
-): Promise<ServerRemoval> {
-  const { readConfigEntity, updateConfigEntity } = frodo.idm.config;
-  const before = await readConfigEntity(CONNECTOR_SERVER_CONFIG_ID);
-
-  // stale check: the document has no revision, so what was looked up is
-  // compared with what is there now, before anything is written
-  if (!connectorServersOf(before).names.includes(server)) {
-    throw clearingError(
-      `Connector server '${server}' is not in the configuration any more, it was changed by someone else: nothing was written.`,
-      false
-    );
-  }
-  if (seen) {
-    // the lookup reports one reference for each cluster, so two clusters that
-    // have one name are two references: compare the names, each once
-    const looked = [...new Set(seen)];
-    const now = clustersListing(before, server);
-    const same =
-      now.length === looked.length &&
-      now.every((name) => looked.includes(name));
-    if (!same) {
-      throw clearingError(
-        `The server clusters that list connector server '${server}' changed after they were looked up (they were: ${looked.join(', ') || 'none'}; now: ${now.join(', ') || 'none'}), someone else changed the configuration: nothing was written. Run the command again.`,
-        false
-      );
-    }
-  }
-
-  const original = jsonCopy(before);
-  const { entity: expected, emptied } = removeServerFromEntity(
-    original,
-    server,
-    clusters
-  );
-  await updateConfigEntity(
-    CONNECTOR_SERVER_CONFIG_ID,
-    jsonCopy(expected) as typeof before
-  );
-
-  let after;
-  try {
-    after = await readConfigEntity(CONNECTOR_SERVER_CONFIG_ID);
-  } catch (error) {
-    // the configuration was written and cannot be looked at: it stays as it is
-    throw clearingError(
-      `The configuration '${CONNECTOR_SERVER_CONFIG_ID}' was written, but it could not be read again to check it (${reasonOf(error)}). Connector server '${server}' is probably deleted and the server clusters may be changed: check them by hand.`,
-      true
-    );
-  }
-  const wrong = differences(expected, after);
-  // two server clusters that have one name are one name to the message
-  if (wrong.length === 0) {
-    return { removedFrom: [...new Set(clusters)], emptied };
-  }
-
-  // the write did not leave the configuration as it was sent: put it back
-  const changed = describeFields(wrong);
-  let remaining: string[] = wrong;
-  let problem = '';
-  try {
-    await updateConfigEntity(
-      CONNECTOR_SERVER_CONFIG_ID,
-      jsonCopy(original) as typeof before
-    );
-  } catch (error) {
-    problem = `the write failed (${reasonOf(error)})`;
-  }
-  if (!problem) {
-    try {
-      remaining = differences(
-        original,
-        await readConfigEntity(CONNECTOR_SERVER_CONFIG_ID)
-      );
-      if (remaining.length > 0) {
-        problem =
-          'the write was accepted, but the configuration still differs from the original';
-      }
-    } catch (error) {
-      problem = `the write was accepted, but the check read after it failed (${reasonOf(error)})`;
-    }
-  }
-  if (!problem) {
-    throw clearingError(
-      `The configuration '${CONNECTOR_SERVER_CONFIG_ID}' changed in more than the connector server and the server clusters that were named: ${changed}. It was written back as it was before, and connector server '${server}' is not deleted.`,
-      false
-    );
-  }
-  throw clearingError(
-    `The configuration '${CONNECTOR_SERVER_CONFIG_ID}' changed in more than the connector server and the server clusters that were named: ${changed}. It could NOT be written back as it was before: ${problem}; it differs from the original in ${describeFields(remaining)}. Check the connector servers and the server clusters by hand: connector server '${server}' may be gone, and the server clusters may differ.`,
-    true
-  );
 }
 
 /** The most lines that one connector server gets in the plan of a delete of all of them. */

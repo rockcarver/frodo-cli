@@ -1,8 +1,8 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerImportConnectors } from '../../../configManagerOps/FrConfigConnectorDefinitionsOps';
 import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportConnectors } from '../../../ops/configManager/FrConfigConnectorDefinitionsOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';

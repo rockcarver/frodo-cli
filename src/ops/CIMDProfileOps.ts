@@ -9,6 +9,9 @@ import {
   type FrodoError,
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -45,7 +48,6 @@ const {
   getRealmName,
   getTypedFilename,
   getWorkingDirectory,
-  saveJsonToFile,
   titleCase,
 } = frodo.utils;
 
@@ -736,6 +738,7 @@ export async function importCIMDProfilesFromFiles(
     for (const file of files) {
       let importData: CIMDProfileExportInterface;
       try {
+        refuseImportLinkOut(path.join(directory, file));
         importData = readImportFile(path.join(directory, file));
       } catch (error) {
         printError(error);
@@ -761,9 +764,13 @@ export async function importCIMDProfilesFromFiles(
  * the confirmation shows.
  * @returns {Promise<boolean>} true if successful, false if the profiles could not be read
  */
-export async function printCIMDProfilePlan(): Promise<boolean> {
+export async function printCIMDProfilePlan(keep?: KeepRule): Promise<boolean> {
   try {
-    const profiles = await readCIMDProfiles();
+    const profiles = withoutKept(
+      await readCIMDProfiles(),
+      'CIMD profile',
+      keep
+    );
     if (profiles.length === 0) {
       if (!(await reportCIMDProfilesUnavailable())) {
         printMessage('No CIMD profiles found.', 'info');
@@ -855,14 +862,35 @@ export async function deleteCIMDProfile(
  */
 export async function deleteCIMDProfiles(
   allowFailures: boolean = false,
-  dryRun: boolean = false
+  dryRun: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  if (dryRun) return printCIMDProfilePlan();
+  if (dryRun) return printCIMDProfilePlan(keep);
   const run = new OperationRun({ unit: 'profile', allowFailures });
   const report = run.resultCallback<CIMDProfileSkeleton>();
   let seen = 0;
   let deleted = 0;
   try {
+    // the library deletes all profiles that it lists: when a preset keeps one, the others are deleted one by one
+    if (keep) {
+      const profiles = await readCIMDProfiles();
+      const targets = withoutKept(profiles, 'CIMD profile', keep);
+      if (targets.length < profiles.length) {
+        for (const profile of targets) {
+          try {
+            await deleteCIMDProfileInLibrary(profile._id);
+            deleted++;
+            report(undefined, profile);
+          } catch (error) {
+            report(error as FrodoError);
+          }
+        }
+        if (deleted > 0) {
+          printMessage(`Deleted ${countProfiles(deleted)}.`, 'info');
+        }
+        return run.finish();
+      }
+    }
     await deleteCIMDProfilesInLibrary(
       (error?: FrodoError, result?: CIMDProfileSkeleton) => {
         seen++;

@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportEndpoints } from '../../../configManagerOps/FrConfigEndpointsOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportEndpoints } from '../../../ops/configManager/FrConfigEndpointsOps';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
@@ -21,7 +21,9 @@ export default function setup() {
   );
 
   program
-    .description('Export custom endpoints.')
+    .description(
+      'Export custom endpoints. The built-in endpoints of Identity Governance are not exported.'
+    )
     .addOption(
       selectorOption(
         '-i, --endpoint-id <id>',

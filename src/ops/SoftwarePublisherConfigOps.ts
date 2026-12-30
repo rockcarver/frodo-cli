@@ -17,9 +17,11 @@
  *   not written: the file has `${<ID>_JWKSET}` in its place, a notice says so and never prints the key, and a push fills
  *   the variable and never deletes.
  *
- * The delete of the publishers below is not a file-set function: it reads the agents of the realm and deletes by id.
+ * The delete of the publishers below is not a file-set function: it lists and deletes the publishers with the software
+ * publisher module of the library (`frodo.oauth2oidc.publisher`).
  */
 import { frodo } from '@rockcarver/frodo-lib';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import {
   agentKindFilePath,
   deleteAgentKind,
@@ -53,27 +55,6 @@ export const softwarePublisherFilePath = (
   realm: string,
   fileName: string
 ): string => agentKindFilePath(SOFTWARE_PUBLISHER_AGENT_TYPE, realm, fileName);
-
-/**
- * Whether the current realm offers the agent type: its list of agent types names it. Used by the delete.
- * @returns {Promise<boolean>} true if software publishers can be read and written in the realm
- */
-async function isSoftwarePublisherAvailable(): Promise<boolean> {
-  return (await frodo.agent.readAgentTypes()).includes(
-    SOFTWARE_PUBLISHER_AGENT_TYPE
-  );
-}
-
-/**
- * The software publishers of the current realm: the agents of the realm whose type is
- * `SoftwarePublisher`. Used by the delete.
- * @returns {Promise<{ _id: string }[]>} the publishers (the list read: ids and the plain shape)
- */
-async function listSoftwarePublishers(): Promise<{ _id: string }[]> {
-  return (await frodo.agent.readAgents(false)).filter(
-    (agent) => agent._type?._id === SOFTWARE_PUBLISHER_AGENT_TYPE
-  ) as { _id: string }[];
-}
 
 /**
  * Export the software publishers of every realm (or one realm, or one publisher) as one file per
@@ -145,13 +126,11 @@ export async function configManagerImportSoftwarePublishers(
   );
 }
 
-/** What the delete of software publishers reads and deletes. */
+/** What the delete of software publishers reads and deletes: the software publisher module of the library. */
 const deleteHooks: DeleteHooks = {
-  isAvailable: isSoftwarePublisherAvailable,
-  list: listSoftwarePublishers,
-  // The library deletes by id, whatever the type: an agent id is unique in a realm (every agent
-  // is an identity of the realm), and the id here is one that the list of publishers returned.
-  remove: (id) => frodo.agent.deleteAgent(id),
+  isAvailable: () => frodo.oauth2oidc.publisher.isSoftwarePublisherAvailable(),
+  list: () => frodo.oauth2oidc.publisher.readSoftwarePublishers(),
+  remove: (id) => frodo.oauth2oidc.publisher.deleteSoftwarePublisher(id),
   effect:
     'Dynamic client registrations that present a software statement signed by one of these publishers are rejected until a software publisher for them exists again.',
 };
@@ -175,13 +154,15 @@ export async function configManagerDeleteSoftwarePublishers(
   name?: string,
   realm?: string,
   dryRun: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   return deleteAgentKind(SOFTWARE_PUBLISHER_KIND, deleteHooks, {
     name,
     realm,
     dryRun,
     allowFailures,
+    keep,
   });
 }
 

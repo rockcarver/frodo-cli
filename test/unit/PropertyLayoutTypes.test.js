@@ -93,6 +93,7 @@ describe('the type of a part of a document', () => {
     "{ section: 's', rows: [['a', 1]] }",
     "{ section: 's', text: 't' }",
     "{ section: 's', items: [1, 'x'] }",
+    "{ section: 's', table: { head: ['a'], rows: [['1']], narrow: ['n'] } }",
   ];
   const MIXED = [
     "{ section: 's', rows: {}, text: 't' }",
@@ -103,6 +104,8 @@ describe('the type of a part of a document', () => {
     "{ block: {}, section: 's', rows: {} }",
     '{ block: {}, rows: {} }',
     "{ heading: 'h', text: 't' }",
+    "{ section: 's', table: { head: [], rows: [], narrow: [] }, rows: {} }",
+    '{ block: {}, table: { head: [], rows: [], narrow: [] } }',
   ];
   const WRONG = [
     "{ section: 's' }",
@@ -113,7 +116,7 @@ describe('the type of a part of a document', () => {
     "{ text: 't' }",
   ];
 
-  it('accepts each of the five shapes', () => {
+  it('accepts each of the six shapes', () => {
     expect(failingLines(GOOD)).toEqual([]);
   });
 

@@ -47,7 +47,7 @@ export default function setup() {
     .multiOp()
     .addHelpText(
       'after',
-      `Importing a trusted issuer changes whose assertions the realm accepts. Check the issuer value and the allowed subjects of the file first: an issuer without allowed subjects can name any realm user. Attributes that the server refuses are dropped by the library.\n` +
+      `Importing a trusted issuer changes whose assertions the realm accepts. Check the issuer value and the allowed subjects of the file first: an issuer without allowed subjects can name any realm user. An issuer that the server stores without an attribute that it refused counts as failed; --allow-failures accepts that only with -a and -A.\n` +
         `The files of ${c.command('frodo agent export')} and ${c.command('frodo config export')} that hold trusted issuers import as well.\n\n` +
         `Usage Examples:\n` +
         `  Import the trusted issuer '${s.trustedIssuerId}' from a file and log in with AM base URL, realm, username and password:\n` +

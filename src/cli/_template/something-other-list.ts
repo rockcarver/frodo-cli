@@ -17,24 +17,19 @@ export default function setup() {
   );
 
   program
-    .description('List other.')
+    .description('List something other.')
     .addOption(
       new Option('-l, --long', 'Long with all fields.').default(false, 'false')
     )
+    .addOption(new Option('--json', 'Output in JSON format.'))
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Example command one with params and explanation what it does:\n` +
+        `  List the [others] using a connection profile:\n` +
+        c.command(`  $ frodo something other list ${s.connId}\n`) +
+        `  List the [others] with all fields and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo something ${s.amBaseUrl} ${s.username} '${s.password}'\n`
-        ) +
-        `  Example command two with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.amBaseUrl}\n`
-        ) +
-        `  Example command three with params and explanation what it does:\n` +
-        c.command(
-          `  $ frodo something --sa-id ${s.saId} --sa-jwk-file ${s.saJwkFile} ${s.connId}\n`
+          `  $ frodo something other list -l ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         )
     )
     .action(

@@ -88,11 +88,12 @@ suite(
      * @param {object[]} actions what the terminal does
      * @param {object} [options] `extra`: more options of the command; `realm`: the realm after the host
      */
-    async function run(actions, { extra = [], realm } = {}) {
+    async function run(actions, { extra = [], realm, failRequests } = {}) {
       fakeAm = await startFakeAm({
         recordPath,
         journey: 'service-account',
         ...tenantData({ realms: ['/', 'alpha', 'bravo'] }),
+        ...(failRequests ? { failRequests } : {}),
       });
       return runShellScenario({
         homeDir: home,
@@ -324,7 +325,7 @@ suite(
     );
 
     test(
-      'with --reset the question names the guarded types that were included and says that no default is verified for them, and its footer has --reset and every --include, so that a copy does what the plan shows',
+      'with --reset the question names what the run overwrites and the guarded types that were included, and its footer has --reset and every --include, so that a copy does what the plan shows',
       async () => {
         const result = await run([...typeText('n'), ...finish], {
           extra: [
@@ -340,24 +341,42 @@ suite(
         const question = questionOf(result.plainOutput);
 
         expect(question).toContain(
-          'The guarded types that were included: authn (no verified default: kept), audit (no verified default: kept).'
+          'The guarded types that were included: authn, audit.'
         );
         expect(question).toContain(
-          '--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: cors.'
+          '--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: cors, authn, kba, ui-config, audit.'
         );
         expect(question).toMatch(
           /frodo config delete --all --reset --include secrets --include audit --include authn --yes http:\/\/127\.0\.0\.1:\d+\/am/
         );
-        // the plan above the question: every type has its line, none is called, and what no reset touches is named
+        // the plan above the question: every type has its line, nothing is written, and what no reset touches is named
         const plan = result.plainOutput.slice(
           0,
           result.plainOutput.indexOf('Type the host name')
         );
-        expect(plan).toContain('Settings audit: no verified default: kept');
+        expect(plan).toContain('Settings audit: would reset: ');
+        expect(plan).toContain('Settings authn (realm alpha): would reset: ');
         expect(plan).toContain(
-          'Settings authn (realm alpha): no verified default: kept'
+          'Settings config-metadata: no verified default: kept'
         );
         expect(plan).toContain('custom domains');
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a plan that cannot tell what it has to keep for --reset asks nothing and deletes nothing: exit 1',
+      async () => {
+        const result = await run(finish, {
+          extra: ['--reset', '--include', 'authn'],
+          failRequests: [{ method: 'GET', path: '/authenticationtrees/nodes/' }],
+        });
+
+        expect(result.exitCode).toBe(1);
+        expect(result.plainOutput).toContain('cannot be read');
+        expect(result.plainOutput).toContain('Nothing was deleted.');
+        expect(result.plainOutput).not.toContain('Type the host name');
         expect(writes()).toEqual([]);
       },
       TIMEOUT
@@ -399,7 +418,7 @@ suite(
     );
 
     test(
-      'the plan says in the line of what is never touched that the ESV secrets are left, and what adds them',
+      'the plan says in the line of what is never touched that the ESV secrets and the log exporters are left, and what adds them',
       async () => {
         const result = await run([...typeText('n'), ...finish]);
         const plan = result.plainOutput.slice(
@@ -410,8 +429,11 @@ suite(
         expect(plan).toContain(
           'the values of ESV secrets (--include secrets adds them)'
         );
+        expect(plan).toContain(
+          'the log exporters (--include telemetry adds them)'
+        );
         expect(plan).not.toContain('environment secrets');
-        expect(plan).toContain('Step 28/28 environment variables');
+        expect(plan).toContain('Step 27/27 environment variables');
       },
       TIMEOUT
     );

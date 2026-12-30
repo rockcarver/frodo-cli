@@ -3,7 +3,7 @@ import { baselineOf, rowOf } from '../utils/ResetRows.js';
 
 /**
  * (h) The classification of the table is what the engine reads. This file replaces the table of the reset with a copy in
- * which three entries have the other flag: `csp` (safe) is guarded, `audit` (guarded) is safe, and `cors` (safe, reset by
+ * which three entries have the other flag: `ui-config` (safe) is guarded, `audit` (guarded) is safe, and `cors` (safe, reset by
  * its step) is guarded. A fourth change is of the order: `kba` runs first. Every place that decides by the flag then decides the other way, without a line of code changed:
  * the names that `--include` takes, the line of a type, the call of a writer, the step that goes deep, the question. A
  * second table of the guarded types anywhere would leave one of these as it was.
@@ -11,7 +11,7 @@ import { baselineOf, rowOf } from '../utils/ResetRows.js';
 const printed = [];
 const real = await import('../../src/ops/ConfigDeleteReset.ts');
 
-const FLIPPED = { csp: true, audit: false, cors: true };
+const FLIPPED = { 'ui-config': true, audit: false, cors: true };
 const RUNS_FIRST = { kba: 'first' };
 const flippedTable = Object.assign(Object.create(null), {
   cloud: Object.freeze(
@@ -145,7 +145,7 @@ test('the table copy is not the shipped table: the three flags are the other way
     );
 
   expect(by(real.deploymentMapReset)).toEqual({
-    csp: false,
+    'ui-config': false,
     audit: true,
     cors: false,
   });
@@ -157,12 +157,12 @@ test('the table copy is not the shipped table: the three flags are the other way
 });
 
 describe('the names that --include takes follow the flags', () => {
-  test('csp and cors are names now, audit is not', () => {
-    expect(INCLUDE_NAMES).toContain('csp');
+  test('ui-config and cors are names now, audit is not', () => {
+    expect(INCLUDE_NAMES).toContain('ui-config');
     expect(INCLUDE_NAMES).toContain('cors');
     expect(INCLUDE_NAMES).not.toContain('audit');
-    expect(parseInclude(['csp', 'cors'], true)).toEqual({
-      include: new Set(['csp', 'cors']),
+    expect(parseInclude(['ui-config', 'cors'], true)).toEqual({
+      include: new Set(['cors', 'ui-config']),
     });
   });
 
@@ -173,49 +173,49 @@ describe('the names that --include takes follow the flags', () => {
     expect(answer.refusal).toContain('--reset alone resets it');
   });
 
-  test('csp without --reset needs it', () => {
-    expect(parseInclude(['csp'], false).refusal).toContain(
-      '--include csp needs --reset'
+  test('ui-config without --reset needs it', () => {
+    expect(parseInclude(['ui-config'], false).refusal).toContain(
+      '--include ui-config needs --reset'
     );
   });
 });
 
 describe('the line and the call of a type follow the flags', () => {
-  test('csp is spared until it is named, audit is reset without a name', async () => {
+  test('ui-config is spared until it is named, audit is reset without a name', async () => {
     const { calls, deps } = world();
 
     await runConfigDelete(request(), deps);
 
     expect(lines()).toContain(
-      'Settings csp: spared: guarded, add --include csp'
+      'Settings ui-config: spared: guarded, add --include ui-config'
     );
     expect(lines()).toContain('Settings audit: reset: x');
     expect(calls).toContain('audit');
-    expect(calls).not.toContain('csp');
+    expect(calls).not.toContain('ui-config');
   });
 
-  test('csp is reset once it is named', async () => {
+  test('ui-config is reset once it is named', async () => {
     const { calls, deps } = world();
 
-    await runConfigDelete(request({ include: new Set(['csp']) }), deps);
+    await runConfigDelete(request({ include: new Set(['ui-config']) }), deps);
 
-    expect(calls).toContain('csp');
-    expect(lines()).toContain('Settings csp: reset: x');
+    expect(calls).toContain('ui-config');
+    expect(lines()).toContain('Settings ui-config: reset: x');
   });
 
-  test('the order follows the flags: audit is among the safe types, csp among the guarded', async () => {
+  test('the order follows the flags: audit is among the safe types, ui-config among the guarded', async () => {
     const { calls, deps } = world();
 
     await runConfigDelete(
-      request({ include: new Set(['csp', 'access-config']) }),
+      request({ include: new Set(['ui-config', 'access-config']) }),
       deps
     );
 
     const global = calls.filter(
       (type) => !['authn', 'password-policy', 'org-privileges'].includes(type)
     );
-    expect(global.indexOf('audit')).toBeLessThan(global.indexOf('csp'));
-    expect(global.indexOf('kba')).toBeLessThan(global.indexOf('csp'));
+    expect(global.indexOf('audit')).toBeLessThan(global.indexOf('ui-config'));
+    expect(global.indexOf('kba')).toBeLessThan(global.indexOf('ui-config'));
     expect(global.indexOf('audit')).toBeLessThan(
       global.indexOf('access-config')
     );
@@ -235,7 +235,10 @@ describe('the order follows the column runs', () => {
     expect(order.filter((name) => name === 'reset kba')).toHaveLength(1);
     expect(at('reset kba')).toBeGreaterThanOrEqual(0);
     expect(at('reset kba')).toBeLessThan(at(global[0].name));
-    expect(at('reset ui-config')).toBeGreaterThan(at(global.at(-1).name));
+    const others = global.filter((step) => step.name !== 'variables');
+    expect(at('reset audit')).toBeGreaterThan(at(others.at(-1).name));
+    // the ESVs go last, so that what a setting no longer names can be deleted
+    expect(at('reset audit')).toBeLessThan(at('variables'));
   });
 });
 
@@ -260,10 +263,10 @@ describe('the question and the footer follow the flags', () => {
   const steps = stepsFor('cloud', scopeOf({}));
   const baseline = baselineOf({ settings: TYPES.map((type) => rowOf(type)) });
 
-  test('the question names the types that are written: audit with no name, csp only with its name', () => {
+  test('the question names the types that are written: audit with no name, ui-config only with its name', () => {
     const plain = confirmationOf(request(), steps, baseline, NOW).warning;
     const named = confirmationOf(
-      request({ include: new Set(['csp']) }),
+      request({ include: new Set(['ui-config']) }),
       steps,
       baseline,
       NOW
@@ -271,16 +274,16 @@ describe('the question and the footer follow the flags', () => {
 
     expect(plain).toContain('audit');
     // kba runs first now, and the question names it all the same
-    expect(plain).toContain('password-policy, kba');
-    expect(plain).not.toContain('csp');
-    expect(named).toContain('csp');
-    expect(named).toContain('The guarded types that were included: csp.');
+    expect(plain).toContain('kba');
+    expect(plain).not.toContain('ui-config');
+    expect(named).toContain('ui-config');
+    expect(named).toContain('The guarded types that were included: ui-config.');
   });
 
-  test('the footer takes csp as a name and drops audit', () => {
-    expect(rerunCommand({ host: 'm', reset: true, include: ['csp'] })).toBe(
-      'frodo config delete --all --reset --include csp --yes m'
-    );
+  test('the footer takes ui-config as a name and drops audit', () => {
+    expect(
+      rerunCommand({ host: 'm', reset: true, include: ['ui-config'] })
+    ).toBe('frodo config delete --all --reset --include ui-config --yes m');
     expect(rerunCommand({ host: 'm', reset: true, include: ['audit'] })).toBe(
       'frodo config delete --all --reset --yes m'
     );

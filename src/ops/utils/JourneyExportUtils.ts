@@ -5,6 +5,7 @@ import {
   type MultiTreeExportInterface,
   type SingleTreeExportInterface,
 } from '@rockcarver/frodo-lib';
+import { refuseImportLinkOut } from '../../utils/configtree/TreeLinks';
 
 const { getFilePath, getWorkingDirectory } = frodo.utils;
 
@@ -45,10 +46,12 @@ export function readJourneyExportFromFile(
 /**
  * Read journey exports from the current working directory.
  * @param onUnreadable Optional. Called with a file that cannot be read or parsed and the error, and the file is skipped. Without it, such a file throws.
+ * @param forImport Optional. True when the journeys are about to be imported: a file that is a link out of the folder is then not read, and is one that cannot be read
  * @returns journey exports and any duplicate or unsupported files
  */
 export function readJourneyExportsFromDirectory(
-  onUnreadable?: (file: string, error: unknown) => void
+  onUnreadable?: (file: string, error: unknown) => void,
+  forImport: boolean = false
 ): JourneyDirectoryExport {
   const journeysExport: MultiTreeExportInterface = { trees: {} };
   const duplicateJourneyIds: DuplicateJourneyExport[] = [];
@@ -62,6 +65,7 @@ export function readJourneyExportsFromDirectory(
   for (const file of files) {
     let fileData;
     try {
+      if (forImport) refuseImportLinkOut(file);
       fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (error) {
       if (!onUnreadable) throw error;

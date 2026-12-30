@@ -25,8 +25,8 @@ Commands:
   email             Manage email templates and configuration.
   esv               [Cloud-only] Manage environment secrets and variables
                     (ESVs).
-  feature           [Cloud-only] Manage features (e.g. groups, aiagent,
-                    am/2fa/profiles).
+  feature           [Cloud-only] Manage features of IDM and of the environment
+                    (e.g. groups, aiagent, remote-mcp).
   idm               Manage IDM configuration.
   idp               Manage (social) identity providers.
   iga               [Cloud-only] Manage IGA configuration.
@@ -64,12 +64,12 @@ Utilities:
                     serve the same console as a local web page.
 
 Continuous integration:
-  config            Manage configuration: export and import it as JSON, or pull,
+  config            Manage configuration: export and import it as JSON, pull,
                     push, migrate and promote it as one file per object for
-                    CI/CD pipelines (format compatible with fr-config-manager).
-                    (formerly: config-manager)
-  dcc               [Preview] [Cloud-only] Direct Configuration Control (DCC)
-                    commands.
+                    CI/CD pipelines (format compatible with fr-config-manager),
+                    or reset the settings to their default. (formerly:
+                    config-manager)
+  dcc               [Cloud-only] Direct Configuration Control (DCC) commands.
 
 
 Run without a sub-command to enter interactive mode."

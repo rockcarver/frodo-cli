@@ -10,6 +10,7 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import { fakePullClients } from '../utils/FakeOAuth2ClientFileSets.js';
 import {
   fakePullCircles,
   fakePullProviders,
@@ -46,6 +47,13 @@ const dir = (rel) => {
 
 const realLib = await import('@rockcarver/frodo-lib');
 
+// the OAuth2 clients are the library's pull of the clients: for each id that `select` names one file
+const pullOAuth2ClientsConfig = jest.fn(
+  fakePullClients({
+    list: async () => [],
+    read: async (_realm, id) => ({ _id: id }),
+  })
+);
 // the agents of every type but the OAuth2 client are the library's pull: for each entry that `select` names one file
 const pullAgentsConfig = jest.fn(async (_realm, select) => ({
   fileSet: {
@@ -95,6 +103,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
         isBase64Encoded: () => false,
         json: { mergeDeep: (a, b) => ({ ...a, ...b }) },
         assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
+        secrets: realLib.frodo.utils.secrets,
       },
       realm: { readRealms: async () => world.realms.map((name) => ({ name })) },
       app: {
@@ -111,13 +120,10 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
           ).map((owner) => ({ ...owner })),
       },
       agent: {
-        readAgentByTypeAndId: jest.fn(async (type, id) => ({
-          _id: id,
-          type,
-        })),
         importAgent: jest.fn(),
         pullAgentsConfig,
       },
+      oauth2oidc: { client: { pullOAuth2ClientsConfig } },
       saml2: {
         entityProvider: {
           pullSaml2ProvidersConfig: jest.fn(
@@ -153,11 +159,16 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
             structuredClone(world.connectors)
           ),
           importConnectors: jest.fn(),
-          // the library's pull: one file for each connector definition, a finding for the entry that is none
-          pullConnectorDefinitionsConfig: jest.fn(async () => ({
+          // the library's pull: one file for each connector definition (of the one that a selection names), a finding for the
+          // entry that is none
+          pullConnectorDefinitionsConfig: jest.fn(async (select) => ({
             fileSet: {
               files: world.connectors
                 .filter((c) => c._id.startsWith('provisioner.openicf/'))
+                .filter(
+                  (c) =>
+                    !select || c._id === `provisioner.openicf/${select.name}`
+                )
                 .map((c) => ({
                   path: `sync/connectors/${c._id.split('/')[1]}.json`,
                   content: `${JSON.stringify(c)}\n`,
@@ -180,14 +191,17 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
             ],
           })),
         },
-        // the library's pull of the mappings: the file of each legacy mapping, in the folder that is named after it
+        // the library's pull of the mappings: the file of each legacy mapping (of the one that a selection names), in the folder
+        // that is named after it
         mapping: {
-          pullConnectorMappingsConfig: jest.fn(async () => ({
+          pullConnectorMappingsConfig: jest.fn(async (legacyOnly, select) => ({
             fileSet: {
-              files: Object.values(world.mappings).map((mapping) => ({
-                path: `sync/mappings/${mapping.name}/${mapping.name}.json`,
-                content: `${JSON.stringify(mapping)}\n`,
-              })),
+              files: Object.values(world.mappings)
+                .filter((mapping) => !select || mapping.name === select.name)
+                .map((mapping) => ({
+                  path: `sync/mappings/${mapping.name}/${mapping.name}.json`,
+                  content: `${JSON.stringify(mapping)}\n`,
+                })),
               ownedFolders: ['sync/mappings'],
             },
             findings: [],
@@ -227,13 +241,13 @@ const { configManagerExportOAuth2Agents } = await import(
   src('configManagerOps/FrConfigOauth2AgentOps.ts')
 );
 const { configManagerExportSaml } = await import(
-  src('configManagerOps/FrConfigSamlOps.ts')
+  src('ops/configManager/FrConfigSamlOps.ts')
 );
 const { configManagerExportConnectorDefinitions } = await import(
-  src('configManagerOps/FrConfigConnectorDefinitionsOps.ts')
+  src('ops/configManager/FrConfigConnectorDefinitionsOps.ts')
 );
 const { configManagerExportMappings } = await import(
-  src('configManagerOps/FrConfigConnectorMappingOps.ts')
+  src('ops/configManager/FrConfigConnectorMappingOps.ts')
 );
 const { OwnedObjects } = await import(src('ops/ApplicationOwnedObjects.ts'));
 const { frodo } = await import('@rockcarver/frodo-lib');
@@ -328,10 +342,10 @@ describe('pull oauth2-agents', () => {
     expect(messages()).toContain(
       'OAuth2 client portal-client is owned by application "Zion Portal" and is pulled by "pull apps".'
     );
-    expect(frodo.agent.readAgentByTypeAndId).not.toHaveBeenCalledWith(
-      'OAuth2Client',
-      'portal-client'
-    );
+    // the library is not asked for the owned client at all
+    expect(pullOAuth2ClientsConfig.mock.calls).toEqual([
+      ['alpha', { alpha: ['other-client', 'shared-client'] }, undefined],
+    ]);
     expect(fs.readFileSync(file, 'utf8')).toBe(before);
     expect(errors()).toBe('');
   });

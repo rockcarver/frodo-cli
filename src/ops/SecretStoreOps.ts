@@ -5,7 +5,14 @@ import {
   state,
   type SecretStoreMappingSkeleton,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -36,8 +43,6 @@ const {
 const {
   getTypedFilename,
   getFilePath,
-  saveJsonToFile,
-  saveToFile,
   getWorkingDirectory,
   getRealmName,
   titleCase,
@@ -512,39 +517,9 @@ export async function exportSecretStoresToFiles(
 type SecretStoreImportData = Parameters<typeof importSecretStores>[0];
 
 /**
- * The result callback for the library's secret store import, reporting to the run of the command. When a mapping
- * of a secret store cannot be imported, the library reports the error and then reports the secret store itself as
- * imported, so the store would count as failed and as succeeded. A store that is reported with fewer mappings than
- * the file has is that case, and is not counted again.
- * @param {OperationRun} run the run of the command
- * @param {SecretStoreImportData} importData the secret stores about to be imported
- * @returns the callback to hand to the library
- */
-function secretStoreResultCallback(
-  run: OperationRun,
-  importData: SecretStoreImportData
-): (error?: FrodoError, result?: { _id?: string }) => void {
-  const report = run.resultCallback();
-  // counted up front: the library replaces the mappings of a store while it imports them
-  const mappingCounts = new Map<string, number>(
-    Object.entries(importData.secretstore ?? {}).map(([id, store]) => [
-      id,
-      store.mappings?.length ?? 0,
-    ])
-  );
-  return (error, result) => {
-    if (!error && result) {
-      const imported =
-        (result as { mappings?: unknown[] }).mappings?.length ?? 0;
-      if (imported < (mappingCounts.get(result._id) ?? 0)) return;
-    }
-    report(error, result);
-  };
-}
-
-/**
- * Imports the secret stores of a parsed file through the library, one operation per secret store and per mapping
- * that cannot be imported (record 0040).
+ * Imports the secret stores of a parsed file through the library, one operation per secret store (record 0040). The
+ * library tries every mapping of a store, and a store with a refused mapping is one error that holds one error for
+ * each of them.
  * @param {OperationRun} run the run of the command
  * @param {SecretStoreImportData} importData the parsed file
  * @param {boolean} global true to import global secret stores, false otherwise
@@ -560,7 +535,7 @@ async function importParsedSecretStores(
     global,
     undefined,
     undefined,
-    secretStoreResultCallback(run, importData)
+    run.resultCallback()
   );
 }
 
@@ -627,8 +602,8 @@ export async function importSecretStoreFromFile(
 
 /**
  * Import secret stores from file
- * Every secret store of the file (and every mapping of it) that cannot be imported is printed and named in one
- * summary, and the others are still imported (record 0040). A file that cannot be read or parsed fails the command
+ * Every secret store of the file that cannot be imported, also one of which only a mapping is refused, is printed
+ * and named in one summary, and the others are still imported (record 0040). A file that cannot be read or parsed fails the command
  * whatever `--allow-failures` says.
  * @param {string} file file name
  * @param {boolean} global true to import global secret stores, false otherwise
@@ -658,8 +633,8 @@ export async function importSecretStoresFromFile(
 
 /**
  * Import secret stores from separate files
- * Every secret store of every file (and every mapping of it) that cannot be imported is printed and named in one
- * summary, and a file that cannot be read or parsed is a failure that is named too: the others are still imported
+ * Every secret store of every file that cannot be imported, also one of which only a mapping is refused, is printed
+ * and named in one summary, and a file that cannot be read or parsed is a failure that is named too: the others are still imported
  * (record 0040). A directory that cannot be read fails the command whatever `--allow-failures` says.
  * @param {boolean} global true to import global secret stores, false otherwise
  * @param {boolean} allowFailures true to report secret stores that could not be imported but still succeed. Default: false
@@ -678,6 +653,7 @@ export async function importSecretStoresFromFiles(
     for (const file of storeFiles) {
       try {
         debugMessage(`importSecretStoresFromFiles: importing ${file}`);
+        refuseImportLinkOut(getFilePath(file));
         const importData = JSON.parse(
           fs.readFileSync(getFilePath(file), 'utf8')
         );
@@ -824,6 +800,42 @@ export async function deleteSecretStores(
 }
 
 /**
+ * Preview the delete of all secret stores
+ * @param {boolean} global true for the global secret stores
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteSecretStores(
+  global: boolean = false,
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll({
+    kind: 'secret store',
+    plural: 'secret stores',
+    read: () => readSecretStores(global),
+    nameOf: (store) => store._id,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one secret store
+ * @param {string} secretStoreId the secret store id
+ * @param {string | undefined} secretStoreTypeId the secret store type id (optional)
+ * @param {boolean} global true for a global secret store
+ * @returns {Promise<boolean>} true if the store is there, false otherwise
+ */
+export async function previewDeleteSecretStore(
+  secretStoreId: string,
+  secretStoreTypeId?: string,
+  global: boolean = false
+): Promise<boolean> {
+  return previewDeleteOne('secret store', secretStoreId, () =>
+    readSecretStore(secretStoreId, secretStoreTypeId, global)
+  );
+}
+
+/**
  * Delete secret store mapping
  * @param {string} secretStoreId the secret store id
  * @param {string | undefined} secretStoreTypeId the secret store type id (optional)
@@ -899,7 +911,8 @@ export async function deleteSecretStoreMappings(
   secretStoreId: string,
   secretStoreTypeId?: string,
   global: boolean = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   const spinnerId = createProgressIndicator(
     'indeterminate',
@@ -913,10 +926,10 @@ export async function deleteSecretStoreMappings(
       secretStoreTypeId ??
       (await readSecretStore(secretStoreId, undefined, global))._type._id;
     const report = run.resultCallback<SecretStoreMappingSkeleton>();
-    for (const mapping of await readSecretStoreMappings(
-      secretStoreId,
-      typeId,
-      global
+    for (const mapping of withoutKept(
+      await readSecretStoreMappings(secretStoreId, typeId, global),
+      'secret store mapping',
+      keep
     )) {
       if (refuseListedMapping(run, mapping, secretStoreId)) continue;
       try {
@@ -965,13 +978,14 @@ export async function printSecretStoreMappingDeletePlan(
   secretStoreId: string,
   secretStoreTypeId: string | undefined,
   global: boolean = false,
-  secretId?: string
+  secretId?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
   try {
-    const mappings = await readSecretStoreMappings(
-      secretStoreId,
-      secretStoreTypeId,
-      global
+    const mappings = withoutKept(
+      await readSecretStoreMappings(secretStoreId, secretStoreTypeId, global),
+      'secret store mapping',
+      keep
     );
     const selected =
       secretId === undefined
@@ -1013,6 +1027,59 @@ export async function printSecretStoreMappingDeletePlan(
       );
     }
     return run.finish();
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Preview the delete of the aliases of a secret store mapping: the one that is
+ * named, or every alias but the active one.
+ * @param {string} secretStoreId the secret store id
+ * @param {string | undefined} secretStoreTypeId the secret store type id (optional)
+ * @param {string} secretId the secret store mapping label
+ * @param {boolean} global true if the secret store is global
+ * @param {string} alias the alias that is named; every alias but the active one without it
+ * @returns {Promise<boolean>} true if the delete would succeed, false otherwise
+ */
+export async function previewDeleteSecretStoreMappingAliases(
+  secretStoreId: string,
+  secretStoreTypeId: string | undefined,
+  secretId: string,
+  global: boolean = false,
+  alias?: string
+): Promise<boolean> {
+  const where = `from secret store mapping '${printable(secretId)}' in secret store '${printable(secretStoreId)}'`;
+  try {
+    const { aliases } = await readSecretStoreMapping(
+      secretStoreId,
+      secretStoreTypeId,
+      secretId,
+      global
+    );
+    if (alias !== undefined && !aliases.includes(alias)) {
+      printMessage(
+        `The alias '${printable(alias)}' was not found: nothing to delete ${where}.`,
+        'error'
+      );
+      return false;
+    }
+    if (alias !== undefined && aliases.length === 1) {
+      printMessage(
+        `The alias '${printable(alias)}' is the last one: it cannot be deleted ${where}.`,
+        'error'
+      );
+      return false;
+    }
+    const selected = alias === undefined ? aliases.slice(1) : [alias];
+    if (selected.length === 0) {
+      printMessage(`No aliases to delete ${where}.`);
+    }
+    for (const one of selected) {
+      printMessage(`Dry run: Deleting alias '${printable(one)}' ${where}`);
+    }
+    return true;
   } catch (error) {
     printError(error);
   }

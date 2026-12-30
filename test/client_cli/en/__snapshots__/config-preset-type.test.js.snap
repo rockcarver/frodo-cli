@@ -1,0 +1,29 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'config preset type' should be expected english 1`] = `
+"Usage: frodo config preset type [options] [command]
+
+List the types that a preset names.
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
+
+Commands:
+  list              [Experimental] List every type that a preset names: whether
+                    it belongs to a realm or to the tenant, holds objects or
+                    settings, what a delete does with it without a preset, and
+                    what a pattern is matched against.
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode."
+`;

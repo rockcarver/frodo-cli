@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push remote-proxies' should be expected english 1`] = `
 "Usage: frodo config push remote-proxies [options] [host] [realm] [username] [password]
 
-[Experimental] [Cloud-only] Import IDM remote proxies from the files
+[Cloud-only] Import IDM remote proxies from the files
 remote-proxies/<name>.json.
 
 A script text or a configuration file that names an ESV placeholder

@@ -25,8 +25,9 @@ Arguments:
   password                         Password.
 
 Options:
-  -a, --all                        Delete all policies in a realm. Cannot be
-                                   used with -i.
+  -a, --all                        Delete all email templates, but not the ones
+                                   of Identity Governance. Cannot be used with
+                                   -i.
   --allow-failures                 Report operations that fail, but still exit
                                    with code 0. Without this option the command
                                    runs every operation, prints a summary of
@@ -34,7 +35,7 @@ Options:
   -d, --dry-run                    Show which email templates would be deleted
                                    without deleting them.
   -i, --template-id <template-id>  Email template id/name. Cannot be used with
-                                   -a (pick from email template)
+                                   -a. (pick from email template)
   -y, --yes                        Do not ask for confirmation before deleting
                                    all email templates. Required with -a when
                                    there is no terminal.

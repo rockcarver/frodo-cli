@@ -1,8 +1,8 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { configManagerImportEndpoints } from '../../../configManagerOps/FrConfigEndpointsOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportEndpoints } from '../../../ops/configManager/FrConfigEndpointsOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
@@ -29,14 +29,14 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --endpoint-id <id>',
-        'Endpoint id, import only the specified endpoint',
+        'Endpoint id, import only the specified endpoint.',
         ['-n', '--name']
       )
     )
     .addOption(
       new Option(
         '--filename-filter <filenameFilter>',
-        'Combine multiple files using comma, use ~ prefix on entry for wildcard match'
+        'Combine multiple files using comma, use ~ prefix on entry for wildcard match.'
       )
     )
     .multiOp()

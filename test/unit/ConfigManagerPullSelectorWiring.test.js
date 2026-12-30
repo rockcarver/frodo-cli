@@ -35,61 +35,61 @@ const WIRING = {
     name: null,
   },
   connectors: {
-    module: 'configManagerOps/FrConfigConnectorDefinitionsOps',
+    module: 'ops/configManager/FrConfigConnectorDefinitionsOps',
     fn: 'configManagerExportConnectorDefinitions',
     id: 0,
     name: null,
   },
   'connector-mappings': {
-    module: 'configManagerOps/FrConfigConnectorMappingOps',
+    module: 'ops/configManager/FrConfigConnectorMappingOps',
     fn: 'configManagerExportMappings',
     id: 0,
     name: null,
   },
   nodes: {
-    module: 'configManagerOps/FrConfigCustomNodesOps',
+    module: 'ops/configManager/FrConfigCustomNodesOps',
     fn: 'configManagerExportCustomNodes',
     id: 2,
     name: 0,
   },
   'email-templates': {
-    module: 'configManagerOps/FrConfigEmailTemplatesOps',
+    module: 'ops/configManager/FrConfigEmailTemplatesOps',
     fn: 'configManagerExportEmailTemplates',
     id: 0,
     name: null,
   },
   endpoints: {
-    module: 'configManagerOps/FrConfigEndpointsOps',
+    module: 'ops/configManager/FrConfigEndpointsOps',
     fn: 'configManagerExportEndpoints',
     id: 0,
     name: null,
   },
   'internal-roles': {
-    module: 'configManagerOps/FrConfigInternalRolesOps',
+    module: 'ops/configManager/FrConfigInternalRolesOps',
     fn: 'configManagerExportInternalRoles',
     id: 2,
     name: 0,
   },
   journeys: {
-    module: 'configManagerOps/FrConfigJourneysOps',
+    module: 'ops/configManager/FrConfigJourneysOps',
     fn: 'configManagerExportJourneys',
     id: 0,
     name: null,
   },
   locales: {
-    module: 'configManagerOps/FrConfigLocalesOps',
+    module: 'ops/configManager/FrConfigLocalesOps',
     fn: 'configManagerExportLocales',
     id: 0,
     name: null,
   },
   'managed-objects': {
-    module: 'configManagerOps/FrConfigManagedObjectsOps',
+    module: 'ops/configManager/FrConfigManagedObjectsOps',
     fn: 'configManagerExportManagedObjects',
     id: 0,
     name: null,
   },
   'org-privileges': {
-    module: 'configManagerOps/FrConfigOrgPrivilegesOps',
+    module: 'ops/configManager/FrConfigOrgPrivilegesOps',
     fn: 'configManagerExportOrgPrivileges',
     id: 0,
     name: null,
@@ -101,43 +101,43 @@ const WIRING = {
     name: null,
   },
   schedules: {
-    module: 'configManagerOps/FrConfigSchedulesOps',
+    module: 'ops/configManager/FrConfigSchedulesOps',
     fn: 'configManagerExportSchedules',
     id: 0,
     name: null,
   },
   scripts: {
-    module: 'configManagerOps/FrConfigScriptOps',
+    module: 'ops/configManager/FrConfigScriptOps',
     fn: 'configManagerExportScripts',
     id: 4,
     name: 2,
   },
   secrets: {
-    module: 'configManagerOps/FrConfigSecretOps',
+    module: 'ops/configManager/FrConfigSecretOps',
     fn: 'configManagerExportSecrets',
     id: 3,
     name: null,
   },
   'secretstore-mappings': {
-    module: 'configManagerOps/FrConfigSecretMappingsOps',
+    module: 'ops/configManager/FrConfigSecretMappingsOps',
     fn: 'configManagerExportSecretMappings',
     id: 0,
     name: null,
   },
   services: {
-    module: 'configManagerOps/FrConfigServiceOps',
+    module: 'ops/configManager/FrConfigServiceOps',
     fn: 'configManagerExportServices',
     id: 1,
     name: null,
   },
   themes: {
-    module: 'configManagerOps/FrConfigThemeOps',
+    module: 'ops/configManager/FrConfigThemeOps',
     fn: 'configManagerExportThemes',
     id: 2,
     name: 3,
   },
   telemetry: {
-    module: 'configManagerOps/FrConfigTelemetryOps',
+    module: 'ops/configManager/FrConfigTelemetryOps',
     fn: 'configManagerExportTelemetry',
     id: 1,
     name: null,
@@ -161,27 +161,27 @@ const WIRING = {
     name: null,
   },
   variables: {
-    module: 'configManagerOps/FrConfigVariableOps',
+    module: 'ops/configManager/FrConfigVariableOps',
     fn: 'configManagerExportVariables',
     id: 3,
     name: null,
   },
   'iga-workflows': {
-    module: 'configManagerOps/FrConfigIgaWorkflowsOps',
+    module: 'ops/configManager/FrConfigIgaWorkflowsOps',
     fn: 'configManagerExportIgaWorkflows',
     id: 3,
     name: 0,
   },
   // after the file, the failures flag, the layout and the realm
   saml: {
-    module: 'configManagerOps/FrConfigSamlOps',
+    module: 'ops/configManager/FrConfigSamlOps',
     fn: 'configManagerExportSaml',
     id: 4,
     name: null,
   },
   // after the file, the failures flag and the realm
   'authz-policies': {
-    module: 'configManagerOps/FrConfigAuthzPoliciesOps',
+    module: 'ops/configManager/FrConfigAuthzPoliciesOps',
     fn: 'configManagerExportAuthzPolicySets',
     id: 3,
     name: null,
@@ -193,10 +193,10 @@ const WIRING = {
     id: 4,
     name: null,
   },
-  // the same ops function, which has the family of the command as its last parameter
+  // after the file, the failures flag, the layout and the realm
   'oauth-clients': {
-    module: 'configManagerOps/FrConfigOauth2AgentOps',
-    fn: 'configManagerExportOAuth2Agents',
+    module: 'ops/configManager/FrConfigOAuth2ClientOps',
+    fn: 'configManagerExportOAuth2Clients',
     id: 4,
     name: null,
   },
@@ -256,6 +256,14 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
+}));
+// the realm checks of the commands are proven against a fake tenant (ConfigRealmArgumentFakeTenant)
+jest.unstable_mockModule('../../src/ops/configManager/RealmRefusal', () => ({
+  refusesFileWithoutRealm: () => false,
+  refusesRootRealmOfCloud: () => false,
+  refusesRootRealmOrgPrivileges: async () => false,
+  refusesUnknownRealm: async () => false,
+  realmsToTellApart: async () => [],
 }));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: jest.fn(),
@@ -496,16 +504,15 @@ describe('the second selector, the exclusions and the empty values of saml, auth
 });
 
 /**
- * The three commands of the agent families call one ops function, which takes the family as its
- * last parameter: the deprecated command hands none (it does what it always did, both families),
- * the two new ones hand their own, and the value of `--config-file` and of the realm are in the
- * same positions for all three.
+ * The two commands of the agent types that share one ops function hand it the family as its last
+ * parameter: the deprecated command hands none (it does what it always did, both families), `agents`
+ * hands its own, and the value of `--config-file` and of the realm are in the same positions for
+ * both. `oauth-clients` has a function of its own, with the same positions.
  */
 describe('the family of the agent commands reaches the ops function', () => {
   const FAMILY = 5;
 
   it.each([
-    ['oauth-clients', 'oauth-clients'],
     ['agents', 'agents'],
     ['oauth2-agents', undefined],
   ])('%s hands %p to the position of the family', async (type, family) => {

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config push schedules' should be expected english 1`] = `
 "Usage: frodo config push schedules [options] [host] [realm] [username] [password]
 
-[Experimental] Import schedules.
+Import schedules.
 
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
@@ -56,9 +56,9 @@ Options:
                                       configuration file. Never saved as a
                                       default.
   --filename-filter <filenameFilter>  Combine multiple files using comma, use ~
-                                      prefix on entry for wildcard match
+                                      prefix on entry for wildcard match.
   -i, --schedule-id <id>              Schedule id; import only the specified
-                                      schedule (alias: -n, --name)
+                                      schedule. (alias: -n, --name)
   -h, --help                          Help
   -hh, --help-more                    Help with all options.
   -hhh, --help-all                    Help with all options, environment

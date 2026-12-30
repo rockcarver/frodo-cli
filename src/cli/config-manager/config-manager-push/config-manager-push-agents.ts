@@ -1,11 +1,14 @@
 import { configManagerImportAgents } from '../../../configManagerOps/FrConfigOauth2AgentOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import { PUSH_REALM_SENTENCE } from '../../../utils/configtree/RealmLimit';
 import {
   KEY_SET_PUSH_SENTENCE,
   PLACEHOLDER_VALUES_RULE,
 } from '../../../utils/domain/PlaceholderValues';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -16,13 +19,15 @@ export default function setup() {
   program
     .summary('Import agents from the files written by pull.')
     .description(
-      'Import the agents (the gateway, Java, web and policy agents and the other agent types listed below, but not the OAuth2 clients) from the files realms/<realm>/realm-config/agents/<type>/<id>.json that "pull agents" writes, from the working directory (-D). The OAuth2 clients are pushed by "push oauth-clients".'
+      `Import the agents (the gateway, Java, web and policy agents and the other agent types listed below, but not the OAuth2 clients) from the files realms/<realm>/realm-config/agents/<type>/<id>.json that "pull agents" writes, from the working directory (-D). The OAuth2 clients are pushed by "push oauth-clients".\n\n${PUSH_REALM_SENTENCE}`
     )
     .addHelpText(
       'after',
       `Usage Examples:\n` +
         `  Push every agent file of the tree in the working directory (realms/<realm>/realm-config/agents/<type>/<id>.json) to the tenant:\n` +
         c.command(`  $ frodo config push agents ${s.connId}\n`) +
+        `  Push the agent files of one realm only:\n` +
+        c.command(`  $ frodo config push agents ${s.connId} ${s.realm}\n`) +
         `  Push from a config directory other than the working directory:\n` +
         c.command(`  $ frodo config push agents -D ./config ${s.connId}\n`) +
         `  Succeed although some agents could not be pushed (the failures are still summarised):\n` +
@@ -43,6 +48,7 @@ export default function setup() {
         'A file you push is a request: if the deployment cannot serve its type (SoapSTSAgent outside a classic deployment, OAuth2Thing where it is not enabled), that file fails with the text of the library or of the server, the other files are still pushed, and the command exits with 1 unless --allow-failures is given.\n'
     )
     .multiOp()
+    .usesRealm()
     .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
@@ -60,10 +66,17 @@ export default function setup() {
         return;
       }
 
+      const pushedTo = realmOfRun(command, realm);
+      if (refusesRootRealmOfCloud(pushedTo, 'agents')) {
+        process.exitCode = 1;
+        return;
+      }
+
       verboseMessage('Importing agents.');
       const outcome = await configManagerImportAgents(
         options.allowFailures,
-        'agents'
+        'agents',
+        pushedTo
       );
       if (!outcome) process.exitCode = 1;
     });

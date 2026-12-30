@@ -10,6 +10,11 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import {
+  fakeClientPages,
+  fakePullClients,
+  fakePushClients,
+} from '../utils/FakeOAuth2ClientFileSets.js';
 
 /**
  * How the generic `config pull|push oauth2-agents` kind treats an agent
@@ -146,6 +151,29 @@ const pullAgentsConfig = jest.fn(async (_realm, select) => {
 const pushAgentsConfig = jest.fn(async () => []);
 const readApplicationOwnership = jest.fn();
 const getApplicationOwners = jest.fn();
+/**
+ * The library's pull and push of the OAuth2 clients, as far as the command sees them: each client of the selection is read
+ * with `readAgentByTypeAndId`, and each client file that the push lists is sent with `importAgent`, so that a test sees
+ * which clients the command handed to the library.
+ */
+const pullOAuth2ClientsConfig = jest.fn(
+  fakePullClients({
+    list: async () => [],
+    read: (realm, id) => {
+      currentRealm = realm;
+      return readAgentByTypeAndId('OAuth2Client', id);
+    },
+  })
+);
+const pushOAuth2ClientsConfig = jest.fn(
+  fakePushClients({
+    skips: (realm) => realm === '/' && deployment === 'cloud',
+    write: (realm, client) => {
+      currentRealm = realm;
+      return importAgent(client._id, { agent: { [client._id]: client } });
+    },
+  })
+);
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError,
@@ -187,6 +215,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       isBase64Encoded: jest.fn(),
       json: { mergeDeep },
       assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
+      secrets: realLib.frodo.utils.secrets,
     },
     realm: { readRealms: jest.fn(async () => []) },
     agent: {
@@ -194,6 +223,13 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       importAgent,
       pullAgentsConfig,
       pushAgentsConfig,
+    },
+    oauth2oidc: {
+      client: {
+        readOAuth2ClientPages: fakeClientPages(async () => []),
+        pullOAuth2ClientsConfig,
+        pushOAuth2ClientsConfig,
+      },
     },
     app: { readApplicationOwnership, getApplicationOwners },
   },
@@ -263,6 +299,8 @@ beforeEach(() => {
   stopProgressIndicator.mockReset();
   unreadable = new Set();
   pullAgentsConfig.mockClear();
+  pullOAuth2ClientsConfig.mockClear();
+  pushOAuth2ClientsConfig.mockClear();
   pushAgentsConfig.mockReset().mockResolvedValue([]);
   readAgentByTypeAndId.mockReset();
   importAgent.mockReset().mockResolvedValue({});
@@ -538,124 +576,11 @@ describe('pull oauth2-agents still handles the other types as before', () => {
   // The agents of every type but the OAuth2 client are the library's: this command hands it the type and the id of each entry and
   // the overrides of the file, and the library reads, splits, escapes and merges them. What it writes is pinned by the tests of the
   // library and by the fake-tenant table of the agents family (ConfigManagerAgentsFamilyFakeTenant.test.js). The OAuth2 clients
-  // are this command's own, and what it does with them is pinned here.
-  test('writes an OAuth2 client in the plain shape and says in the verbose output, once, how many properties it left out of how many OAuth2 clients (one writer and the plain shape, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0054-a-config-manager-object-has-one-writer-and-agent-files-are-written-in-the-plain-shape.md)', async () => {
-    // the single read of each client: one property not set, one inherited, one set
-    readAgentByTypeAndId.mockImplementation(async (type, id) => ({
-      _id: id,
-      _rev: '-1',
-      _type: { _id: type, name: type, collection: true },
-      description: { inherited: false, value: `a ${type}` },
-      notSet: { inherited: false },
-      fromGroup: { inherited: true, value: 'x' },
-    }));
-    const file = configFile({
-      alpha: {
-        OAuth2Client: [{ id: 'client-a' }, { id: 'client-b' }],
-      },
-    });
-
-    expect(await configManagerExportOAuth2Agents(file)).toBe(true);
-
-    for (const id of ['client-a', 'client-b']) {
-      const written = JSON.parse(
-        fs.readFileSync(path.join(tmp, AGENT_PATH('OAuth2Client', id)), 'utf8')
-      );
-      expect(written.description).toBe('a OAuth2Client');
-      expect(JSON.stringify(written)).not.toContain('inherited');
-    }
-    expect(verboseMessage).toHaveBeenCalledTimes(1);
-    expect(verboseMessage).toHaveBeenCalledWith(
-      'Left 4 unset or inherited properties out of 2 OAuth2 clients written: a file holds only what is set on the object.'
+  // are the library's too (its own pull and push of them): what the command hands to them is pinned here.
+  test('the OAuth2 clients and every other type go to the library: the clients of a realm with their overrides in one call, each other type of the realm in its own', async () => {
+    readAgentByTypeAndId.mockImplementation(async (type, id) =>
+      OTHER_AGENT(id, type)
     );
-    expect(pullAgentsConfig).not.toHaveBeenCalled();
-  });
-
-  test('pulling twice gives the same bytes, and a pull over a file in the old wrapped shape rewrites it in the plain one', async () => {
-    readAgentByTypeAndId.mockImplementation(async (type, id) => ({
-      _id: id,
-      _type: { _id: type, name: type, collection: true },
-      description: { inherited: false, value: `a ${type}` },
-      notSet: { inherited: false },
-    }));
-    const file = configFile({ alpha: { OAuth2Client: [{ id: 'client-a' }] } });
-    const target = path.join(tmp, AGENT_PATH('OAuth2Client', 'client-a'));
-    // a tree pulled with a 5.0.0 prerelease holds the wrapped shape
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(
-      target,
-      JSON.stringify({
-        _id: 'client-a',
-        description: { inherited: false, value: 'a OAuth2Client' },
-        notSet: { inherited: false },
-      })
-    );
-
-    expect(await configManagerExportOAuth2Agents(file)).toBe(true);
-    const first = fs.readFileSync(target, 'utf8');
-    expect(await configManagerExportOAuth2Agents(file)).toBe(true);
-
-    expect(fs.readFileSync(target, 'utf8')).toBe(first);
-    expect(JSON.parse(first).description).toBe('a OAuth2Client');
-    expect(first).not.toContain('inherited');
-  });
-
-  test('an override written for the wrapped files of the first 5.0.0 prereleases still works: this command applies it to an OAuth2 client, and hands the others to the library as they are', async () => {
-    readAgentByTypeAndId.mockImplementation(async (type, id) => ({
-      _id: id,
-      _type: { _id: type, name: type, collection: true },
-      jwksUri: { inherited: false },
-    }));
-    const file = configFile({
-      alpha: {
-        OAuth2Client: [
-          {
-            id: 'client-a',
-            overrides: { jwksUri: { inherited: false, value: '${WEB_JWKS}' } },
-          },
-          { id: 'client-b', overrides: { jwksUri: '${WEB_JWKS}' } },
-        ],
-        WebAgent: [
-          {
-            id: 'web-a',
-            overrides: { jwksUri: { inherited: false, value: '${WEB_JWKS}' } },
-          },
-        ],
-      },
-    });
-
-    expect(await configManagerExportOAuth2Agents(file)).toBe(true);
-
-    for (const id of ['client-a', 'client-b']) {
-      const written = JSON.parse(
-        fs.readFileSync(path.join(tmp, AGENT_PATH('OAuth2Client', id)), 'utf8')
-      );
-      expect(written.jwksUri).toBe('${WEB_JWKS}');
-    }
-    // the library reads the wrapped form itself
-    expect(pullAgentsConfig.mock.calls).toEqual([
-      [
-        undefined,
-        { alpha: { WebAgent: ['web-a'] } },
-        {
-          alpha: [
-            {
-              id: 'web-a',
-              overrides: {
-                jwksUri: { inherited: false, value: '${WEB_JWKS}' },
-              },
-            },
-          ],
-        },
-      ],
-    ]);
-  });
-
-  test('an OAuth2 client is read by type and id and written with the overrides merged in and a ${ escaped; every other type goes to the library, one call for each realm and type with the overrides of that type', async () => {
-    readAgentByTypeAndId.mockImplementation(async (type, id) => ({
-      ...OTHER_AGENT(id, type),
-      note: 'https://${HOST}/',
-    }));
     const types = [
       'OAuth2Client',
       'IdentityGatewayAgent',
@@ -665,24 +590,28 @@ describe('pull oauth2-agents still handles the other types as before', () => {
       'SharedAgent',
       'RemoteConsentAgent',
     ];
+    // an override written for the wrapped files of the first 5.0.0 prereleases is handed over as it is
+    const overrides = (type) => ({
+      jwksUri: { inherited: false, value: `\${${type}}` },
+    });
     const file = configFile({
       alpha: Object.fromEntries(
         types.map((type) => [
           type,
-          [{ id: 'zion', overrides: { extra: type } }],
+          [{ id: 'zion', overrides: overrides(type) }],
         ])
       ),
     });
 
     expect(await configManagerExportOAuth2Agents(file)).toBe(true);
 
-    expect(readAgentByTypeAndId.mock.calls).toEqual([['OAuth2Client', 'zion']]);
-    const raw = fs.readFileSync(
-      path.join(tmp, AGENT_PATH('OAuth2Client', 'zion')),
-      'utf8'
-    );
-    expect(raw).toContain('\\\\${HOST}');
-    expect(JSON.parse(raw).extra).toBe('OAuth2Client');
+    expect(pullOAuth2ClientsConfig.mock.calls).toEqual([
+      [
+        'alpha',
+        { alpha: ['zion'] },
+        { alpha: [{ id: 'zion', overrides: overrides('OAuth2Client') }] },
+      ],
+    ]);
     // the library matches an override to an agent by its id alone, and this id is held by six types: each type is its own call
     expect(pullAgentsConfig.mock.calls).toEqual(
       types
@@ -690,7 +619,7 @@ describe('pull oauth2-agents still handles the other types as before', () => {
         .map((type) => [
           undefined,
           { alpha: { [type]: ['zion'] } },
-          { alpha: [{ id: 'zion', overrides: { extra: type } }] },
+          { alpha: [{ id: 'zion', overrides: overrides(type) }] },
         ])
     );
     expect(warnings()).toEqual([]);
@@ -740,7 +669,8 @@ describe('pull oauth2-agents still handles the other types as before', () => {
     expect(exists(AGENT_PATH('OAuth2Client', 'matrix-client'))).toBe(true);
     expect(exists(AGENT_PATH('RemoteConsentAgent', 'zion-consent'))).toBe(true);
     expect(output()).toContain('1 of 3 agents failed');
-    expect(output()).toContain('alpha/OAuth2Client/zion-client');
+    // the library names a client that it cannot read by its realm and its id
+    expect(output()).toContain('alpha/zion-client');
   });
 
   test('a pull of the library that throws fails the command whatever --allow-failures says, and the OAuth2 clients are still pulled (a command runs everything, then fails)', async () => {
@@ -1002,7 +932,7 @@ describe.each(SKIPPED)(
 
       expect(await configManagerImportAgents()).toBe(false);
       expect(output()).toContain('1 of 1 agent failed');
-      expect(output()).toContain(`alpha/OAuth2Client/zion-client.json`);
+      expect(output()).toContain(`alpha/zion-client`);
       expect(output()).not.toContain(`alpha/${agentType}`);
 
       printed = [];
@@ -1129,8 +1059,8 @@ describe('push oauth2-agents with the folders of several skipped types', () => {
 describe('push oauth2-agents still handles the other types as before', () => {
   // The files of every agent type but the OAuth2 client are the library's push (pushAgentsConfig): this command gives it the folder
   // and counts its outcomes. What it does with a file is pinned by the tests of the library and by the fake-tenant table of the
-  // agents family. The OAuth2 clients are this command's own, and what it does with them is pinned here.
-  test('every OAuth2Client file is pushed with importAgent(id, {agent: {id: object}}, false) and without _id and _rev, and the library is given the folder once for the files of every other type', async () => {
+  // agents family. The OAuth2 clients go to the library's push of the clients; what the command hands to it is pinned here.
+  test('the library is given the folder once for the OAuth2 clients and once for the files of every other type', async () => {
     const types = [
       'OAuth2Client',
       'SharedAgent',
@@ -1138,116 +1068,32 @@ describe('push oauth2-agents still handles the other types as before', () => {
       'RemoteConsentAgent',
     ];
     for (const type of types) {
-      write(AGENT_PATH(type, `zion-${type}`), {
-        ...OTHER_AGENT(`zion-${type}`, type),
-        _rev: '-1',
-      });
+      write(
+        AGENT_PATH(type, `zion-${type}`),
+        OTHER_AGENT(`zion-${type}`, type)
+      );
     }
 
     expect(await configManagerImportAgents()).toBe(true);
 
-    expect(importAgent).toHaveBeenCalledTimes(1);
-    const [id, data, flag] = importAgent.mock.calls[0];
-    expect(id).toBe('zion-OAuth2Client');
-    expect(flag).toBe(false);
-    expect(Object.keys(data.agent)).toEqual(['zion-OAuth2Client']);
-    expect(data.agent['zion-OAuth2Client']).not.toHaveProperty('_id');
-    expect(data.agent['zion-OAuth2Client']).not.toHaveProperty('_rev');
-    expect(data.agent['zion-OAuth2Client']._type._id).toBe('OAuth2Client');
-    // the library gets a reader of the working directory, and no realm
-    expect(pushAgentsConfig).toHaveBeenCalledTimes(1);
-    const reader = pushAgentsConfig.mock.calls[0][0];
-    expect(
-      (await reader.listDirectory('realms/alpha/realm-config/agents'))
-        .map((entry) => entry.name)
-        .sort()
-    ).toEqual([
-      'OAuth2Client',
-      'RemoteConsentAgent',
-      'SharedAgent',
-      'WebAgent',
+    expect(importAgent.mock.calls.map(([id]) => id)).toEqual([
+      'zion-OAuth2Client',
     ]);
-    expect(pushAgentsConfig.mock.calls[0].length).toBe(1);
+    // the library gets a reader of the working directory, and no realm
+    for (const push of [pushAgentsConfig, pushOAuth2ClientsConfig]) {
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(push.mock.calls[0]).toEqual([expect.anything(), undefined]);
+    }
+    const reader = pushOAuth2ClientsConfig.mock.calls[0][0];
+    expect(
+      (
+        await reader.listDirectory(
+          'realms/alpha/realm-config/agents/OAuth2Client'
+        )
+      ).map((entry) => entry.name)
+    ).toEqual(['zion-OAuth2Client.json']);
     expect(warnings()).toEqual([]);
   });
-
-  test('a ${NAME} without an environment variable fails that OAuth2Client file by name and nothing is sent for it; the other files are still pushed', async () => {
-    write(AGENT_PATH('OAuth2Client', 'zion-web'), {
-      ...OTHER_AGENT('zion-web', 'OAuth2Client'),
-      note: 'https://${NAME}/',
-    });
-    write(
-      AGENT_PATH('OAuth2Client', 'zion-other'),
-      OTHER_AGENT('zion-other', 'OAuth2Client')
-    );
-
-    expect(await configManagerImportAgents()).toBe(false);
-
-    expect(importAgent).toHaveBeenCalledTimes(1);
-    expect(importAgent.mock.calls[0][0]).toBe('zion-other');
-    expect(output()).toContain('No value found for placeholder "NAME"');
-    expect(output()).toContain('alpha/OAuth2Client/zion-web.json');
-
-    importAgent.mockClear();
-    printed = [];
-    environment.NAME = 'agents.example.com';
-    expect(await configManagerImportAgents()).toBe(true);
-    expect(
-      importAgent.mock.calls.find(([id]) => id === 'zion-web')[1].agent[
-        'zion-web'
-      ].note
-    ).toBe('https://agents.example.com/');
-  });
-
-  test('an OAuth2Client file without _type cannot be routed by the library; the item is a named failure and the others still run', async () => {
-    const withoutType = OTHER_AGENT('zion-web', 'OAuth2Client');
-    delete withoutType._type;
-    write(AGENT_PATH('OAuth2Client', 'zion-web'), withoutType);
-    write(
-      AGENT_PATH('OAuth2Client', 'zion-other'),
-      OTHER_AGENT('zion-other', 'OAuth2Client')
-    );
-    importAgent.mockImplementation(async (id, data) => {
-      // the library reads `importData.agent[agentId]?._type._id`
-      if (!data.agent[id]._type) {
-        throw new FrodoError(`Error importing alpha realm agent ${id}`);
-      }
-      return {};
-    });
-
-    expect(await configManagerImportAgents()).toBe(false);
-
-    expect(importAgent).toHaveBeenCalledTimes(2);
-    expect(output()).toContain('1 of 2 agents failed');
-    expect(output()).toContain('alpha/OAuth2Client/zion-web.json');
-  });
-
-  test('the root realm folder of a Cloud tenant is skipped for the OAuth2 clients', async () => {
-    write(
-      AGENT_PATH('OAuth2Client', 'zion-web', 'root'),
-      OTHER_AGENT('zion-web', 'OAuth2Client')
-    );
-
-    expect(await configManagerImportAgents()).toBe(true);
-
-    expect(importAgent).not.toHaveBeenCalled();
-  });
-
-  test.each(['forgeops', 'classic'])(
-    'the root realm folder of %s is pushed as the realm / for the OAuth2 clients',
-    async (shape) => {
-      deployment = shape;
-      write(
-        AGENT_PATH('OAuth2Client', 'zion-web', 'root'),
-        OTHER_AGENT('zion-web', 'OAuth2Client')
-      );
-
-      expect(await configManagerImportAgents()).toBe(true);
-
-      expect(currentRealm).toBe('/');
-      expect(importAgent).toHaveBeenCalledTimes(1);
-    }
-  );
 
   test('a push that the library cannot do fails the command whatever --allow-failures says, and the OAuth2 clients are still pushed (a command runs everything, then fails)', async () => {
     write(
@@ -1343,7 +1189,7 @@ const HANDLED_TYPES = [
   'SharedAgent',
   'WebAgent',
 ];
-/** The types that this command reads and writes itself: the others are the library's. */
+/** The OAuth2 clients have a pull and a push of their own in the library, apart from the other agent types. */
 const OWN_TYPES = ['OAuth2Client'];
 const LIBRARY_TYPES = HANDLED_TYPES.filter((type) => !OWN_TYPES.includes(type));
 /** The types of the e2e input that the generic kind leaves to a kind of their own. */
@@ -1441,9 +1287,9 @@ describe.each(LIBRARY_TYPES)(
 );
 
 describe.each(OWN_TYPES)(
-  'the type %s as the e2e input lists it',
+  'the type %s as the e2e input lists it: the library pulls and pushes it',
   (agentType) => {
-    test('pull reads each entry by type and id in every realm, writes it to realms/<realm|root>/realm-config/agents/<type>/<id>.json without _rev, applies the overrides and leaves a placeholder a placeholder', async () => {
+    test('pull hands the library the ids of each realm, with their overrides as the input holds them, and writes the files that it gives', async () => {
       deployment = 'forgeops';
       readAgentByTypeAndId.mockImplementation(async (type, id) =>
         agentAsRead(type, id)
@@ -1452,105 +1298,49 @@ describe.each(OWN_TYPES)(
 
       expect(await configManagerExportOAuth2Agents(file)).toBe(true);
 
-      const expectedCalls = [];
+      expect(pullOAuth2ClientsConfig.mock.calls).toEqual(
+        E2E_REALMS.map((realm) => {
+          const entries = E2E_INPUT[realm][agentType];
+          const overrides = entries
+            .filter((entry) => entry.overrides)
+            .map(({ id, overrides }) => ({ id, overrides }));
+          return [
+            realm,
+            { [realm]: entries.map((entry) => entry.id) },
+            overrides.length > 0 ? { [realm]: overrides } : undefined,
+          ];
+        })
+      );
       for (const realm of E2E_REALMS) {
         for (const entry of E2E_INPUT[realm][agentType]) {
-          expectedCalls.push([agentType, entry.id]);
-          const written = JSON.parse(
-            fs.readFileSync(
-              path.join(
-                tmp,
-                AGENT_PATH(agentType, entry.id, realmFolder(realm))
-              ),
-              'utf8'
-            )
-          );
-          expect(written._id).toBe(entry.id);
-          expect(written).not.toHaveProperty('_rev');
-          expect(written._type._id).toBe(agentType);
-          // the override is merged in as the input holds it: a ${NAME} is not resolved by a pull
-          for (const [key, value] of Object.entries(entry.overrides ?? {})) {
-            expect(written[key]).toEqual(value);
-          }
-          // what the library returned and the input does not override is kept, in the plain shape
-          // of record 0054: a property that is set is its value; one that is not set on the agent
-          // and one that is inherited are not in the file
-          expect(written.description).toBe(`a ${agentType}`);
-          expect(written).not.toHaveProperty('notSetOnTheAgent');
-          expect(written).not.toHaveProperty('fromTheGroup');
+          expect(
+            exists(AGENT_PATH(agentType, entry.id, realmFolder(realm)))
+          ).toBe(true);
         }
       }
-      expect(readAgentByTypeAndId.mock.calls).toEqual(expectedCalls);
       expect(warnings()).toEqual([]);
     });
 
-    test('push of the files that pull wrote sends each one with importAgent(id, {agent: {id: object}}, false), without _id, _rev and the other operational attributes, and with each ${NAME} filled from the environment', async () => {
+    test('push hands the library the files of every realm', async () => {
       deployment = 'forgeops';
-      readAgentByTypeAndId.mockImplementation(async (type, id) =>
-        agentAsRead(type, id)
-      );
-      expect(
-        await configManagerExportOAuth2Agents(configFile(inputOf(agentType)))
-      ).toBe(true);
-      const names = placeholdersOf(agentType);
-      environment = Object.fromEntries(
-        names.map((name) => [name, `value-of-${name}`])
-      );
+      for (const realm of E2E_REALMS) {
+        for (const entry of E2E_INPUT[realm][agentType]) {
+          write(
+            AGENT_PATH(agentType, entry.id, realmFolder(realm)),
+            agentAsRead(agentType, entry.id)
+          );
+        }
+      }
 
       expect(await configManagerImportAgents()).toBe(true);
 
-      const expectedIds = E2E_REALMS.flatMap((realm) =>
-        E2E_INPUT[realm][agentType].map((entry) => entry.id)
-      ).sort();
+      expect(pushOAuth2ClientsConfig).toHaveBeenCalledTimes(1);
       expect(importAgent.mock.calls.map(([id]) => id).sort()).toEqual(
-        expectedIds
+        E2E_REALMS.flatMap((realm) =>
+          E2E_INPUT[realm][agentType].map((entry) => entry.id)
+        ).sort()
       );
-      for (const [id, data, flag] of importAgent.mock.calls) {
-        expect(flag).toBe(false);
-        expect(Object.keys(data)).toEqual(['agent']);
-        expect(Object.keys(data.agent)).toEqual([id]);
-        const sent = data.agent[id];
-        for (const attribute of [
-          '_id',
-          '_rev',
-          'createdBy',
-          'creationDate',
-          'lastModifiedBy',
-          'lastModifiedDate',
-        ]) {
-          expect(sent).not.toHaveProperty(attribute);
-        }
-        expect(sent._type._id).toBe(agentType);
-        expect(JSON.stringify(sent)).not.toContain('${');
-      }
-      // a password override arrives with the value of its variable
-      for (const name of names) {
-        const withIt = importAgent.mock.calls.filter(([, data]) =>
-          JSON.stringify(data).includes(`value-of-${name}`)
-        );
-        expect(withIt.length).toBeGreaterThan(0);
-      }
       expect(warnings()).toEqual([]);
-    });
-
-    test('push fails the file, by name, when the variable of its placeholder is not set, and sends nothing for it', async () => {
-      const names = placeholdersOf(agentType);
-      if (names.length === 0) return; // an entry without an override has no placeholder to miss
-      deployment = 'forgeops';
-      readAgentByTypeAndId.mockImplementation(async (type, id) =>
-        agentAsRead(type, id)
-      );
-      expect(
-        await configManagerExportOAuth2Agents(configFile(inputOf(agentType)))
-      ).toBe(true);
-      environment = {};
-
-      expect(await configManagerImportAgents()).toBe(false);
-
-      expect(importAgent).not.toHaveBeenCalled();
-      expect(output()).toContain(
-        `No value found for placeholder "${names[0]}"`
-      );
     });
   }
 );

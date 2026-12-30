@@ -113,6 +113,16 @@ export function selectorOption(
 type SelectorForm = 'id' | 'name' | 'realm';
 
 /**
+ * The selectors that are given once for each object (`-i <id> -i <id>`), whose value is therefore a list: each
+ * value of the list is checked as the value of a selector is. A list is refused for every other selector.
+ */
+export const SELECTORS_GIVEN_ONCE_FOR_EACH_OBJECT: ReadonlySet<string> =
+  new Set([
+    'frodo security mitigate::findingId',
+    'frodo security revert::findingId',
+  ]);
+
+/**
  * The ids that hold a slash by design, each with how many names it may have (names joined by `/`), or `'url'`
  * for an id that is a URL, which is looked up or encoded, never put into a path as it is, so only the check of a
  * name applies to it. The key is `<command path>::<option attribute>`, for example `frodo idm export::entityId`.
@@ -129,7 +139,9 @@ type SelectorForm = 'id' | 'name' | 'realm';
  *   `sync/<name>` and `mapping/<name>` ids of that route; the global service ids have no row, so this is the
  *   only layer that holds them to two names.
  * - `feature` ids: one to four names. The recorded list of the features holds `groups`, `request/access`,
- *   `am/2fa/profiles` and `audit/activity/watchedFields/wildcard`; the route has no row in the library.
+ *   `am/2fa/profiles` and `audit/activity/watchedFields/wildcard`; the route has no row in the library. A
+ *   cloud feature id is one name, and the library refuses a slash in one. `uninstall` takes the ids of the
+ *   same list, so that an IDM id reaches the refusal that says why it cannot be uninstalled.
  * - `saml` entity ids are URLs (`https://sts.windows.net/<uuid>/`): the library finds the provider by a query
  *   filter on its `entityId` and puts the base64 `_id` of the provider into the path, so the id typed is never a
  *   path segment, and a URL holds `?`, `#` and `;`.
@@ -145,8 +157,9 @@ export const SELECTORS_THAT_HOLD_A_SLASH: Readonly<
 > = {
   'frodo feature describe::featureId': 4,
   'frodo feature install::featureId': 4,
+  'frodo feature uninstall::featureId': 4,
   'frodo feature validate::featureId': 4,
-  'frodo idm delete::id': 2,
+  'frodo idm delete::entityId': 2,
   'frodo idm export::entityId': 2,
   'frodo idm import::entityId': 2,
   'frodo mapping delete::mappingId': 2,
@@ -162,7 +175,7 @@ export const SELECTORS_THAT_HOLD_A_SLASH: Readonly<
   'frodo saml export::entityId': 'url',
   'frodo saml import::entityId': 'url',
   'frodo saml metadata export::entityId': 'url',
-  'frodo service delete::id': 2,
+  'frodo service delete::serviceId': 2,
   'frodo service export::serviceId': 2,
   'frodo service import::serviceId': 2,
 };
@@ -171,8 +184,6 @@ export const SELECTORS_THAT_HOLD_A_SLASH: Readonly<
 type NoObjectRow = {
   /** Why the value is not the id or the name of an object of the tenant. */
   why: string;
-  /** The attribute of another option that, once it has a value, makes this option a filter. */
-  whenSet?: string;
 };
 
 /**
@@ -199,13 +210,13 @@ export const OPTIONS_THAT_NAME_NO_OBJECT: Readonly<
   'frodo admin remove-static-user-mapping::subId': {
     why: 'a subject that is compared with the static user mappings of the authentication configuration, never put into a path; a subject may be a URL or hold a slash',
   },
-  'frodo conn service-account add::name': {
+  'frodo conn service-account add::serviceAccountName': {
     why: 'the name of a service account profile in the local connection file, never sent to a tenant',
   },
-  'frodo conn service-account describe::name': {
+  'frodo conn service-account describe::serviceAccountName': {
     why: 'the name of a service account profile in the local connection file, never sent to a tenant',
   },
-  'frodo conn service-account remove::name': {
+  'frodo conn service-account remove::serviceAccountName': {
     why: 'the name of a service account profile in the local connection file, never sent to a tenant',
   },
   'frodo debug journey::journeyId': {
@@ -237,10 +248,6 @@ export const OPTIONS_THAT_NAME_NO_OBJECT: Readonly<
   },
   'frodo log fetch::transactionId': {
     why: 'a filter on the log lines; a transaction id holds a slash (`<id>/0`)',
-  },
-  'frodo log key delete::keyId': {
-    why: 'a regular expression that selects the keys to delete, while -a is given',
-    whenSet: 'all',
   },
   'frodo log tail::transactionId': {
     why: 'a filter on the log lines; a transaction id holds a slash (`<id>/0`)',
@@ -570,21 +577,22 @@ export function refuseInvalidSelectors(actionCommand: Command): void {
     if (value === undefined) continue;
     // `--no-<name>` sets the attribute to false: the negation of the option, not a value that was typed
     if (value === false && hasNegation(actionCommand, attribute)) continue;
-    const noObject =
-      OPTIONS_THAT_NAME_NO_OBJECT[key] ??
-      OPTIONS_THAT_NAME_NO_OBJECT[`*::${attribute}`];
     if (
-      noObject &&
-      (!noObject.whenSet || actionCommand.getOptionValue(noObject.whenSet))
+      OPTIONS_THAT_NAME_NO_OBJECT[key] ??
+      OPTIONS_THAT_NAME_NO_OBJECT[`*::${attribute}`]
     ) {
       continue;
     }
-    const problem = problemOf(
-      form,
-      value,
-      SELECTORS_THAT_HOLD_A_SLASH[key],
-      selectAll
-    );
+    // a selector that is given once for each object holds a list: each of its values is checked as one
+    const values: unknown[] =
+      SELECTORS_GIVEN_ONCE_FOR_EACH_OBJECT.has(key) && Array.isArray(value)
+        ? value
+        : [value];
+    const problem = values
+      .map((one) =>
+        problemOf(form, one, SELECTORS_THAT_HOLD_A_SLASH[key], selectAll)
+      )
+      .find(Boolean);
     if (problem) {
       actionCommand.error(
         `error: option '${option.flags}' argument is invalid. ${problem}`,

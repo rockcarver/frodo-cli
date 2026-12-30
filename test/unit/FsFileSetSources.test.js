@@ -120,7 +120,10 @@ function problemsOf(source, { needsGate }) {
       problems.push(`imports the subpath ${from}`);
     } else if (!from.startsWith('node:') && !from.startsWith('./')) {
       problems.push(`imports the package ${from}`);
-    } else if (from.startsWith('./') && !['./FsFileSetRoot'].includes(from)) {
+    } else if (
+      from.startsWith('./') &&
+      !['./FsFileSetRoot', './TreeLinks'].includes(from)
+    ) {
       problems.push(`imports ${from}`);
     }
   }

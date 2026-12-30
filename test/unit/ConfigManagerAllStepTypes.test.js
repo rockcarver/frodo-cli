@@ -4,7 +4,7 @@ import { frodo } from '@rockcarver/frodo-lib';
 /**
  * The steps of `config pull all`, `pull all-static` and `push all-static` against the configuration types of the library
  * (`frodo.config.getSupportedConfigTypes()`): which types there are, which deployment types offer them and in which order
- * they run is the answer of the library, and what a step does is in `src/configManagerOps/FrConfigAllOps.ts`. A type that
+ * they run is the answer of the library, and what a step does is in `src/ops/configManager/FrConfigAllOps.ts`. A type that
  * a new version of the library has fails here until that file says what the commands do with it: an entry of
  * `TYPE_STEPS`, or a reason in `NOT_IN_PULL_ALL` why `pull all` has no step for it. The steps themselves, their order
  * and their arguments are pinned by ConfigManagerAggregateSteps.test.js and ConfigManagerPushAllStatic.test.js.
@@ -18,7 +18,7 @@ const {
   NOT_IN_PULL_ALL,
   OWN_STEPS,
   TYPE_STEPS,
-} = await import('../../src/configManagerOps/FrConfigAllOps.ts');
+} = await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 const TYPES = frodo.config.getSupportedConfigTypes();
 const KEYS = TYPES.map((type) => type.key);

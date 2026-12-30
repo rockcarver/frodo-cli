@@ -1,7 +1,7 @@
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { scanSecurity } from '../../ops/SecurityOps';
+import { printNoJsonReport, scanSecurity } from '../../ops/SecurityOps';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import c from '../../utils/terminal/ColorTheme';
 import {
@@ -9,6 +9,12 @@ import {
   isExpandedHelpRequested,
   isFullHelpRequested,
 } from '../FrodoCommand';
+import {
+  asOfOption,
+  policyOption,
+  profileOption,
+  realmOnlyOption,
+} from './SecurityCommandOptions.js';
 import {
   SECURITY_WORKFLOW_HELP,
   securityDescription,
@@ -39,7 +45,9 @@ export default function setup() {
     .description(
       securityDescription(
         'Scan security posture. Without a realm, every realm is scanned; with a realm, only that one.\n\n' +
-          'A scan in which no realm could be scanned exits with code 2, also with --allow-failures: a run that looked at nothing says nothing about security. A realm that failed while another was scanned is forgiven by --allow-failures.',
+          'A scan in which no realm could be scanned exits with code 2, also with --allow-failures: a run that looked at nothing says nothing about security. A realm that failed while another was scanned is forgiven by --allow-failures.\n\n' +
+          'What belongs to no realm, the checks of Identity Management and of the Cloud Environment, is scanned once: after the realms, or with the realm that is named. --realm-only leaves it out.\n\n' +
+          'A profile says which checks run, their risk and the dates on which it rises. --as-of previews a later day, from which no baseline is written.',
         'scan'
       )
     )
@@ -47,10 +55,13 @@ export default function setup() {
     .addOption(
       new Option(
         '--json',
-        'Output in JSON format: an array with the report of each realm that was scanned ([] when none was), or the report itself when a realm is named.'
+        'Output in JSON format: an array with the report of each realm that was scanned, or the report itself when a realm is named. A run that scanned no realm holds [], whatever stopped it.'
       )
     )
     .addOption(new Option('-b, --baseline <file>', BASELINE_HELP))
+    .addOption(profileOption())
+    .addOption(asOfOption())
+    .addOption(realmOnlyOption())
     .addOption(
       new Option(
         '--fail-on <risk>',
@@ -67,14 +78,17 @@ export default function setup() {
     )
     .addOption(new Option('--checks <id...>', 'Run only the named checks.'))
     .addOption(
-      new Option('--families <name...>', 'Run only the named check families.')
+      new Option(
+        '--families <name...>',
+        'Run only the named check families, by the codes that security check list -l shows, such as JRN for journeys, OA2 for OAuth 2.0 or FED for federation (SAML).'
+      )
     )
     .addOption(
       new Option('--references', 'Show finding guide references.').default(
         false
       )
     )
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(policyOption())
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )
@@ -82,12 +96,6 @@ export default function setup() {
       new Option(
         '--strict-catalogue',
         'Exit 2 when any definition is not loaded.'
-      ).default(false)
-    )
-    .addOption(
-      new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
       ).default(false)
     )
     .addOption(
@@ -106,6 +114,16 @@ export default function setup() {
         `  Emit JSON and compare a baseline:\n` +
         c.command(
           `  $ frodo security scan --json -b ${s.securityBaselineFile} ${s.connId}\n`
+        ) +
+        `  Scan with the strict post-quantum profile, as it will be on a later day:\n` +
+        c.command(
+          `  $ frodo security scan --profile ${s.securityProfileId} --as-of ${s.securityAsOf} ${s.connId}\n`
+        ) +
+        `  Run only the checks of keys, certificates and federation:\n` +
+        c.command(`  $ frodo security scan ${s.connId} --families KEY FED\n`) +
+        `  Scan with your own limits, from a policy file:\n` +
+        c.command(
+          `  $ frodo security scan --policy ${s.securityPolicyFile} ${s.connId}\n`
         )
     )
     .addHelpText('after', workflowHelp)
@@ -119,6 +137,7 @@ export default function setup() {
         command
       );
       if (!(await getTokens())) {
+        printNoJsonReport(options);
         process.exitCode = 1;
         return;
       }

@@ -12,24 +12,24 @@ import { Command } from 'commander';
  */
 
 const OPS = {
-  'src/configManagerOps/FrConfigSecretOps': [
+  'src/ops/configManager/FrConfigSecretOps': [
     'configManagerExportSecrets',
     'configManagerImportSecrets',
     'findSecretVersionsToPrune',
   ],
-  'src/configManagerOps/FrConfigServiceObjectsOps': [
+  'src/ops/configManager/FrConfigServiceObjectsOps': [
     'configManagerExportServiceObjectsFromFile',
     'configManagerImportServiceObjects',
   ],
-  'src/configManagerOps/FrConfigThemeOps': [
+  'src/ops/configManager/FrConfigThemeOps': [
     'configManagerExportThemes',
     'configManagerImportThemes',
   ],
-  'src/configManagerOps/FrConfigCustomNodesOps': [
+  'src/ops/configManager/FrConfigCustomNodesOps': [
     'configManagerExportCustomNodes',
     'configManagerImportCustomNodes',
   ],
-  'src/configManagerOps/FrConfigEndpointsOps': [
+  'src/ops/configManager/FrConfigEndpointsOps': [
     'configManagerExportEndpoints',
     'configManagerImportEndpoints',
   ],

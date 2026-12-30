@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull csp' should be expected english 1`] = `
 "Usage: frodo config pull csp [options] [host] [realm] [username] [password]
 
-[Experimental] [Cloud-only] Export content security policy.
+[Cloud-only] Export content security policy.
 
 Arguments:
   host                  AM base URL, e.g.: https://cdk.iam.example.com/am. To
@@ -25,8 +25,8 @@ Deployment: Cloud-only
 
 Options:
   --config-file <file>  The CSP_OVERRIDES json file. ex:
-                        "/home/trivir/Documents/csp-overrides.json", or
-                        "csp-overrides.json"
+                        "/home/matrix/Documents/csp-overrides.json", or
+                        "csp-overrides.json".
   -h, --help            Help
   -hh, --help-more      Help with all options.
   -hhh, --help-all      Help with all options, environment variables, and usage

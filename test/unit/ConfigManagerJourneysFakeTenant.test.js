@@ -723,6 +723,7 @@ add(
     world: tiny(
       withoutNode(PUSH_INNER, ...PUSH_INNER.nodes.map((node) => node._id))
     ),
+    // the library names every node that it could not read, in the order of their ids
   },
   {
     id: 'pull: nodes of two journeys that the tenant does not have',

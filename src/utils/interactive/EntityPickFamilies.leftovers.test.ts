@@ -109,10 +109,16 @@ describe('the AM service picker', () => {
     expect(namesOf(commandAt(['service', 'list'], '-g, --global'))).toEqual([]);
   });
 
-  it('belongs to delete too, whose -i is called --id', () => {
+  it('belongs to delete too', () => {
     expect(
-      namesOf(commandAt(['service', 'delete'], '-i, --id <id>', '-g, --global'))
-    ).toEqual(['id']);
+      namesOf(
+        commandAt(
+          ['service', 'delete'],
+          '-i, --service-id <id>',
+          '-g, --global'
+        )
+      )
+    ).toEqual(['serviceId']);
   });
 
   it('offers the services of the realm by id in order, and describes a service by its name when it has one', async () => {

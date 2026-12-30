@@ -3,8 +3,8 @@
 exports[`CLI help interface for 'config promote unlock' should be expected english 1`] = `
 "Usage: frodo config promote unlock [options] [host] [realm] [username] [password]
 
-[Experimental] [Cloud-only] Unlock tenants and wait until they are unlocked.
-(formerly: unlock-tenants)
+[Cloud-only] Unlock tenants and wait until they are unlocked. (formerly:
+unlock-tenants)
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

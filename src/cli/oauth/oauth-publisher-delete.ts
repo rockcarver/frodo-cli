@@ -52,7 +52,7 @@ export default function setup() {
     .addHelpText(
       'after',
       `A software publisher is a trust anchor: a software statement that it signs is accepted when a client registers itself, and once the publisher is deleted such a registration is rejected until a publisher for it exists again. The command works in the one realm of the connection, and only the agents of the type software publisher are selected, never an agent of another type. A realm that does not offer the type has nothing to delete, and with -i it is an error. On an Identity Cloud tenant the root realm has no software publishers. There is no undo.\n` +
-        `A publisher that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them.\n\n` +
+        `A publisher that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them in a delete of all (-a), never with -i.\n\n` +
         `Usage Examples:\n` +
         `  Delete the software publisher ${s.softwarePublisherId} of the realm, and log in with AM base URL, realm, username and password:\n` +
         c.command(

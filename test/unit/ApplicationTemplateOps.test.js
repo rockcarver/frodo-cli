@@ -118,6 +118,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     utils: {
       getFilePath: (file) =>
         baseDirectory ? path.join(baseDirectory, file) : file,
+      getWorkingDirectory: () => baseDirectory || '.',
       saveTextToFile: (data, file) => {
         saved.push({ file, data });
         fs.writeFileSync(file, data);

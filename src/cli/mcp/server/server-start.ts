@@ -8,7 +8,11 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import {
   cliBrowserLoginPromptHandler,
+  getTokens,
   getUseDeviceFlow,
+  keepFromUserLogin,
+  keepToTheSignIn,
+  stopAskingForCodes,
 } from '../../../ops/AuthenticateOps.js';
 import { loadClaimMappingConfig } from '../../../ops/McpClaimMapping.js';
 import {
@@ -17,6 +21,7 @@ import {
   type McpLogLevel,
 } from '../../../ops/McpLogger.js';
 import {
+  assertExternalIdpUrl,
   buildAmOAuthMetadata,
   buildAmTokenInfoVerifier,
   buildClaimMappedCredentialResolver,
@@ -30,8 +35,11 @@ import {
   startStdioTransport,
   type McpOAuthResourceServerOptions,
 } from '../../../ops/McpServerOps.js';
+import { readOrCreateMcpServerToken } from '../../../ops/McpServerToken.js';
 import { createMcpSessionKeeper } from '../../../ops/McpSessionKeeper.js';
+import { markNeverSaved } from '../../../utils/interactive/DefaultsStore';
 import { setNeverPrompt } from '../../../utils/interactive/PromptGate';
+import { markSecret } from '../../../utils/interactive/SecretOptions';
 import { unresolvedEsvServerOption } from '../../../utils/operation/UnresolvedEsvOption';
 import c from '../../../utils/terminal/ColorTheme';
 import { printMessage } from '../../../utils/terminal/Console';
@@ -159,6 +167,12 @@ type McpStartOptions = {
    * can set it.
    */
   allowUnresolvedEsv?: boolean;
+  /**
+   * The person who starts the server lets the results of its tools show
+   * secrets (`--show-secrets`). Like the switch above it belongs to the
+   * process: no tool call can set it.
+   */
+  showSecrets?: boolean;
 };
 
 /**
@@ -194,13 +208,17 @@ export default function setup() {
     .description('Start an MCP server session from the frodo-lib capabilities.')
     .withStability('experimental')
     .suppressStabilityWarning()
+    // what the server offers and who can reach it is said by each start: a
+    // saved policy, transport or bind host would widen later runs
     .addOption(
-      new Option(
-        '--policy <preset>',
-        'Capability policy preset (agentic excludes import/export by default). See `frodo mcp server policies` for guidance.'
+      markNeverSaved(
+        new Option(
+          '--policy <preset>',
+          'Capability policy preset (agentic excludes import/export by default). See `frodo mcp server policies` for guidance.'
+        )
+          .choices(['read-only', 'agentic', 'standard', 'admin'])
+          .default('agentic')
       )
-        .choices(['read-only', 'agentic', 'standard', 'admin'])
-        .default('agentic')
     )
     .addOption(
       new Option(
@@ -229,13 +247,18 @@ export default function setup() {
       ).default(false)
     )
     .addOption(
-      new Option('--transport <transport>', 'Server transport mode.')
-        .choices(['stdio', 'http'])
-        .default('stdio')
+      markNeverSaved(
+        new Option('--transport <transport>', 'Server transport mode.')
+          .choices(['stdio', 'http'])
+          .default('stdio')
+      )
     )
     .addOption(
-      new Option('--bind-host <host>', 'Bind host for HTTP transport.').default(
-        '127.0.0.1'
+      markNeverSaved(
+        new Option(
+          '--bind-host <host>',
+          'Bind host for HTTP transport.'
+        ).default('127.0.0.1')
       )
     )
     .addOption(
@@ -251,15 +274,17 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option(
-        '--mcp-auth-token <secret>',
-        'Bearer token required on /mcp requests. Falls back to the FRODO_MCP_AUTH_TOKEN environment variable, which keeps the secret out of process listings. Required when binding a non-loopback host.'
+      markSecret(
+        new Option(
+          '--mcp-auth-token <secret>',
+          'Bearer token required on /mcp requests. Falls back to the FRODO_MCP_AUTH_TOKEN environment variable, which keeps the secret out of process listings. Required when binding a non-loopback host. On a loopback host a token is required all the same: when none is given here or in the variable, it is made once, kept in the file McpServerToken of the frodo config directory (readable by its owner only) and used again by later starts.'
+        )
       )
     )
     .addOption(
       new Option(
         '--allow-unauthenticated',
-        'Allow binding a non-loopback host without a bearer token. Anything that can reach the port can then drive tenant operations with the startup credentials.'
+        'Start the HTTP transport without a bearer token, on a loopback host too. Anything that can reach the port can then drive tenant operations with the startup credentials: on a loopback host every program and user of the machine.'
       ).default(false)
     )
     .addOption(
@@ -271,7 +296,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--external-idp-issuer <url>',
-        'External-IDP "shared mode": validate bearer tokens against this third-party OIDC provider (its issuer URL, e.g. https://login.microsoftonline.com/<tenant>/v2.0) instead of the target AM/AIC tenant. Requires --oauth-resource-server, --external-idp-audience, and --claims-config together. The external identity only gates access to this server and selects (via --claims-config) which pre-provisioned service account a session uses — it is never itself usable as an AM credential, and can never resolve to an admin account or the profile\'s own primary account.'
+        'External-IDP "shared mode": validate bearer tokens against this third-party OIDC provider (its issuer URL, e.g. https://login.microsoftonline.com/<tenant-id>/v2.0) instead of the target AM/AIC tenant. The URL must use https (plain http is accepted only for this computer: localhost, 127.0.0.1, [::1]) and must be the issuer that the provider\'s discovery document names (for Entra ID: with the tenant id, not a domain name). The jwks_uri, authorization_endpoint and token_endpoint of that document must use https too, and a redirect is not followed. Requires --oauth-resource-server, --external-idp-audience, and --claims-config together. The external identity only gates access to this server and selects (via --claims-config) which pre-provisioned service account a session uses — it is never itself usable as an AM credential, and can never resolve to an admin account or the profile\'s own primary account.'
       )
     )
     .addOption(
@@ -324,7 +349,7 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--dry-run',
+        '-d, --dry-run',
         'Build and validate MCP service composition, then exit.'
       ).default(false)
     )
@@ -337,6 +362,16 @@ export default function setup() {
         .default('info')
     )
     .addOption(unresolvedEsvServerOption())
+    .addOption(
+      // never a saved default: it is one of the options with a tenant effect
+      // (DefaultsStore.ts), and the mark says it here
+      markNeverSaved(
+        new Option(
+          '--show-secrets',
+          'Show secrets in the results of the tools: the AI client, and whatever it logs or writes, receives them in clear. Without it a secret reads <frodo:masked>, and a write that carries <frodo:masked> keeps the stored value of the same object at the same destination, or sends nothing. With it, what a call that succeeded answers is written as the tenant holds it, headers such as Authorization included, and only what the server holds for its own connection reads <redacted> there. Errors and logs are redacted as without it.'
+        ).default(false)
+      )
+    )
     .addHelpText(
       'after',
       `Usage Examples:\n` +
@@ -344,7 +379,7 @@ export default function setup() {
         c.command(`  $ frodo mcp server start\n`) +
         `  Validate composition only (no transport start):\n` +
         c.command(`  $ frodo mcp server start --dry-run\n`) +
-        `  Start HTTP transport with explicit bind host/port:\n` +
+        `  Start HTTP transport with explicit bind host/port (a client sends the token of the file that the start names, as "Authorization: Bearer <token>"):\n` +
         c.command(
           `  $ frodo mcp server start --transport http --bind-host 127.0.0.1 --port 6277\n`
         ) +
@@ -358,7 +393,7 @@ export default function setup() {
         ) +
         `  Start as an OAuth 2.1 resource server against an authorization server with no usable Dynamic Client Registration (e.g. Entra ID has none at all; AM's own real endpoint needs an initial access token) -- hands a pre-provisioned public client_id to any client that attempts DCR. --oauth-scope is required here for Entra specifically: without it, a client's authorize request omits the scope parameter entirely, which Entra rejects (AADSTS900144):\n` +
         c.command(
-          `  $ frodo mcp server start --transport http --oauth-resource-server --external-idp-issuer https://login.microsoftonline.com/<tenant>/v2.0 --external-idp-audience <client-id> --claims-config claims.json --registered-client-id <your-app-registration-client-id> --oauth-scope openid api://<client-id>/.default\n`
+          `  $ frodo mcp server start --transport http --oauth-resource-server --external-idp-issuer https://login.microsoftonline.com/<tenant-id>/v2.0 --external-idp-audience <client-id> --claims-config claims.json --registered-client-id <your-app-registration-client-id> --oauth-scope openid api://<client-id>/.default\n`
         ) +
         `  Accept additional client hostnames (extends the localhost default):\n` +
         c.command(
@@ -387,14 +422,17 @@ export default function setup() {
         throw new Error('--json is only supported with --dry-run.');
       }
       const transport = opts.transport ?? 'stdio';
-      if (transport === 'stdio') {
-        // Belt and braces: a stdio MCP server's stdin/stdout ARE the
-        // protocol channel, so nothing in this process may ever prompt.
-        // (Pipes are non-TTY anyway, so the PromptGate's natural check
-        // already refuses; this makes the guarantee explicit rather than
-        // relying on the environment.) See PromptGate.
-        setNeverPrompt();
-      }
+      // A server has nobody to answer, on either transport: nothing in this
+      // process may prompt (a stdio server's stdin and stdout ARE the protocol
+      // channel; this makes the guarantee explicit rather than relying on the
+      // terminal check of the PromptGate), and no call of the server goes on to
+      // a user login, which may ask for a code. The request-scoped instances
+      // take the second from this state.
+      setNeverPrompt();
+      keepFromUserLogin();
+      // A code is not read from the protocol channel. A person who starts an
+      // HTTP server can still type the code of the sign-in they chose.
+      if (transport === 'stdio') stopAskingForCodes();
       const authToken =
         transport === 'http' ? resolveMcpAuthToken(opts) : undefined;
       if (opts.oauthResourceServer) {
@@ -433,6 +471,11 @@ export default function setup() {
             '--external-idp-issuer, --external-idp-audience, and --claims-config must be given together.'
           );
         }
+        // here too, so that a --dry-run refuses what a start refuses
+        assertExternalIdpUrl(
+          opts.externalIdpIssuer,
+          'issuer (--external-idp-issuer)'
+        );
       }
       // Loaded here (rather than only later, inline where it's consumed)
       // for two reasons: a --dry-run never reaches that later code at all,
@@ -542,6 +585,25 @@ export default function setup() {
           `Refusing to start the MCP HTTP server on non-loopback bind host '${opts.bindHost}' without a bearer token: anything that can reach the port could drive tenant operations with these startup credentials. Pass --mcp-auth-token <secret> (or set FRODO_MCP_AUTH_TOKEN), --oauth-resource-server, or --allow-unauthenticated to accept the risk explicitly.`
         );
       }
+      // A shared-secret server with no token of the user gets one of its own,
+      // kept in a file. Only a loopback bind reaches this without a given token:
+      // any other was refused above. A dry run writes nothing.
+      const makesOwnToken =
+        transport === 'http' &&
+        !opts.oauthResourceServer &&
+        !authToken &&
+        !opts.allowUnauthenticated;
+      const ownToken =
+        makesOwnToken && !opts.dryRun
+          ? readOrCreateMcpServerToken()
+          : undefined;
+      if (ownToken) {
+        // the path only: the token itself is never printed
+        printMessage(
+          `The MCP server requires a bearer token, which is in ${ownToken.path}. A client sends it as the header "Authorization: Bearer <token>". Give a token of your own with --mcp-auth-token or FRODO_MCP_AUTH_TOKEN, or start without one with --allow-unauthenticated.`,
+          'info'
+        );
+      }
       const logger = new McpLogger(opts.mcpLogLevel);
       // Ends the sessions this process creates when it stops, which the token
       // cache decides (core 0021): with it on, a session that went into the
@@ -560,10 +622,16 @@ export default function setup() {
             useDeviceFlow: getUseDeviceFlow(),
             promptHandler: cliBrowserLoginPromptHandler,
           });
-        } else {
-          await frodo.login.getTokens();
+          keepToTheSignIn();
+        } else if (!(await getTokens())) {
+          // the login of every command, which applies the credential that the
+          // operator asked for and has said why it failed
+          process.exitCode = 1;
+          return;
         }
       }
+      // from here on the server serves: a token refresh asks for no code either
+      stopAskingForCodes();
       const activeHost = sanitizeHost(state.getHost());
       // TODO(oauth-resource-server): confirmed live that both hydration
       // catalogs unconditionally fail in this mode -- the facade used below
@@ -584,6 +652,9 @@ export default function setup() {
         onEvent: (event) => logDiscoveryHydrationEvent(logger, event),
       });
       const policySelection = resolvePolicySelection(opts.policy);
+      // said before the service is made; the instances that the library makes
+      // for a request take it from this state
+      if (opts.showSecrets) state.setShowSecretsInToolResults(true);
       const createdService = frodo.mcp.createService({
         profileName: opts.profile,
         policyPreset: policySelection.policyPreset,
@@ -657,7 +728,7 @@ export default function setup() {
             transport === 'http'
               ? opts.oauthResourceServer
                 ? ('oauth-resource-server' as const)
-                : authToken
+                : authToken || makesOwnToken
                   ? ('on' as const)
                   : ('off' as const)
               : undefined,
@@ -676,6 +747,9 @@ export default function setup() {
         // Present only when the person who started the server switched the ESV
         // placeholder guard off (--allow-unresolved-esv)
         ...(opts.allowUnresolvedEsv ? { allowUnresolvedEsv: true } : {}),
+        // Present only when the person who started the server let its tools
+        // show secrets (--show-secrets)
+        ...(opts.showSecrets ? { showSecrets: true } : {}),
         importExportExposed: {
           export: service.capabilities.some(
             (descriptor) => descriptor.operationType === 'export'
@@ -784,7 +858,7 @@ export default function setup() {
           startupInfo,
           {
             allowedHosts: opts.allowedHosts,
-            authToken,
+            authToken: authToken ?? ownToken?.token,
             maxBodySizeBytes,
             maxConcurrentRequests,
             oauthResourceServer: oauthResourceServerOptions,
@@ -835,6 +909,8 @@ type StartupSummary = {
   // Present only with --allow-unresolved-esv: the tools of this server can
   // write script text that names an ESV that does not exist (core 0030).
   allowUnresolvedEsv?: boolean;
+  // Present only with --show-secrets: the results of the tools show secrets.
+  showSecrets?: boolean;
   // Only present in --oauth-resource-server mode. `source: 'explicit'` is
   // fixed for every request (--public-url); `'derived-from-bind-host'` is
   // only the startup-time fallback -- a live request whose own (allow-
@@ -908,6 +984,11 @@ function formatStartupMessages(summary: StartupSummary): string[] {
           `ESV placeholder guard: OFF (--allow-unresolved-esv). The tools can write script text that names an ESV that does not exist, which can stop AM from starting.`,
         ]
       : []),
+    ...(summary.showSecrets
+      ? [
+          `Secrets in tool results: SHOWN (--show-secrets). The AI client receives them in clear.`,
+        ]
+      : []),
     ...(summary.externalIdp
       ? [
           `External IDP issuer: ${summary.externalIdp.issuer}`,
@@ -939,6 +1020,13 @@ function logStartupSummary(logger: McpLogger, summary: StartupSummary): void {
     logger.warn(
       'startup',
       'ESV placeholder guard is OFF (--allow-unresolved-esv): the tools can write script text that names an ESV that does not exist, which can stop AM from starting.'
+    );
+  }
+  // nor is a result that shows secrets
+  if (summary.showSecrets) {
+    logger.warn(
+      'startup',
+      'Tool results show secrets (--show-secrets): the AI client receives them in clear.'
     );
   }
 }

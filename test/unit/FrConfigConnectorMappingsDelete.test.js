@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 /**
  * The delete of connector mappings: the operation behind `frodo mapping
  * delete` (`configManagerDeleteMappings` in
- * src/configManagerOps/FrConfigConnectorMappingOps.ts), with the library
+ * src/ops/configManager/FrConfigConnectorMappingOps.ts), with the library
  * replaced by a stub. The run tracker, the cause helper, the helpers for the
  * unreadable sources, the name printer and the module under test are real.
  *
@@ -148,7 +148,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
 }));
 
 const { configManagerDeleteMappings, showMappingDeletePlan } =
-  await import('../../src/configManagerOps/FrConfigConnectorMappingOps');
+  await import('../../src/ops/configManager/FrConfigConnectorMappingOps');
 
 const NAMES = ['mapA', 'mapB', 'mapC'];
 
@@ -1077,8 +1077,24 @@ describe('the plan of a delete of all mappings of both stores', () => {
 
     expect(findMappingReferences.mock.calls).toEqual([[['mapA']]]);
     expect(output().match(/Deleting mapping: mapA/g)).toHaveLength(1);
+    // the delete of all of them is the library's, which writes the sync configuration without such an entry too
+    // (https://github.com/rockcarver/frodo-cli/issues/1510)
     expect(output()).toContain(
-      '1 entry has no name and cannot be deleted: each would count as a failed delete.'
+      '1 entry of the sync configuration has no name: it is deleted with the others.'
+    );
+    expect(output()).not.toContain('cannot be deleted');
+  });
+
+  test('says it for several entries that have no name', async () => {
+    readMappings.mockResolvedValue([
+      { _id: 'sync/undefined' },
+      { _id: 'sync/undefined' },
+    ]);
+
+    expect(await showMappingDeletePlan()).toBe(true);
+
+    expect(output()).toContain(
+      '2 entries of the sync configuration have no name: they are deleted with the others.'
     );
   });
 });

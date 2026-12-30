@@ -793,8 +793,9 @@ add(
     args: [...PUSH, '--allow-failures'],
   },
   {
-    // new with the rewire: on a disk that ignores case such a folder was read before
-    id: 'service objects push: a folder that is spelled in another case is missing, whatever --allow-failures says',
+    // new with the rewire: on a disk that ignores case such a folder was read before; the reader of the command
+    // line refuses it since https://github.com/rockcarver/frodo-lib/pull/1485, on every disk
+    id: 'service objects push: a folder that is spelled in another case is refused, whatever --allow-failures says',
     args: [...PUSH, '--allow-failures'],
     files: {
       'Service-Objects/alpha_user/spock.json': json(SPOCK),

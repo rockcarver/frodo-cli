@@ -84,7 +84,7 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--dry-run',
+        '-d, --dry-run',
         'Show what would be created on which tenant and change nothing.'
       )
     )

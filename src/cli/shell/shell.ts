@@ -35,6 +35,7 @@ import {
 import { createLogBus, startWebConsole } from '../../ops/ShellWebServerOps';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage } from '../../utils/terminal/Console';
+import { terminalSafe } from '../../utils/terminal/TerminalSafe';
 import { FrodoCommand } from '../FrodoCommand';
 
 const DIM_HINT = '\x1b[2m';
@@ -78,11 +79,14 @@ const WEB_EDITOR_ASSETS = {
  */
 function formatResult(output: unknown): string {
   if (!isCollapsibleResult(output)) {
-    return util.inspect(output, {
-      depth: 2,
-      colors: true,
-      maxStringLength: 200,
-    });
+    // the text of a thrown error holds what the tenant answered, as it is
+    return terminalSafe(
+      util.inspect(output, {
+        depth: 2,
+        colors: true,
+        maxStringLength: 200,
+      })
+    );
   }
   const { text, hidden } = collapsedPreview(output as object, {
     maxKeys: 6,

@@ -49,7 +49,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--no-decode',
-        'Do not include decoded variable value in export'
+        'Do not include decoded variable value in export.'
       ).default(false, 'false')
     )
     .addOption(

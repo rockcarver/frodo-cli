@@ -30,8 +30,10 @@ Options:
                                code 0. Without this option the command runs
                                every operation, prints a summary of what failed
                                and exits with code 1.
-  -i, --entity-id <entity-id>  Entity id. If specified, -a cannot be used. (pick
-                               from entity provider)
+  -d, --dry-run                Show which entity providers would be deleted and
+                               delete nothing.
+  -i, --entity-id <entity-id>  Entity id. Cannot be used with -a. (pick from
+                               entity provider)
   -y, --yes                    Do not ask for confirmation before deleting all
                                entity providers. Required with -a when there is
                                no terminal.

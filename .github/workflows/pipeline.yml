@@ -101,7 +101,7 @@ env:
   # built before any `env` exists, so `matrix.shard` of that job lists 1..SHARDS
   # by hand; test/unit/PipelineClassification.test.js fails if the two disagree,
   # because a shard that no job runs silently drops its share of the suites.
-  SHARDS: 4
+  SHARDS: 6
 
 permissions:
   contents: write
@@ -175,13 +175,13 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The PR head, also for forked PRs.
           ref: ${{ github.event.pull_request.head.sha }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: 'npm'
@@ -196,16 +196,32 @@ jobs:
     name: 'Build'
     runs-on: ubuntu-latest
     if: github.repository_owner == 'rockcarver'
+    # Runs the code of the dependencies, and needs no right to write.
+    permissions:
+      contents: read
     steps:
+      # The branch of the lockfile refresh (lockfile-refresh.yml) brings
+      # dependency versions that nobody has looked at yet. Its pull request is
+      # tested without a secret; a push or a dispatch on the branch would run
+      # those versions in jobs that get secrets. Each of those jobs needs this
+      # job, directly or through others, so failing here skips all of them.
+      # test/unit/PipelineClassification.test.js checks both. Keep this the
+      # first step.
+      - name: Refuse a run on the lockfile refresh branch that is not a pull request
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/automated/lockfile-refresh'
+        run: |
+          echo "::error::automated/lockfile-refresh holds dependency versions that nobody has reviewed, so it only runs as a pull request, which gets no secret. Nothing was built or published."
+          exit 1
+
       # A release publishes what the dispatched ref contains, and core 0005
       # makes a release a dispatch on main. Every release job needs this job,
       # so refusing here stops the whole run in seconds, before anything is
       # built or signed. A dry run publishes nothing and may run from any
       # branch (that is how a change to this file is tried before it is
       # merged), and so may ci-only. test/unit/PipelineClassification.test.js
-      # evaluates this condition. Keep this the first step, and keep reading
-      # the boolean as inputs.dry-run: github.event.inputs.dry-run is the
-      # string 'false', which is truthy.
+      # evaluates this condition. Keep this in front of the checkout, and keep
+      # reading the boolean as inputs.dry-run: github.event.inputs.dry-run is
+      # the string 'false', which is truthy.
       - name: Refuse a release that is not dispatched from main
         if: github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' && !inputs.dry-run && github.ref != 'refs/heads/main'
         env:
@@ -215,7 +231,7 @@ jobs:
           exit 1
 
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Use PR head repo/ref for forked PRs; default to current repo/ref for push/workflow_dispatch.
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref }}
@@ -223,7 +239,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
@@ -250,13 +266,13 @@ jobs:
 
       - name: 'Compute Version Bump'
         id: version-bump
-        uses: gearsnlevers/version-bump-action@v1
+        uses: gearsnlevers/version-bump-action@0ee6d19f6b0da78996bf17da9a3fc9cfd6078d09 # v1.1.0
         with:
           release-type: ${{ steps.release-type.outputs.value }}
 
       - name: Release preflight checks
         if: github.event_name != 'pull_request'
-        uses: gearsnlevers/release-preflight-action@v1
+        uses: gearsnlevers/release-preflight-action@c5b6bf27adcd3b0da9088841b22aecba47a3fa17 # v1.0.4
         with:
           candidate-version: ${{ steps.version-bump.outputs.newVersion }}
           candidate-tag: ${{ steps.version-bump.outputs.newTag }}
@@ -267,7 +283,7 @@ jobs:
           check-version-drift: true
 
       - name: Update package.json and package-lock.json
-        uses: gearsnlevers/manifest-version-update-action@v1
+        uses: gearsnlevers/manifest-version-update-action@b12e72175cf5af138e466c11fe5148277c137cec # v1.0.5
         with:
           version: ${{ steps.version-bump.outputs.newVersion }}
 
@@ -286,6 +302,11 @@ jobs:
         run: |
           npm run build:only
 
+      # The licence notices of the code that dist/ holds; the npm package
+      # publishes them.
+      - name: Write the third-party notices
+        run: node tools/third-party-notices.mjs --out THIRD-PARTY-NOTICES.txt
+
       - name: Lint
         run: npm run check
 
@@ -302,7 +323,7 @@ jobs:
       - name: Security Audit
         run: npm audit --audit-level critical
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build
           # Binary jobs run `npm run build:binary` themselves (SEA bundles
@@ -317,6 +338,9 @@ jobs:
             tsdown.sea.config.mts
             sea-config.json
             dist
+            THIRD-PARTY-NOTICES.txt
+            tools/shipped-dependencies.mjs
+            tools/third-party-notices.mjs
 
     outputs:
       newTag: ${{ steps.version-bump.outputs.newTag }}
@@ -328,13 +352,18 @@ jobs:
   test:
     name: 'Test'
     needs: [build, changes]
-    if: needs.changes.outputs.code == 'true'
+    # Not on the branch of the lockfile refresh: `test-refresh` tests that one
+    # without the secret.
+    if: needs.changes.outputs.code == 'true' && github.head_ref != 'automated/lockfile-refresh'
+    permissions:
+      contents: read
     # You must use a Linux environment when using service containers or container jobs
     runs-on: ubuntu-latest
     # A shard that hangs (a PTY child that keeps Jest's worker open) would hold
-    # `Test gate` and the release path for GitHub's default of 360 minutes. The
-    # slowest shard job seen took 13.1 minutes (28 jobs); at 30 a hung shard
-    # fails, the gate goes red, and the other shards still run to the end
+    # `Test gate` and the release path for GitHub's default of 360 minutes. With
+    # four shards the shard jobs of 27 to 29 December 2026 took up to 24.6
+    # minutes as the suites grew, which is why there are six now; at 30 a hung
+    # shard fails, the gate goes red, and the other shards still run to the end
     # because fail-fast is false.
     timeout-minutes: 30
     strategy:
@@ -351,15 +380,15 @@ jobs:
         # The Jest suites are split over one runner per shard (`--shard=i/N`,
         # divided by their recorded duration: tools/TimingSequencer.cjs and
         # test/jest-timings.json), so a pull request waits for the slowest
-        # quarter of the suites instead of all of them. Must be 1..SHARDS
-        # (env at the top of this file). The jobs show up as `Test (26, 1)` to
-        # `Test (26, 4)`; no ruleset names them, `Test gate` reads their
+        # shard instead of all of the suites. Must be 1..SHARDS (env at the
+        # top of this file). The jobs show up as `Test (26, 1)` to
+        # `Test (26, 6)`; no ruleset names them, `Test gate` reads their
         # combined result.
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Use PR head repo/ref for forked PRs; default to current repo/ref for push/workflow_dispatch.
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref }}
@@ -368,21 +397,21 @@ jobs:
           fetch-tags: true
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
 
       - name: Use Python 3.11
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
       - name: Verify Python runtime for PTY shell tests
         run: python3 --version
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
 
@@ -437,7 +466,7 @@ jobs:
       - name: Upload the Jest result of this shard
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jest-results-node-${{ matrix.node-version }}-shard-${{ matrix.shard }}
           overwrite: true
@@ -445,6 +474,69 @@ jobs:
             jest-shard-${{ matrix.shard }}.json
             jest-shard-${{ matrix.shard }}-plan.json
           retention-days: 14
+
+  # The suites again, for the branch of the lockfile refresh
+  # (lockfile-refresh.yml) only. That branch brings dependency versions that
+  # nobody has looked at yet, and they run here, so this job runs like the one
+  # of a Dependabot pull request: it gets no secret and its token only reads.
+  # It is a job of its own because a job that is skipped is sent no secret,
+  # which a condition around the value in one step of `test` would not give.
+  # Suites that need the master key skip without it. Only `Test gate` reads
+  # this job: no release job may need it, because a skipped job further up
+  # skips a job that has no condition of its own.
+  test-refresh:
+    name: 'Test (lockfile refresh)'
+    needs: [build, changes]
+    if: needs.changes.outputs.code == 'true' && github.head_ref == 'automated/lockfile-refresh'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [26]
+        shard: [1, 2, 3, 4, 5, 6]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref }}
+          repository: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name || github.repository }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Use Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Verify Python runtime for PTY shell tests
+        run: python3 --version
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build SEA binary
+        run: npm run build:binary
+
+      - name: CLI Tests
+        run: npm run test:binary -- --shard=${{ matrix.shard }}/${{ env.SHARDS }}
+
+      - name: Version Test
+        run: ./dist-sea/frodo -v
 
   # Single stable-named gate over the versioned test matrix. Required status
   # checks on main point at THIS job, so changing the matrix's Node versions
@@ -454,7 +546,7 @@ jobs:
   # guidance files did) and did not succeed.
   test-gate:
     name: 'Test gate'
-    needs: [build, changes, test, guidance]
+    needs: [build, changes, test, test-refresh, guidance]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
@@ -465,8 +557,9 @@ jobs:
           code='${{ needs.changes.outputs.code }}'
           guidance_needed='${{ needs.changes.outputs.guidance }}'
           result='${{ needs.test.result }}'
+          refresh='${{ needs.test-refresh.result }}'
           guidance='${{ needs.guidance.result }}'
-          echo "build=${build} changes=${changes} code=${code} test=${result} guidance_needed=${guidance_needed} guidance=${guidance}"
+          echo "build=${build} changes=${changes} code=${code} test=${result} test_refresh=${refresh} guidance_needed=${guidance_needed} guidance=${guidance}"
           if [ "${changes}" != "success" ]; then
             echo "::error::Change detection did not succeed"
             exit 1
@@ -487,8 +580,23 @@ jobs:
               expected_guidance=success
             fi
           fi
-          if [ "${result}" != "${expected}" ]; then
-            echo "::error::Expected test result '${expected}', got '${result}'"
+          # One of the two test jobs runs the suites of a run: `test-refresh`
+          # on the branch of the lockfile refresh, `test` everywhere else; the
+          # other one is skipped. The branch is read from the environment
+          # because a branch name can hold anything.
+          if [ "${GITHUB_HEAD_REF:-}" = 'automated/lockfile-refresh' ]; then
+            tests="${refresh}"
+            idle="${result}"
+          else
+            tests="${result}"
+            idle="${refresh}"
+          fi
+          if [ "${tests}" != "${expected}" ]; then
+            echo "::error::Expected test result '${expected}', got '${tests}'"
+            exit 1
+          fi
+          if [ "${idle}" != "skipped" ]; then
+            echo "::error::Expected the other test job to be skipped, got '${idle}'"
             exit 1
           fi
           if [ "${guidance}" != "${expected_guidance}" ]; then
@@ -515,7 +623,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Use PR head repo/ref for forked PRs; default to current repo/ref for push/workflow_dispatch.
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref }}
@@ -523,12 +631,12 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
 
@@ -585,7 +693,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -596,32 +704,32 @@ jobs:
           # admin are covered by the ruleset's bypass. See docs/PIPELINE.md.
           token: ${{ secrets.FRODO_CI_PAT }}
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
 
       - name: Download MacOS Intel Binary Release
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: macos-intel-binary-release
 
       - name: Download MacOS ARM64 Binary Release
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: macos-arm64-binary-release
 
       - name: Download Linux X64 Binary Release
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux-x64-binary-release
 
       - name: Download Linux ARM64 Binary Release
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux-arm64-binary-release
 
       - name: Download Windows X64 Binary Release
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows-x64-binary-release
 
@@ -631,7 +739,7 @@ jobs:
 
       - name: Generate and promote AI changelog
         id: changelog
-        uses: gearsnlevers/ai-changelog-action@v1
+        uses: gearsnlevers/ai-changelog-action@133c18fb9251a0036da528888c96c4c5d31f2233 # v1.1.14
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           llm-api-key: ${{ secrets.OPENAI_API_KEY }}
@@ -670,7 +778,7 @@ jobs:
 
       - name: Release
         if: ${{ !inputs.dry-run }}
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           name: Frodo CLI ${{ needs.build.outputs.newVersion }}
           tag_name: ${{ needs.build.outputs.newTag }}
@@ -726,26 +834,34 @@ jobs:
           echo "${DISPATCHED_REF} is still at ${DISPATCHED_SHA}"
 
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
 
       - name: Install dependencies
         run: npm ci
 
+      # The file is written by the Build job and comes with its artifact.
+      - name: Refuse to publish a package without the third-party notices
+        run: |
+          if [ ! -s THIRD-PARTY-NOTICES.txt ]; then
+            echo "::error::THIRD-PARTY-NOTICES.txt is missing. Nothing was published."
+            exit 1
+          fi
+
       - name: Publish package
         id: npm-publish
-        uses: gearsnlevers/npm-trusted-publish-action@v1
+        uses: gearsnlevers/npm-trusted-publish-action@39ae95b604bcf2bbca8692c0d4185851b0d33ff2 # v1.1.4
         with:
           release-type: ${{ needs.build.outputs.releaseType || 'prerelease' }}
           package-name: '@rockcarver/frodo-cli'
@@ -802,10 +918,10 @@ jobs:
     needs: [release, build, npm-release]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
       # Generates both formulas from the per-arch release zips the pipeline
@@ -885,15 +1001,16 @@ jobs:
           #security import $INTERMEDIATE_CERTIFICATE_PATH -P "$DEVELOPMENT_CERTIFICATE_PASSPHRASE" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
           security list-keychain -d user -s $KEYCHAIN_PATH
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # node --build-sea needs >= 25.5; 26 is current. The build itself
           # runs on arm64; the x64 runtime binary is fetched separately.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
@@ -952,13 +1069,22 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
+
+      # The notices lie beside the executable.
       - name: Create zip file
-        run: ditto -c -k dist-sea/frodo frodo-macos-intel-${{ needs.build.outputs.newVersion }}.zip
+        run: |
+          ditto -c -k dist-sea/frodo frodo-macos-intel-${{ needs.build.outputs.newVersion }}.zip
+          zip -j frodo-macos-intel-${{ needs.build.outputs.newVersion }}.zip dist-sea/THIRD-PARTY-NOTICES.txt
 
       - name: Notorize
         run: xcrun notarytool submit --apple-id ${{ secrets.AC_USERNAME }} --password ${{ secrets.AC_PASSWORD }} --team-id ${{ secrets.AC_TEAM_ID }} --wait frodo-macos-intel-${{ needs.build.outputs.newVersion }}.zip
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-intel-binary-release
           path: frodo-macos-intel-${{ needs.build.outputs.newVersion }}.zip
@@ -996,14 +1122,15 @@ jobs:
           #security import $INTERMEDIATE_CERTIFICATE_PATH -P "$DEVELOPMENT_CERTIFICATE_PASSPHRASE" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
           security list-keychain -d user -s $KEYCHAIN_PATH
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # node --build-sea needs >= 25.5; 26 is current.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
@@ -1036,13 +1163,22 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
+
+      # The notices lie beside the executable.
       - name: Create zip file
-        run: ditto -c -k dist-sea/frodo frodo-macos-arm64-${{ needs.build.outputs.newVersion }}.zip
+        run: |
+          ditto -c -k dist-sea/frodo frodo-macos-arm64-${{ needs.build.outputs.newVersion }}.zip
+          zip -j frodo-macos-arm64-${{ needs.build.outputs.newVersion }}.zip dist-sea/THIRD-PARTY-NOTICES.txt
 
       - name: Notorize
         run: xcrun notarytool submit --apple-id ${{ secrets.AC_USERNAME }} --password ${{ secrets.AC_PASSWORD }} --team-id ${{ secrets.AC_TEAM_ID }} --wait frodo-macos-arm64-${{ needs.build.outputs.newVersion }}.zip
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-arm64-binary-release
           path: frodo-macos-arm64-${{ needs.build.outputs.newVersion }}.zip
@@ -1050,16 +1186,24 @@ jobs:
   linux-x64-binary-release:
     # run on PRs for e2e testing binary builds as linux builds do not require secrets.
     needs: [build, test]
+    # On the branch of the lockfile refresh `test` is skipped (`test-refresh`
+    # runs the suites) and the binary is built all the same. `test-refresh` is
+    # not in `needs`: a skipped job further up would skip the release jobs,
+    # which need this one.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && github.head_ref == 'automated/lockfile-refresh')) }}
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # node --build-sea needs >= 25.5; 26 is current.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
@@ -1077,10 +1221,16 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
-      - name: Archive distribution binary
-        run: zip -Z bzip2 frodo-linux-x64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
 
-      - uses: actions/upload-artifact@v7
+      - name: Archive distribution binary
+        run: zip -Z bzip2 frodo-linux-x64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo dist-sea/THIRD-PARTY-NOTICES.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-x64-binary-release
           path: frodo-linux-x64-${{ needs.build.outputs.newVersion }}.zip
@@ -1093,14 +1243,15 @@ jobs:
     needs: [build, test]
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # node --build-sea needs >= 25.5; 26 is current.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
@@ -1118,10 +1269,16 @@ jobs:
           ./dist-sea/frodo journey -h
           ./dist-sea/frodo journey export -h
 
-      - name: Archive distribution binary
-        run: zip -Z bzip2 frodo-linux-arm64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
 
-      - uses: actions/upload-artifact@v7
+      - name: Archive distribution binary
+        run: zip -Z bzip2 frodo-linux-arm64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo dist-sea/THIRD-PARTY-NOTICES.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-arm64-binary-release
           path: frodo-linux-arm64-${{ needs.build.outputs.newVersion }}.zip
@@ -1132,14 +1289,15 @@ jobs:
     needs: [build, test]
     runs-on: windows-2022
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # node --build-sea needs >= 25.5; 26 is current.
           node-version: ${{ env.SEA_NODE_VERSION }}
+          check-latest: true
           cache: 'npm'
 
       - name: Install dependencies
@@ -1167,10 +1325,16 @@ jobs:
           ./dist-sea/frodo.exe journey -h
           ./dist-sea/frodo.exe journey export -h
 
-      - name: Archive distribution binary
-        run: 7z a -tzip frodo-windows-x64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo.exe
+      - name: Write the third-party notices
+        env:
+          # Only a release fails without them; every other run warns.
+          NOTICES_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-type != 'ci-only' }}
+        run: node tools/third-party-notices.mjs --binary --out dist-sea/THIRD-PARTY-NOTICES.txt
 
-      - uses: actions/upload-artifact@v7
+      - name: Archive distribution binary
+        run: 7z a -tzip frodo-windows-x64-${{ needs.build.outputs.newVersion }}.zip dist-sea/frodo.exe dist-sea/THIRD-PARTY-NOTICES.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-x64-binary-release
           path: frodo-windows-x64-${{ needs.build.outputs.newVersion }}.zip

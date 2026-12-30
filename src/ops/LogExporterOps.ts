@@ -1,6 +1,7 @@
 import { frodo, type TelemetryExporterCategory } from '@rockcarver/frodo-lib';
-import { configManagerDeleteTelemetry } from '../configManagerOps/FrConfigTelemetryOps';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { printError, printMessage } from '../utils/terminal/Console';
+import { configManagerDeleteTelemetry } from './configManager/FrConfigTelemetryOps';
 
 /**
  * The categories of the tenant that hold an exporter with this id.
@@ -43,7 +44,8 @@ export async function deleteLogExporters(
   category?: TelemetryExporterCategory,
   exporterId?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
   if (category === undefined && exporterId !== undefined) {
     let holding: string[];
@@ -67,6 +69,7 @@ export async function deleteLogExporters(
     category,
     exporterId,
     dryRun,
-    allowFailures
+    allowFailures,
+    ...((keep ? [keep] : []) as [KeepRule?])
   );
 }

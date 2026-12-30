@@ -4,13 +4,11 @@ exports[`frodo config-manager push csp "frodo config-manager push csp --name rep
 
 exports[`frodo config-manager push csp "frodo config-manager push csp --name report-only --directory test/e2e/exports/fr-config-manager/cloud ": should import the 'report-only' CSP into cloud" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push csp'. This feature may change without notice.
 "
 `;
 
 exports[`frodo config-manager push csp "frodo config-manager push csp --name test-only -D test/e2e/exports/fr-config-manager/cloud ": should fail to import the 'test-only' CSP into cloud" 1`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push csp'. This feature may change without notice.
 Invalid CSP name 'test-only'. Valid values are 'enforced' or 'report-only'.
 "
 `;
@@ -21,7 +19,6 @@ exports[`frodo config-manager push csp "frodo config-manager push csp -D test/e2
 
 exports[`frodo config-manager push csp "frodo config-manager push csp -D test/e2e/exports/fr-config-manager/cloud ": should import the csp into cloud" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push csp'. This feature may change without notice.
 "
 `;
 
@@ -29,6 +26,5 @@ exports[`frodo config-manager push csp "frodo config-manager push csp -n enforce
 
 exports[`frodo config-manager push csp "frodo config-manager push csp -n enforced -D test/e2e/exports/fr-config-manager/cloud ": should import the 'enforced' CSP into cloud" 2`] = `
 "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-Experimental feature in use: 'frodo config push csp'. This feature may change without notice.
 "
 `;

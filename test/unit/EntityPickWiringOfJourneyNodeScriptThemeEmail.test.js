@@ -79,7 +79,7 @@ for (const [module, names] of Object.entries(ops)) {
 // function for the named delete and for -a: its first argument says which
 fn.configManagerDeleteJourneys = jest.fn();
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigJourneysOps',
+  '../../src/ops/configManager/FrConfigJourneysOps',
   () => ({
     configManagerDeleteJourneys: fn.configManagerDeleteJourneys,
   })

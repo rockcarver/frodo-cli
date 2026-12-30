@@ -61,12 +61,14 @@ const SIGNATURES = [
   'id --client-id -> clientId',
   'id --login-client-id -> loginClientId',
   'id --registered-client-id -> registeredClientId',
+  'id --run-id -> runId',
   'id --sa-id -> saId',
   'id --script-id -> scriptId',
   'id --set-id -> setId',
   'id -c, --connector-id -> connectorId',
   'id -i, --agent-id -> agentId',
   'id -i, --app-id -> appId',
+  'id -i, --check-id -> checkId',
   'id -i, --client-id -> clientId',
   'id -i, --connector-id -> connectorId',
   'id -i, --cors-id -> corsId',
@@ -77,7 +79,6 @@ const SIGNATURES = [
   'id -i, --exporter-id -> exporterId',
   'id -i, --feature-id -> featureId',
   'id -i, --finding-id -> findingId',
-  'id -i, --id -> id',
   'id -i, --idp-id -> idpId',
   'id -i, --issuer-id -> issuerId',
   'id -i, --journey-id -> journeyId',
@@ -86,6 +87,7 @@ const SIGNATURES = [
   'id -i, --mapping-id -> mappingId',
   'id -i, --node-id -> nodeId',
   'id -i, --policy-id -> policyId',
+  'id -i, --preset-id -> presetId',
   'id -i, --profile-id -> profileId',
   'id -i, --proxy-id -> proxyId',
   'id -i, --realm-id -> realmId',
@@ -98,6 +100,7 @@ const SIGNATURES = [
   'id -i, --server-id -> serverId',
   'id -i, --service-id -> serviceId',
   'id -i, --set-id -> setId',
+  'id -i, --setting-id -> settingId',
   'id -i, --software-publisher-id -> softwarePublisherId',
   'id -i, --sub-id -> subId',
   'id -i, --template-id -> templateId',
@@ -110,9 +113,9 @@ const SIGNATURES = [
   'id -t, --transaction-id -> transactionId',
   'id -u, --user-id -> userId',
   'name --basic-user-name -> basicUserName',
-  'name --name -> name',
   'name --reverse-property-name -> reversePropertyName',
   'name --script-name -> scriptName',
+  'name --service-account-name -> serviceAccountName',
   'name -n, --app-name -> appName',
   'name -n, --event-name -> eventName',
   'name -n, --name -> name',
@@ -135,6 +138,7 @@ const NOT_AN_OBJECT = {
   '--alias <name>': 'the alias of a connection profile in the local file',
   '--allowed-hosts <host...>':
     'host header values of the server that is started, a setting of that server',
+  '--as-of <date>': 'the day of a preview of the security findings',
   '--authentication-header-overrides <headers>':
     'a JSON map of headers of a connection profile',
   '--authentication-service <service>':
@@ -176,7 +180,7 @@ const NOT_AN_OBJECT = {
   '--icon <icon>': 'free text, written into a body',
   '--idm-host <idm-host>': 'a URL',
   '--include <type>':
-    'a name from a short list of what a whole-configuration delete adds to its default (the ESV secrets), checked against that list before the login, never an object that is looked up',
+    'a name from a short list of what a whole-configuration delete or reset adds to its default (the ESV secrets, a guarded settings type), checked against that list before the login, never an object that is looked up',
   '--include-domains <domain...>':
     'a filter on the capability domains of the server that is started',
   '--instance-url <url>': 'a URL',
@@ -201,11 +205,17 @@ const NOT_AN_OBJECT = {
   '--on-retrieve-script <file>': 'a file',
   '--on-store-script <file>': 'a file',
   '--owner <who>': 'the free-text owner of a baseline acknowledgement',
+  '--param <assignment>':
+    'a parameter of a mitigation as <check>.<name>=<value>: it is checked against the loaded checks and put into no request',
   '--passphrase <passphrase>': 'a credential',
   '--password [password]': 'a credential',
   '--policy <file>': 'a local security policy override file',
   '--port <port>': 'a number',
+  '--preset <built-in|file>':
+    'the name of a built-in preset or the file of one, read and checked before the login; never an object of the tenant',
   '--private-key <file>': 'a file',
+  '--profile <name|file>':
+    'the id of a bundled or local security profile, or a local profile file: nothing of it is put into a request',
   '--public-url <url>': 'a URL',
   '--query-fields <csv>': 'a list of fields, written into a body',
   '--query-filter <filter>':
@@ -232,12 +242,14 @@ const NOT_AN_OBJECT = {
   '-D, --directory <directory>': 'a folder',
   '-E, --env <key=value>': 'an environment value, not an object',
   '-O, --output-file <file>': 'a file',
+  '-T, --timeout <seconds>': 'a number of seconds',
   '-b, --baseline <file>': 'a local security baseline file',
   '-b, --begin-timestamp <beginTs>': 'a time',
   '-c, --sources <sources>':
     'a filter on the log sources, sent as a query parameter of the log request',
   '-e, --end-timestamp <endTs>': 'a time',
   '-e, --entities-file <entities-file>': 'a file',
+  '-f, --file <file...>': 'local layer files to validate',
   '-f, --file <file>': 'a file',
   '-f, --file [file]': 'a file',
   '-f, --query-filter <filter exp>': 'a query expression for the log request',
@@ -340,8 +352,9 @@ const PINNED_OBJECT_ROWS = {
 const PINNED_SLASH_ROWS = {
   'frodo feature describe::featureId': 4,
   'frodo feature install::featureId': 4,
+  'frodo feature uninstall::featureId': 4,
   'frodo feature validate::featureId': 4,
-  'frodo idm delete::id': 2,
+  'frodo idm delete::entityId': 2,
   'frodo idm export::entityId': 2,
   'frodo idm import::entityId': 2,
   'frodo mapping delete::mappingId': 2,
@@ -357,7 +370,7 @@ const PINNED_SLASH_ROWS = {
   'frodo saml export::entityId': 'url',
   'frodo saml import::entityId': 'url',
   'frodo saml metadata export::entityId': 'url',
-  'frodo service delete::id': 2,
+  'frodo service delete::serviceId': 2,
   'frodo service export::serviceId': 2,
   'frodo service import::serviceId': 2,
 };
@@ -369,9 +382,9 @@ const PINNED_NO_OBJECT_ROWS = {
   'frodo admin execute-rfc7523-authz-grant-flow::clientId': undefined,
   'frodo admin get-access-token::clientId': undefined,
   'frodo admin remove-static-user-mapping::subId': undefined,
-  'frodo conn service-account add::name': undefined,
-  'frodo conn service-account describe::name': undefined,
-  'frodo conn service-account remove::name': undefined,
+  'frodo conn service-account add::serviceAccountName': undefined,
+  'frodo conn service-account describe::serviceAccountName': undefined,
+  'frodo conn service-account remove::serviceAccountName': undefined,
   'frodo debug journey::journeyId': undefined,
   'frodo debug journey::userId': undefined,
   'frodo idm remote-proxy create::basicUserName': undefined,
@@ -382,7 +395,6 @@ const PINNED_NO_OBJECT_ROWS = {
   'frodo idm schema relationship create::reversePropertyName': undefined,
   'frodo idm schema relationship update::reversePropertyName': undefined,
   'frodo log fetch::transactionId': undefined,
-  'frodo log key delete::keyId': 'all',
   'frodo log tail::transactionId': undefined,
   'frodo mapping delete::connectorId': undefined,
   'frodo mapping export::connectorId': undefined,
@@ -469,9 +481,7 @@ function classOf({ key, option, form, config }) {
     (k) => k in PINNED_NO_OBJECT_ROWS
   );
   if (noObject !== undefined) {
-    return PINNED_NO_OBJECT_ROWS[noObject]
-      ? 'filter while another option is set'
-      : 'no object';
+    return 'no object';
   }
   if (key in PINNED_OBJECT_ROWS) return `object ${PINNED_OBJECT_ROWS[key]}`;
   if (key in PINNED_SLASH_ROWS) {
@@ -608,14 +618,9 @@ describe('the tables', () => {
   it('are the pinned ones: a row is added or taken away on purpose, in both places', () => {
     expect(SELECTORS_THAT_HOLD_A_SLASH).toEqual(PINNED_SLASH_ROWS);
     expect(OPTIONS_THAT_NAME_AN_OBJECT).toEqual(PINNED_OBJECT_ROWS);
-    expect(
-      Object.fromEntries(
-        Object.entries(OPTIONS_THAT_NAME_NO_OBJECT).map(([key, row]) => [
-          key,
-          row.whenSet,
-        ])
-      )
-    ).toEqual(PINNED_NO_OBJECT_ROWS);
+    expect(Object.keys(OPTIONS_THAT_NAME_NO_OBJECT).sort()).toEqual(
+      Object.keys(PINNED_NO_OBJECT_ROWS).sort()
+    );
   });
 
   it('have no stale row: every row is an option that a command of the tree has, outside config', () => {
@@ -648,19 +653,12 @@ describe('the tables', () => {
     }
   });
 
-  it('give a slash only to an id, and name an option that a command has for the one that makes a filter', () => {
+  it('give a slash only to an id', () => {
     for (const key of Object.keys(PINNED_SLASH_ROWS)) {
       expect([key, selectors.find((s) => s.key === key).form]).toEqual([
         key,
         'id',
       ]);
-    }
-    for (const [key, whenSet] of Object.entries(PINNED_NO_OBJECT_ROWS)) {
-      if (!whenSet) continue;
-      const leaf = selectors.find((s) => s.key === key).leaf;
-      expect(
-        leaf.options.some((option) => option.attributeName() === whenSet)
-      ).toBe(true);
     }
   });
 
@@ -733,15 +731,6 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
             at([outcome('a?b/c#d;e'), outcome(' '), outcome(true)])
           ).toEqual(at([false, false, false]));
           break;
-        case 'filter while another option is set': {
-          const [attribute] = [selector.key].map(
-            (k) => PINNED_NO_OBJECT_ROWS[k]
-          );
-          expect(
-            at([outcome('^a.*?$', { [attribute]: true }), outcome('^a.*?$')])
-          ).toEqual(at([false, true]));
-          break;
-        }
         case 'url':
           expect(
             at([
@@ -839,7 +828,6 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
       '2 names',
       '4 names',
       'config',
-      'filter while another option is set',
       'id',
       'name',
       'no object',
@@ -888,22 +876,21 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
     expect(classOfKey('frodo idm remote-proxy setup::targetRealm')).toBe(
       'object realm'
     );
-    expect(classOfKey('frodo log key delete::keyId')).toBe(
-      'filter while another option is set'
-    );
     expect(classOfKey('frodo config pull journeys::journeyId')).toBe('config');
-    expect(classOfKey('frodo config push csp::name')).toBe('config');
+    expect(classOfKey('frodo config push csp::policyName')).toBe('config');
     expect(classOfKey('frodo config promote unlock::id')).toBe('config');
   });
 
   it('checks what the commands that are not under config pull, push, promote and migrate have, and nothing under them', () => {
     const under = selectors.filter((s) => s.path.startsWith('frodo config '));
     expect(under.filter((s) => s.config).length).toBeGreaterThan(200);
-    // `config delete`, `config export` and `config import` are not left out
+    // `config delete`, `config export`, `config import`, `config preset` and `config reset` are not left out
     expect(
       under
         .filter((s) => !s.config)
-        .every((s) => /^frodo config (delete|export|import)/.test(s.path))
+        .every((s) =>
+          /^frodo config (delete|export|import|preset|reset)/.test(s.path)
+        )
     ).toBe(true);
   });
 });

@@ -10,15 +10,17 @@ import {
   type ScriptSkeleton,
 } from '@rockcarver/frodo-lib';
 import chokidar from 'chokidar';
-import { configManagerDeleteScripts } from '../configManagerOps/FrConfigScriptOps';
 import { causeOf } from '../utils/advice/ErrorCause';
 import {
   extractDataToFile,
   getExtractedData,
-  getFullExportConfig,
+  getFullExportConfigForSearch,
   getIdLocations,
 } from '../utils/Config';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -35,6 +37,8 @@ import {
   succeedSpinner,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteScripts } from './configManager/FrConfigScriptOps';
+import { isEncryptedSecret, warnNotExtracted } from './ExportSecretsOps';
 import {
   createScriptFilter,
   filterScriptExport,
@@ -45,13 +49,10 @@ import wordwrap from './utils/Wordwrap';
 
 const {
   getTypedFilename,
-  isValidUrl,
-  saveJsonToFile,
   titleCase,
   isBase64Encoded,
   getFilePath,
   getWorkingDirectory,
-  saveToFile,
   decodeBase64,
 } = frodo.utils;
 const {
@@ -231,7 +232,7 @@ export async function listScripts(
     : ['Name'];
   if (usage) {
     try {
-      fullExport = await getFullExportConfig(file);
+      fullExport = await getFullExportConfigForSearch(file);
     } catch (error) {
       printError(error);
       return false;
@@ -296,7 +297,7 @@ export async function describeScript(
     }
     if (usage) {
       try {
-        const fullExport = await getFullExportConfig(file);
+        const fullExport = await getFullExportConfigForSearch(file);
         const scriptExport = separateScriptsFromFullExport(fullExport);
         script.locations = getIdLocations(fullExport, script._id, false).concat(
           getScriptLocations(scriptExport, script.name)
@@ -714,7 +715,13 @@ export function extractScriptsToFiles(
     const scripts = scriptId
       ? [scriptExport.script[scriptId]]
       : Object.values(scriptExport.script);
+    const encrypted: string[] = [];
     for (const script of scripts) {
+      // a file of an encrypted source would be the source in the clear, or a file that no import reads
+      if (isEncryptedSecret(script.script)) {
+        encrypted.push(script.name);
+        continue;
+      }
       const fileExtension = script.language === 'JAVASCRIPT' ? 'js' : 'groovy';
       const scriptFileName = getTypedFilename(
         useScriptNamesForFiles ? script.name : script._id,
@@ -726,6 +733,7 @@ export function extractScriptsToFiles(
         : script.script;
       script.script = extractDataToFile(scriptText, scriptFileName, directory);
     }
+    warnNotExtracted(encrypted);
     return true;
   } catch (error) {
     printError(error);
@@ -739,9 +747,10 @@ export function isScriptExtracted(script: string | string[]): boolean {
   if (Array.isArray(script)) {
     debugMessage(`Cli.ScriptOps.isScriptExtracted: script is string array`);
     extracted = false;
-  } else if (isValidUrl(script as string)) {
+  } else if (typeof script === 'string' && script.startsWith('file://')) {
+    // not tested as a URL: a name in the reference may hold `%XX`, which no host of a URL does
     debugMessage(`Cli.ScriptOps.isScriptExtracted: script is extracted`);
-    extracted = script.startsWith('file://');
+    extracted = true;
   } else if (isBase64Encoded(script)) {
     debugMessage(`Cli.ScriptOps.isScriptExtracted: script is base64-encoded`);
     extracted = false;
@@ -775,7 +784,11 @@ export async function importScriptsFromFile(
 ): Promise<boolean> {
   const filePath = getFilePath(file);
   debugMessage(`Cli.ScriptOps.importScriptsFromFile: start`);
-  const run = new OperationRun({ unit: 'script', allowFailures });
+  // a script that is asked for is not forgiven, nor a library script that it needs
+  const run = new OperationRun({
+    unit: 'script',
+    allowFailures: allowFailures && !id && !name,
+  });
   try {
     await handleScriptFileImport(id, name, filePath, options, false, run);
     debugMessage(`Cli.ScriptOps.importScriptsFromFile: end`);
@@ -829,6 +842,9 @@ export async function importScriptsFromFiles(
       `Cli.ScriptOps.importScriptsFromFiles.onChange: start [initialImport=${initialImport}, path=${path}]`
     );
     try {
+      // the script file that is about to be read: a link out of the folder is not
+      const file = initialImport ? path : scriptPathToJsonMapping[path];
+      if (file?.endsWith('.script.json')) refuseImportLinkOut(file);
       if (initialImport && path.endsWith('.script.json')) {
         debugMessage(
           `Cli.ScriptOps.importScriptsFromFiles.onChange: initial import of ${path}`
@@ -1123,7 +1139,8 @@ function refuseListedScript(run: OperationRun, script: ScriptLike): boolean {
 export async function deleteAllScripts(
   filters: ScriptFilters = {},
   allowFailures: boolean = false,
-  prefixes: string[] = []
+  prefixes: string[] = [],
+  keep?: KeepRule
 ): Promise<boolean> {
   const spinnerId = createProgressIndicator(
     'indeterminate',
@@ -1133,9 +1150,12 @@ export async function deleteAllScripts(
   const run = new OperationRun({ unit: 'script', allowFailures });
   try {
     const filtered = hasScriptFilters(filters) || prefixes.length > 0;
-    const scripts = withPrefix(
-      await readFilteredNonDefaultScripts(filters),
-      prefixes
+    const scripts = withoutKept(
+      withPrefix(await readFilteredNonDefaultScripts(filters), prefixes),
+      'script',
+      keep,
+      (script) => ({ id: script._id, name: script.name }),
+      ` in realm '${state.getRealm()}'`
     );
     let deleted = 0;
     for (const script of scripts) {
@@ -1200,12 +1220,16 @@ function withPrefix(scripts: ScriptLike[], prefixes: string[]): ScriptLike[] {
  */
 export async function printScriptDeletePlan(
   filters: ScriptFilters = {},
-  prefixes: string[] = []
+  prefixes: string[] = [],
+  keep?: KeepRule
 ): Promise<boolean> {
   try {
-    const scripts = withPrefix(
-      await readFilteredNonDefaultScripts(filters),
-      prefixes
+    const scripts = withoutKept(
+      withPrefix(await readFilteredNonDefaultScripts(filters), prefixes),
+      'script',
+      keep,
+      (script) => ({ id: script._id, name: script.name }),
+      ` in realm '${state.getRealm()}'`
     );
     if (scripts.length === 0) {
       printMessage('No scripts found to delete.');

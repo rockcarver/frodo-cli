@@ -1,0 +1,8 @@
+{
+  "kind": "preset",
+  "schema": 1,
+  "title": "Sandbox: empty the tenant, keep the plumbing",
+  "extends": "standard",
+  "exclude": ["telemetry", "cors", "cookie-domains", "email-provider"],
+  "keep": { "objects": { "services": ["baseurl"] } }
+}

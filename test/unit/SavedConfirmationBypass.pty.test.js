@@ -308,7 +308,7 @@ suite('a saved confirmation bypass on a terminal', () => {
       async () => {
         const result = await pushMappings(
           ['--prompt', '--save-defaults'],
-          [...pickYesAnd('force-up'), ...cancelAtReady]
+          [...pickYesAnd('dry-run'), ...cancelAtReady]
         );
         const plain = result.plainOutput;
         expect(plain).toMatch(
@@ -316,7 +316,7 @@ suite('a saved confirmation bypass on a terminal', () => {
         );
         expect(plain).toMatch(notSavedLine('-y, --yes'));
         expect(storedDefaults()).toEqual({
-          [MAPPINGS_STORE_KEY]: { forceUpdate: true },
+          [MAPPINGS_STORE_KEY]: { dryRun: true },
         });
         expect(mappingWrites()).toEqual([]);
       },

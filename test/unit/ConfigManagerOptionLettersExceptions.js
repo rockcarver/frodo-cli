@@ -246,9 +246,10 @@ export const EXPECTED_SHORT_FORMS = [
   },
   {
     command: 'frodo config push scripts',
-    long: '--filenameFilter',
+    long: '--filename-filter',
     short: null,
     was: '-f',
+    wasLong: '--filenameFilter',
   },
   {
     command: 'frodo config push connector-mappings',
@@ -322,7 +323,7 @@ export const HERITAGE_OVERLAPS = [
     longs: [
       '--client-secret',
       '--script',
-      '--scriptFriendly',
+      '--script-friendly',
       '--search-string',
       '--secret-id',
     ],

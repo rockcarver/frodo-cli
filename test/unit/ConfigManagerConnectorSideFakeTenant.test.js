@@ -507,8 +507,9 @@ for (const spec of Object.values(SPECS)) {
         ),
       },
       {
-        // the finding of the proxy that is named is a failure like any other: it can be allowed
-        id: `${k} pull: a name that IDM cannot read back is named and failures are allowed (-i)`,
+        // the finding of the proxy that is named is a failure that the option does not forgive
+        id: `${k} pull: a name that IDM cannot read back is named and fails although failures are allowed (-i)`,
+        exit: 1,
         args: ['pull', k, ...spec.pullSelect('bad name'), '--allow-failures'],
         world: spec.world(
           objectsOf(spec, [first]).concat([

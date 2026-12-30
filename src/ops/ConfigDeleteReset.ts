@@ -62,24 +62,8 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       step: 'cors',
     },
     {
-      type: 'csp',
-      scope: 'global',
-      guarded: false,
-      deployments: CLOUD,
-      runs: 'last',
-      source: 'row',
-    },
-    {
       type: 'kba',
       scope: 'global',
-      guarded: false,
-      deployments: CLOUD,
-      runs: 'last',
-      source: 'row',
-    },
-    {
-      type: 'password-policy',
-      scope: 'realm',
       guarded: false,
       deployments: CLOUD,
       runs: 'last',
@@ -93,7 +77,8 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       runs: 'last',
       source: 'row',
     },
-    // the guarded types: a reset returns them only when the run names them as well
+    // the guarded types: a reset returns them only when the run names them as well. The content security policy and the
+    // password policy are among them because a reset of either can leave a tenant less protected than it was
     {
       type: 'access-config',
       scope: 'global',
@@ -127,6 +112,14 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       source: 'row',
     },
     {
+      type: 'csp',
+      scope: 'global',
+      guarded: true,
+      deployments: CLOUD,
+      runs: 'last',
+      source: 'row',
+    },
+    {
       type: 'email-provider',
       scope: 'global',
       guarded: true,
@@ -144,6 +137,14 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
     },
     {
       type: 'org-privileges',
+      scope: 'realm',
+      guarded: true,
+      deployments: CLOUD,
+      runs: 'last',
+      source: 'row',
+    },
+    {
+      type: 'password-policy',
       scope: 'realm',
       guarded: true,
       deployments: CLOUD,

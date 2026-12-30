@@ -40,6 +40,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: { getRealm: () => 'alpha' },
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({
+  exportedFilePath: jest.fn(),
   getConfig: jest.fn(),
   getFullExportConfig,
   getFullExportConfigFromDirectory,

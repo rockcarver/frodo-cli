@@ -5,6 +5,11 @@ import { describeSecurityFinding } from '../../ops/SecurityOps';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import {
+  asOfOption,
+  policyOption,
+  profileOption,
+} from './SecurityCommandOptions.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION =
@@ -28,17 +33,13 @@ export default function setup() {
         'Baseline file to compare. Default: .frodo/security-scan/<connection alias or host>.baseline.json, which is refused when it was made for another host or deployment type; a file named here only gets a warning.'
       )
     )
-    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(profileOption())
+    .addOption(asOfOption())
+    .addOption(policyOption())
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )
     .addOption(new Option('--json', 'Output in JSON format.'))
-    .addOption(
-      new Option(
-        '--allow-custom-automatic',
-        'Enable explicitly declared custom automatic mitigation plans.'
-      ).default(false)
-    )
     .addOption(
       new Option(
         '--no-custom-layer-warning',
@@ -55,6 +56,10 @@ export default function setup() {
         `  Describe it as JSON:\n` +
         c.command(
           `  $ frodo security describe --json -i ${s.securityFindingId} ${s.connId}\n`
+        ) +
+        `  Describe it as it will be under a profile on a later day:\n` +
+        c.command(
+          `  $ frodo security describe -i ${s.securityFindingId} --profile ${s.securityProfileId} --as-of ${s.securityAsOf} ${s.connId}\n`
         )
     )
     .action(async (host, realm, user, password, options, command) => {

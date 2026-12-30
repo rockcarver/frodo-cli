@@ -7,6 +7,128 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-49] - 2026-12-29
+
+### Added
+- Introduced the `--dcc` option for commands to operate within an open Direct Configuration Control session, facilitating pipeline operations and fixes involving journeys, scripts, themes, and email templates. (PR #1906)
+- Added commands for listing, exporting, and importing OAuth publishers. (commit dd6250e0c)
+- Implemented a confirmation prompt before deleting items during a push or import, enhancing data safety. (PR #1901)
+
+### Changed
+- The `config pull all` command now separates the `oauth2-agents` step into two distinct steps: `agents` and `oauth-clients`. (PR #1908)
+- Updated `frodo mcp server start --external-idp-issuer` to require HTTPS and a matching issuer for external identity providers, with exceptions for local testing. (PR #1900)
+
+### Removed
+- Removed the experimental label from `config` CI/CD commands and the preview label from DCC, indicating these features are now stable. (PR #1902)
+- Software publishers are no longer handled by `frodo agent` commands, aligning with the principle of one owner per configuration type. (PR #1904)
+
+### Fixed
+- `config push` and `pull` commands now respect the specified realm, preventing unintended operations across all realms. (PR #1905)
+- Addressed an issue where environment variable values were incorrectly saved in connection profiles; they are now excluded, and saved headers can be removed with '{}'. (PR #1909)
+- Ensured that `frodo esv apply` and other commands do not wait for input when `FRODO_NO_PROMPT=1` is set, avoiding indefinite waits. (PR #1898)
+- Prevented `config push` commands from operating on the root realm in Identity Cloud when no changes would be made, ensuring proper exit codes. (PR #1915)
+- Ensured that pushes and folder imports do not follow symbolic links out of their designated directories. (PR #1913)
+
+### Security
+- Updated `frodo-lib` to version 5.0.0-104, which includes enhancements for Direct Configuration Control and improved handling of connection profiles. (PR #1914)
+
+## [v5.0.0-48] - 2026-12-28
+
+### Added
+- `frodo feature list` now prints feature IDs alone, with each ID appearing only once if held by both sources. The command also supports a long format (`-l, --long`) that includes additional details such as `Id`, `Source`, `Status`, `Installed Version`, and `Available Version`. (PR #1891)
+
+### Changed
+- Updated the behavior of `frodo config push all-static` to clarify that objects naming secret labels should be pushed before their mappings, as secret mappings are refused until a client names the label. (PR #1894)
+- Enhanced the `frodo feature` commands to use "uninstalled" instead of "not installed" for features that are not present. (PR #1891)
+
+### Fixed
+- Resolved an issue where export files were written through symbolic links, ensuring files are now written directly to their intended locations. (PR #1892)
+- Improved handling of SAML provider secrets and secret labels during pull and push operations, providing clearer messaging on actions taken. (commit e725c1958)
+- Addressed an issue where the help text for `pull saml` and `push saml` commands was incomplete, ensuring the first line is now retained. (commit de24dda86)
+- Fixed the display of secrets in property definitions to ensure they are masked appropriately. (commit bd4ee2065)
+- Corrected behavior to prevent continuation from a service account to a user login when prompting is turned off, and clarified the environment variables read by a command. (PR #1890)
+
+### Security
+- Bumped `frodo-lib` to version 5.0.0-102, incorporating enhancements for handling service accounts and feature scopes. (PR #1896)
+
+## [v5.0.0-47] - 2026-12-28
+
+### Added
+- Introduced `frodo config delete --preset <built-in|file>`, allowing users to specify a named set of configurations to retain or include during deletion. Built-in presets include `standard` and `sandbox`. (PR #1881)
+- Added `frodo config preset` commands to assist in creating presets for `frodo config delete`, along with a JSON Schema for preset files. (PR #1886)
+- Implemented `frodo config reset --all`, which resets settings types to their shipped defaults without deleting any data. This command also supports the `--preset <built-in|file>` option. (PR #1882, #1888)
+- Added `frodo feature` command enhancements to manage both IDM and environment features, displaying sources and statuses. (PR #1883)
+- Introduced `frodo dcc session` commands that check if Direct Configuration Changes (DCC) apply before executing session commands. (PR #1884)
+
+### Changed
+- Updated OAuth2 client handling to pull and push as file sets, aligning with changes in frodo-lib 5.0.0-100. (PR #1887)
+- Enhanced `frodo config delete --all` to retain environment variables (ESVs) that are still in use, preventing potential issues with AM startup. (PR #1880)
+
+### Fixed
+- Resolved an issue where a push operation would fail silently on symbolic links that lead nowhere or loop. The operation now fails with an appropriate error message. (PR #1879)
+- Improved error reporting for OAuth2 clients that lack a secret variable, providing clarity on push operations. (commit 5ec65629b)
+
+### Security
+- Introduced `frodo security mitigate` and `frodo security revert` commands to modify tenant security settings and revert changes, respectively. These commands are part of the experimental `frodo security` group. (PR #1878)
+- Updated to frodo-lib 5.0.0-101, which includes enhancements for handling service accounts and feature scopes. (PR #1889)
+
+## [v5.0.0-46] - 2026-12-27
+
+### Changed
+- Improved the `esv apply` command to refuse processing if input ends before a response is provided, ensuring more reliable command execution. (commit 2579cc044)
+
+### Fixed
+- Corrected the help documentation for `esv` commands to include `FRODO_EXPORT_KEY`, ensuring users have accurate information on required environment variables. (commit 49d96edd8)
+- Enhanced error messaging to clarify actions taken when a client disconnects from the MCP server, improving user understanding of server interactions. (commit 9578cfa46)
+
+### Security
+- Introduced the `--require-pqc` flag to enforce post-quantum TLS, enhancing security by ensuring stronger encryption protocols. The `frodo info` command now displays TLS negotiation details. (commit 8ee16b0a4, dca80173e)
+- Added support for security profiles, allowing users to manage and describe security configurations more effectively. This includes new commands for listing and describing security profiles. (commit d941fc0d6, 199ecbdad)
+- Updated `frodo-lib` to version 5.0.0-98, which maintains export secrets in an encrypted state, enhancing data security. (commit 280335742)
+
+## [v5.0.0-45] - 2026-12-27
+
+### Added
+- Introduced a server feature that displays secrets as stored by the tenant, enhancing transparency in data handling. (commit a4add73ad)
+- Implemented a unified set of command line conventions to standardize command behavior and improve user experience. (commit 5c36c03c9)
+
+### Changed
+- Updated `frodo-lib` to version 5.0.0-97, which includes enhancements to keep secrets out of results, history, and pulled files. (commit cdd6aea9c)
+- Standardized exit codes across commands: 0 for successful completion, 1 for failure or cancellation, and 130 for interruption via Ctrl+C. (commit 686b59a7c)
+- Commands now adhere to a single set of command line conventions, ensuring consistency across the CLI. (commit 5c36c03c9)
+
+### Fixed
+- Resolved an issue where passwords passed as arguments to typed commands were not masked, ensuring sensitive information is protected. (commit 31f626f47)
+- Addressed inconsistencies in data handling for `push`, `export`, and `delete` commands, improving reliability and accuracy. (commit 9694cf0f8)
+- Corrected behavior to ensure that the `--allow-failures` flag is retained during delete operations involving multiple actions. (commit 25738831b)
+
+## [v5.0.0-44] - 2026-12-26
+
+### Added
+- Added support for running `config pull` and `config push` of secrets, SAML, service objects, IGA workflows, and telemetry on the library's file-set functions, enhancing the consistency and reliability of these operations. (#1799, #1790, #1793, #1794, #1788)
+- Included license notices of bundled packages in the npm package and release binaries, providing transparency about third-party components. (#1817)
+- Implemented stricter handling of credentials and sensitive information, ensuring they are not exposed in logs or output. (#1851)
+
+### Changed
+- Modified `config push` and `config pull` commands to utilize the library's selector for objects like scripts, themes, services, and more, ensuring more accurate and efficient operations. (#1809, #1820, #1826)
+- Adjusted `config push` and `config pull` commands to fail when a named object cannot be delivered, regardless of the `--allow-failures` flag, ensuring stricter error handling. (#1838, #1809)
+- Improved `frodo authz set delete` command to clarify that it deletes both policy sets and their associated policies. (#1828)
+
+### Removed
+- Removed the ability to save a host containing user information as a default, enhancing security by preventing accidental exposure of sensitive data. (#1851)
+
+### Fixed
+- Resolved an issue where credentials were inadvertently included in output and saved defaults. Now, credentials are kept out of output and saved defaults, and the server logs in with the requested credentials. (#1851)
+- Corrected behavior to ensure that a realm is taken without surrounding slashes, preventing incorrect realm handling. (#1836)
+- Addressed an issue where `config push apps -n` would exit with code 0 even when the application list could not be read. It now exits with code 1 in such cases. (#1808)
+
+### Security
+- Introduced the ability to take security check values as options in `frodo security check describe` and `frodo security check validate`. The commands now require options instead of positional arguments. Additionally, the commands to print local settings have been renamed to `describe`, while the old `show` command names remain as aliases. (#1852)
+- Implemented the display of the journey path in a table format in `frodo security describe`, improving readability and understanding of journey findings. (#1834)
+- Enhanced `frodo security scan` to print the path of a CRITICAL journey finding directly under its line, allowing for immediate assessment without a second command. (#1791)
+- Updated `frodo-lib` to version 5.0.0-96, which includes improvements such as showing other paths of a journey finding in `frodo security describe`. (#1850)
+- Enhanced the security of the MCP server by requiring a bearer token over HTTP, even on loopback. (#400ae9be7)
+
 ## [v5.0.0-43] - 2026-12-19
 
 ### Security
@@ -3550,6 +3672,12 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-49]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-48...v5.0.0-49
+[v5.0.0-48]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-47...v5.0.0-48
+[v5.0.0-47]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-46...v5.0.0-47
+[v5.0.0-46]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-45...v5.0.0-46
+[v5.0.0-45]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-44...v5.0.0-45
+[v5.0.0-44]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-43...v5.0.0-44
 [v5.0.0-43]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-42...v5.0.0-43
 [v5.0.0-42]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-41...v5.0.0-42
 [v5.0.0-41]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-40...v5.0.0-41

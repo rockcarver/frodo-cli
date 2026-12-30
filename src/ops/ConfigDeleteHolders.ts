@@ -1,5 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { isNotFoundError } from '../utils/advice/ErrorCause';
+import type { KeepRule } from '../utils/operation/KeptItems';
 import { printError, printMessage } from '../utils/terminal/Console';
 import { sortListing, sortOut } from './CirclesOfTrustOps';
 import {
@@ -18,9 +19,9 @@ import { isSelf, type SelfIdentity } from './ConfigDeleteSelf';
  * must not delete are named and kept, and the others are deleted one by one.
  *
  * The identity that the run logs in with is never deleted. A software publisher
- * is a subtype of the agent supertype, but it has a step of its own, so the
- * step of the agents leaves it to that step, as the delete of all agents does.
- * The circles of trust of a realm are deleted by the step of the SAML
+ * is a subtype of the agent supertype, but it has a step of its own, and the
+ * library does not list it with the agents. The circles of trust of a realm are
+ * deleted by the step of the SAML
  * providers, after the providers that they list, like any other configuration
  * ([the record on deleting the whole configuration, circles of trust included](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0068-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration-circles-of-trust-included.md),
  * proposed): the step lists them, names what it keeps and deletes one at a time,
@@ -32,9 +33,6 @@ import { isSelf, type SelfIdentity } from './ConfigDeleteSelf';
 
 /** Why an object that the run logs in with is kept. */
 const IDENTITY_OF_THE_RUN = 'it is the identity this run uses';
-
-/** The agent type of an OAuth2 software publisher, which has a step of its own. */
-const SOFTWARE_PUBLISHER = 'SoftwarePublisher';
 
 /** The agent type of an AI agent, which is deleted by its own delete. */
 const AI_AGENT = 'AIAgent';
@@ -57,9 +55,10 @@ export function oauth2ClientCandidates(
 }
 
 /**
- * The agents of the realm as candidates. The software publishers are left to
- * their own step, the AI agents to the delete of AI agents (a tenant may list
- * them with the other agents), and the identity of the run is kept.
+ * The agents of the realm as candidates. The AI agents are left to the delete of
+ * AI agents (a tenant may list them with the other agents), and the identity of
+ * the run is kept. The library lists no software publisher with the agents: they
+ * have a step of their own.
  * @param {{ _id?: string; _type?: { _id?: string } }[]} agents the agents the realm lists
  * @param {SelfIdentity[]} self the identities of the run
  * @returns {DeleteCandidate[]} the candidates; the AI agents are left out, not kept, because the next operation lists them
@@ -74,12 +73,7 @@ export function agentCandidates(
       const id = agent._id as string;
       return {
         id,
-        keep:
-          agent._type?._id === SOFTWARE_PUBLISHER
-            ? 'the software publishers step deletes it'
-            : isSelf(self, id)
-              ? IDENTITY_OF_THE_RUN
-              : undefined,
+        keep: isSelf(self, id) ? IDENTITY_OF_THE_RUN : undefined,
       };
     });
 }
@@ -213,7 +207,71 @@ type Run = {
   realm: string;
   dryRun: boolean;
   allowFailures: boolean;
+  /** Why an object is kept (a preset). */
+  keep?: KeepRule;
 };
+
+/** The candidates with the ones that a preset keeps marked: an object that is kept for another reason stays so. */
+const withKeeps = <Item>(
+  candidates: DeleteCandidate<Item>[],
+  keep: KeepRule | undefined
+): DeleteCandidate<Item>[] =>
+  keep === undefined
+    ? candidates
+    : candidates.map((candidate) => ({
+        ...candidate,
+        keep: candidate.keep ?? keep(candidate.id),
+      }));
+
+/** The entity id of an entry of a circle of trust, `<entity id>|<protocol>`. */
+const providerOfEntry = (entry: string): string => {
+  const at = entry.lastIndexOf('|');
+  return at === -1 ? entry : entry.slice(0, at);
+};
+
+/**
+ * The circles of trust with what a preset keeps of them: one that it names, and one that lists a SAML provider that it
+ * keeps, is kept with the preset, which `--force` does not change and which is no failure. The others are judged by
+ * the rule of the circles.
+ */
+function circlesWithKeeps(
+  circles: Parameters<typeof sortOut>[0],
+  presetProviders: ReadonlySet<string>,
+  keep: KeepRule,
+  judge: (rest: Parameters<typeof sortOut>[0]) => DeleteCandidate[],
+  listedBefore: ReadonlyMap<string, string[]>
+): { candidates: DeleteCandidate[]; byPreset: Set<string> } {
+  const byPreset = new Map<string, string>();
+  for (const circle of circles) {
+    const id = circle._id as string;
+    const listed =
+      listedBefore.get(id) ??
+      (circle.trustedProviders as string[] | undefined) ??
+      [];
+    const provider = listed
+      .map(providerOfEntry)
+      .find((one) => presetProviders.has(one));
+    const why =
+      keep(id) ??
+      (provider === undefined
+        ? undefined
+        : `it lists the SAML provider '${provider}', which is kept`);
+    if (why !== undefined) byPreset.set(id, why);
+  }
+  const judged = judge(
+    circles.filter((circle) => !byPreset.has(circle._id as string))
+  );
+  return {
+    candidates: circles.map((circle) => {
+      const id = circle._id as string;
+      const why = byPreset.get(id);
+      return why === undefined
+        ? (judged.find((one) => one.id === id) as DeleteCandidate)
+        : { id, keep: why };
+    }),
+    byPreset: new Set(byPreset.keys()),
+  };
+}
 
 /** What a step that spares the identity of the run is asked to do. */
 type RunAsSelf = Run & { self: SelfIdentity[] };
@@ -229,15 +287,19 @@ export async function deleteOAuth2ClientsOfRealm({
   dryRun,
   allowFailures,
   self,
+  keep,
 }: RunAsSelf): Promise<StepOutcome> {
   const outcome = await selectPlanDelete({
     noun: 'OAuth2 client',
     nouns: 'OAuth2 clients',
     realm,
     list: async () =>
-      oauth2ClientCandidates(
-        await frodo.oauth2oidc.client.readOAuth2Clients(),
-        self
+      withKeeps(
+        oauth2ClientCandidates(
+          await frodo.oauth2oidc.client.readOAuth2Clients(),
+          self
+        ),
+        keep
       ),
     remove: (candidate) =>
       frodo.oauth2oidc.client.deleteOAuth2Client(candidate.id),
@@ -273,6 +335,7 @@ async function deleteAiAgentsOfRealm({
   dryRun,
   allowFailures,
   self,
+  keep,
 }: RunAsSelf): Promise<SelectOutcome> {
   let aiAgents: { _id?: string }[];
   try {
@@ -305,7 +368,7 @@ async function deleteAiAgentsOfRealm({
     noun: 'AI agent',
     nouns: 'AI agents',
     realm,
-    list: async () => aiAgentCandidates(aiAgents, self),
+    list: async () => withKeeps(aiAgentCandidates(aiAgents, self), keep),
     remove: (candidate) => frodo.agent.deleteAIAgent(candidate.id),
     dryRun,
     allowFailures,
@@ -314,7 +377,7 @@ async function deleteAiAgentsOfRealm({
 
 /**
  * Deletes, or plans to delete, the agents of one realm and then its AI agents,
- * except the identity of the run and the software publishers. Both are tried
+ * except the identity of the run. Both are tried
  * whatever happened to the first, and the step fails if either failed. The
  * answer counts the objects that a failed delete left and names the AI agents
  * that it spared, so that a journey that one of them names is kept (an AI agent
@@ -326,13 +389,16 @@ async function deleteAiAgentsOfRealm({
 export async function deleteAgentsOfRealm(
   run: RunAsSelf
 ): Promise<StepOutcome> {
-  const { realm, dryRun, allowFailures, self } = run;
+  const { realm, dryRun, allowFailures, self, keep } = run;
   const agents = await selectPlanDelete({
     noun: 'agent',
     nouns: 'agents',
     realm,
     list: async () =>
-      agentCandidates(await frodo.agent.readAgents(false), self),
+      withKeeps(
+        agentCandidates(await frodo.agent.readAgents(false), self),
+        keep
+      ),
     remove: (candidate) => frodo.agent.deleteAgent(candidate.id),
     dryRun,
     allowFailures,
@@ -340,8 +406,8 @@ export async function deleteAgentsOfRealm(
   const aiAgents = await deleteAiAgentsOfRealm(run);
   // an AI agent that the step spares (the identity of the run) is still there
   // and may name a journey: the journeys step keeps that journey, and no other;
-  // the agents of the other types that it spares name no journey, and a software
-  // publisher has a step of its own, so they are not named
+  // the agents of the other types that it spares name no journey, so they are
+  // not named
   return {
     ok: agents.ok && aiAgents.ok,
     kept: [],
@@ -368,6 +434,7 @@ export async function deleteSamlProvidersOfRealm({
   dryRun,
   allowFailures,
   force = false,
+  keep,
 }: Run & { force?: boolean }): Promise<StepOutcome> {
   const listedBefore = new Map<string, string[]>();
   const providers = await selectPlanDelete({
@@ -390,7 +457,7 @@ export async function deleteSamlProvidersOfRealm({
       } catch {
         // see above
       }
-      return samlProviderCandidates(stubs);
+      return withKeeps(samlProviderCandidates(stubs), keep);
     },
     remove: (candidate) =>
       frodo.saml2.entityProvider.deleteSaml2Provider(candidate.id),
@@ -413,19 +480,25 @@ export async function deleteSamlProvidersOfRealm({
     };
   }
   const remaining = new Set(providers.leftIds);
+  // the providers that the preset keeps are still there
+  const presetProviders = new Set(keep === undefined ? [] : providers.keptIds);
   const keptCircles: string[] = [];
   const circles = await selectPlanDelete({
     noun: 'circle of trust',
     nouns: 'circles of trust',
     realm,
     list: async () => {
-      const candidates = circleOfTrustCandidates(
-        await frodo.saml2.circlesOfTrust.readCirclesOfTrust(),
-        remaining,
-        force,
-        listedBefore
-      );
-      for (const candidate of candidates.filter(({ keep }) => keep)) {
+      const read = await frodo.saml2.circlesOfTrust.readCirclesOfTrust();
+      const judge = (circles: Parameters<typeof sortOut>[0]) =>
+        circleOfTrustCandidates(circles, remaining, force, listedBefore);
+      const { candidates, byPreset } =
+        keep === undefined
+          ? { candidates: judge(read), byPreset: new Set<string>() }
+          : circlesWithKeeps(read, presetProviders, keep, judge, listedBefore);
+      // what the preset keeps is no refusal
+      for (const candidate of candidates.filter(
+        (one) => one.keep && !byPreset.has(one.id)
+      )) {
         keptCircles.push(
           `circle of trust '${candidate.id}' in realm '${realm}'`
         );
@@ -441,7 +514,9 @@ export async function deleteSamlProvidersOfRealm({
     ok: providers.ok && circles.ok,
     kept: keptCircles,
     left: providers.left + circles.left,
-    spared: [],
+    // the providers that the preset keeps are still there and may name a journey
+    spared: [...presetProviders],
+    ...(circles.keptIds.length > 0 ? { stays: circles.keptIds } : {}),
     // a circle lists providers and names no journey: the providers were deleted, so the journeys that they named are free
     ...(keptCircles.length > 0 ? { keptNameNothing: true } : {}),
   };

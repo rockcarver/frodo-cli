@@ -33,61 +33,61 @@ const WIRING = {
     name: 0,
   },
   connectors: {
-    module: 'configManagerOps/FrConfigConnectorDefinitionsOps',
+    module: 'ops/configManager/FrConfigConnectorDefinitionsOps',
     fn: 'configManagerImportConnectors',
     id: 0,
     name: null,
   },
   'connector-mappings': {
-    module: 'configManagerOps/FrConfigConnectorMappingOps',
+    module: 'ops/configManager/FrConfigConnectorMappingOps',
     fn: 'configManagerImportMappings',
     id: 0,
     name: null,
   },
   nodes: {
-    module: 'configManagerOps/FrConfigCustomNodesOps',
+    module: 'ops/configManager/FrConfigCustomNodesOps',
     fn: 'configManagerImportCustomNodes',
     id: 3,
     name: 0,
   },
   'email-templates': {
-    module: 'configManagerOps/FrConfigEmailTemplatesOps',
+    module: 'ops/configManager/FrConfigEmailTemplatesOps',
     fn: 'configManagerImportEmailTemplates',
     id: 0,
     name: null,
   },
   endpoints: {
-    module: 'configManagerOps/FrConfigEndpointsOps',
+    module: 'ops/configManager/FrConfigEndpointsOps',
     fn: 'configManagerImportEndpoints',
     id: 0,
     name: null,
   },
   'iga-workflows': {
-    module: 'configManagerOps/FrConfigIgaWorkflowsOps',
+    module: 'ops/configManager/FrConfigIgaWorkflowsOps',
     fn: 'configManagerImportIgaWorkflows',
     id: 3,
     name: 0,
   },
   'internal-roles': {
-    module: 'configManagerOps/FrConfigInternalRolesOps',
+    module: 'ops/configManager/FrConfigInternalRolesOps',
     fn: 'configManagerImportInternalRoles',
     id: 2,
     name: 0,
   },
   journeys: {
-    module: 'configManagerOps/FrConfigJourneysOps',
+    module: 'ops/configManager/FrConfigJourneysOps',
     fn: 'configManagerImportJourneys',
     id: 0,
     name: null,
   },
   locales: {
-    module: 'configManagerOps/FrConfigLocalesOps',
+    module: 'ops/configManager/FrConfigLocalesOps',
     fn: 'configManagerImportLocales',
     id: 0,
     name: null,
   },
   'managed-objects': {
-    module: 'configManagerOps/FrConfigManagedObjectsOps',
+    module: 'ops/configManager/FrConfigManagedObjectsOps',
     fn: 'configManagerImportManagedObjects',
     id: 0,
     name: null,
@@ -96,6 +96,12 @@ const WIRING = {
     module: 'ops/CIMDProfileConfigOps',
     fn: 'configManagerImportCIMDProfiles',
     id: 0,
+    name: null,
+  },
+  'oauth-clients': {
+    module: 'ops/configManager/FrConfigOAuth2ClientOps',
+    fn: 'configManagerImportOAuth2Clients',
+    id: 2,
     name: null,
   },
   'oauth-issuers': {
@@ -117,7 +123,7 @@ const WIRING = {
     name: null,
   },
   'org-privileges': {
-    module: 'configManagerOps/FrConfigOrgPrivilegesOps',
+    module: 'ops/configManager/FrConfigOrgPrivilegesOps',
     fn: 'configManagerImportOrgPrivileges',
     id: 0,
     name: null,
@@ -129,57 +135,57 @@ const WIRING = {
     name: null,
   },
   saml: {
-    module: 'configManagerOps/FrConfigSamlOps',
+    module: 'ops/configManager/FrConfigSamlOps',
     fn: 'configManagerImportSaml',
     id: 1,
     name: null,
   },
   schedules: {
-    module: 'configManagerOps/FrConfigSchedulesOps',
+    module: 'ops/configManager/FrConfigSchedulesOps',
     fn: 'configManagerImportSchedules',
     id: 0,
     name: null,
   },
   scripts: {
-    module: 'configManagerOps/FrConfigScriptOps',
+    module: 'ops/configManager/FrConfigScriptOps',
     fn: 'configManagerImportScripts',
     id: 4,
     name: 1,
   },
   'secretstore-mappings': {
-    module: 'configManagerOps/FrConfigSecretMappingsOps',
+    module: 'ops/configManager/FrConfigSecretMappingsOps',
     fn: 'configManagerImportSecretMappings',
     id: 0,
     name: null,
   },
   secrets: {
-    module: 'configManagerOps/FrConfigSecretOps',
+    module: 'ops/configManager/FrConfigSecretOps',
     fn: 'configManagerImportSecrets',
     id: 0,
     name: null,
     others: ['findSecretVersionsToPrune'],
   },
   services: {
-    module: 'configManagerOps/FrConfigServiceOps',
+    module: 'ops/configManager/FrConfigServiceOps',
     fn: 'configManagerImportServices',
     id: 0,
     name: null,
   },
   telemetry: {
-    module: 'configManagerOps/FrConfigTelemetryOps',
+    module: 'ops/configManager/FrConfigTelemetryOps',
     fn: 'configManagerImportTelemetry',
     id: 1,
     name: null,
     extra: ['-c', 'otlp'],
   },
   themes: {
-    module: 'configManagerOps/FrConfigThemeOps',
+    module: 'ops/configManager/FrConfigThemeOps',
     fn: 'configManagerImportThemes',
     id: 2,
     name: 3,
   },
   variables: {
-    module: 'configManagerOps/FrConfigVariableOps',
+    module: 'ops/configManager/FrConfigVariableOps',
     fn: 'configManagerImportVariables',
     id: 0,
     name: null,
@@ -246,6 +252,14 @@ jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   checkBulkDelete: jest.fn(),
   confirmBulkDelete: jest.fn(),
 }));
+// the realm checks of the commands are proven against a fake tenant (ConfigRealmArgumentFakeTenant)
+jest.unstable_mockModule('../../src/ops/configManager/RealmRefusal', () => ({
+  refusesFileWithoutRealm: () => false,
+  refusesRootRealmOfCloud: () => false,
+  refusesRootRealmOrgPrivileges: async () => false,
+  refusesUnknownRealm: async () => false,
+  realmsToTellApart: async () => [],
+}));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),
@@ -289,7 +303,7 @@ afterEach(() => {
 describe('the selectors of the push commands reach the ops function', () => {
   it('has an entry for every push row of the selectors, and no pull row', () => {
     expect(pushRows.map(typeOf).sort()).toEqual(Object.keys(WIRING).sort());
-    expect(pushRows).toHaveLength(26);
+    expect(pushRows).toHaveLength(27);
   });
 
   it.each(pushRows.map((row) => [typeOf(row), row]))(

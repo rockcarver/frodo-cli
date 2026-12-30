@@ -7,17 +7,19 @@ import {
   type SecretSkeleton,
   type VersionOfSecretSkeleton,
 } from '@rockcarver/frodo-lib';
-import {
-  configManagerDeleteSecrets,
-  showSecretDeletePlan,
-} from '../../configManagerOps/FrConfigSecretOps';
 import { causeOf } from '../../utils/advice/ErrorCause';
-import { getFullExportConfig, getIdLocations } from '../../utils/Config';
+import {
+  getFullExportConfigForSearch,
+  getIdLocations,
+} from '../../utils/Config';
+import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../utils/configtree/TreeLinks';
 import { refuseListedId } from '../../utils/ListedId';
 import {
   countItems,
   recordImportOfFile,
 } from '../../utils/operation/ImportItems';
+import { withoutKept, type KeepRule } from '../../utils/operation/KeptItems';
 import { OperationRun } from '../../utils/OperationRun';
 import { printable } from '../../utils/PlainName';
 import c from '../../utils/terminal/ColorTheme';
@@ -35,6 +37,10 @@ import {
   updateProgressIndicator,
   warnSpinner,
 } from '../../utils/terminal/Console';
+import {
+  configManagerDeleteSecrets,
+  showSecretDeletePlan,
+} from '../configManager/FrConfigSecretOps';
 import wordwrap from '../utils/Wordwrap';
 
 const { resolveUserName } = frodo.idm.managed;
@@ -56,8 +62,7 @@ const {
   pruneVersionsOfSecret: _pruneVersionsOfSecret,
 } = frodo.cloud.secret;
 
-const { getFilePath, getTypedFilename, getWorkingDirectory, saveJsonToFile } =
-  frodo.utils;
+const { getFilePath, getTypedFilename, getWorkingDirectory } = frodo.utils;
 
 /**
  * List secrets
@@ -111,7 +116,7 @@ export async function listSecrets(
     : [c.heading('Id')];
   if (usage) {
     try {
-      fullExport = await getFullExportConfig(file);
+      fullExport = await getFullExportConfigForSearch(file);
     } catch (error) {
       printError(error);
       return false;
@@ -301,9 +306,13 @@ export async function deleteSecret(secretId: string): Promise<boolean> {
 /**
  * Delete all secrets
  * @param {boolean} allowFailures true to report secrets that could not be deleted but still succeed. Default: false
+ * @param {KeepRule} [keep] why a secret is kept; each kept one is named and left
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
-export async function deleteSecrets(allowFailures = false): Promise<boolean> {
+export async function deleteSecrets(
+  allowFailures = false,
+  keep?: KeepRule
+): Promise<boolean> {
   const spinnerId = createProgressIndicator(
     'indeterminate',
     0,
@@ -317,13 +326,14 @@ export async function deleteSecrets(allowFailures = false): Promise<boolean> {
       `Successfully read ${secrets.length} secrets.`,
       'success'
     );
+    const selected = withoutKept(secrets, 'secret', keep);
     const indicatorId = createProgressIndicator(
       'determinate',
-      secrets.length,
+      selected.length,
       `Deleting secrets...`
     );
     const run = new OperationRun({ unit: 'secret', allowFailures });
-    for (const secret of secrets) {
+    for (const secret of selected) {
       if (
         refuseListedId({
           run,
@@ -347,7 +357,9 @@ export async function deleteSecrets(allowFailures = false): Promise<boolean> {
       indicatorId,
       run.hasFailures
         ? `Some secrets could not be deleted.`
-        : `Secrets deleted.`,
+        : keep !== undefined && selected.length === 0
+          ? `No secrets deleted.`
+          : `Secrets deleted.`,
       run.hasFailures ? 'fail' : 'success'
     );
     return run.finish();
@@ -376,8 +388,11 @@ export async function printSecretDeletePlan(): Promise<boolean> {
  * @param {string} secretId secret id. If omitted, all secrets are shown.
  * @returns {Promise<boolean>} false if the secrets cannot be read or the named secret does not exist, true otherwise
  */
-export async function previewSecretDelete(secretId?: string): Promise<boolean> {
-  return configManagerDeleteSecrets(secretId, true, false);
+export async function previewSecretDelete(
+  secretId?: string,
+  keep?: KeepRule
+): Promise<boolean> {
+  return configManagerDeleteSecrets(secretId, true, false, keep);
 }
 
 /**
@@ -456,7 +471,7 @@ export async function describeSecret(
     };
     if (usage) {
       try {
-        const fullExport = await getFullExportConfig(file);
+        const fullExport = await getFullExportConfigForSearch(file);
         //Delete secrets from full export so they aren't mistakenly used for determining usage
         delete fullExport.global.secret;
         secret.locations = getIdLocations(fullExport, secretId, true);
@@ -810,6 +825,7 @@ export async function importSecretsFromFiles(
     for (const file of files) {
       let fileData: SecretsExportInterface;
       try {
+        refuseImportLinkOut(file);
         fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
       } catch (error) {
         printError(error);
@@ -1116,10 +1132,14 @@ export function createPruneRun(allowFailures = false): OperationRun {
  * End the run of a prune with its one summary, for a command that does not
  * delete (a dry run, a declined question, nothing to delete).
  * @param {SecretPruneCheck} check what the check of the secrets found
+ * @param {object} settings `forgive`: false after a no, which is exit code 1 whatever `--allow-failures` says. Default: true
  * @returns {boolean} true if the command succeeded: nothing failed, or something failed and `--allow-failures` was given
  */
-export function finishPrune(check: SecretPruneCheck): boolean {
-  return check.run.finish();
+export function finishPrune(
+  check: SecretPruneCheck,
+  settings?: { forgive?: boolean }
+): boolean {
+  return check.run.finish(settings);
 }
 
 /**

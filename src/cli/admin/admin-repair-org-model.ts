@@ -34,7 +34,9 @@ export default function setup() {
         'Extend permissions to include custom attributes.'
       )
     )
-    .addOption(new Option('--dry-run', 'Dry-run only, do not perform changes.'))
+    .addOption(
+      new Option('-d, --dry-run', 'Dry-run only, do not perform changes.')
+    )
     .multiOp()
     .action(
       // implement command logic inside action handler

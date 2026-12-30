@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull journeys' should be expected english 1`] = `
 "Usage: frodo config pull journeys [options] [host] [realm] [username] [password]
 
-[Experimental] Export journeys.
+Export journeys.
 
 Arguments:
   host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To

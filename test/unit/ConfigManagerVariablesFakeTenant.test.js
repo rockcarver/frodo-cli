@@ -367,7 +367,8 @@ add(
     world: [],
   },
   {
-    id: 'variables push: -i with a variable that cannot be written succeeds with --allow-failures',
+    id: 'variables push: -i with a variable that cannot be written fails although --allow-failures is given',
+    exit: 1,
     args: [
       'push',
       'variables',

@@ -632,7 +632,7 @@ describe('what the folders import', () => {
     for (const to of [
       'src/ops/JourneyOps',
       'src/cli/FrodoCommand',
-      'src/configManagerOps/FrConfigAllOps',
+      'src/ops/configManager/FrConfigAllOps',
     ]) {
       const problems = importProblems(
         { ...none, leaving: [{ from: 'interactive/PromptGate.ts', to }] },

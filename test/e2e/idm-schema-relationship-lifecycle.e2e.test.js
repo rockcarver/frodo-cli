@@ -12,8 +12,8 @@ and bidirectional relationship properties, spanning two disposable
 managed-object types (A and B). If any step fails while recording against
 the live tenant, run:
 
-  frodo idm schema object delete -o alpha_frodoE2ERelTestA -y -f <host>
-  frodo idm schema object delete -o alpha_frodoE2ERelTestB -y -f <host>
+  frodo idm schema object delete -o alpha_frodoE2ERelTestA -y --force <host>
+  frodo idm schema object delete -o alpha_frodoE2ERelTestB -y --force <host>
 
 to manually clean up before re-recording.
 
@@ -138,7 +138,7 @@ async function setUp() {
 async function cleanUp() {
   try {
     await execWithRecordingProgress(
-      `frodo idm schema object delete -o ${typeA} -y -f`,
+      `frodo idm schema object delete -o ${typeA} -y --force`,
       liveOnlyEnv,
       false
     );
@@ -148,7 +148,7 @@ async function cleanUp() {
   }
   try {
     await execWithRecordingProgress(
-      `frodo idm schema object delete -o ${typeB} -y -f`,
+      `frodo idm schema object delete -o ${typeB} -y --force`,
       liveOnlyEnv,
       false
     );

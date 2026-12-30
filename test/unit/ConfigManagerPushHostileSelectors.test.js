@@ -67,38 +67,87 @@ const listsTheFolder = (agentType, trail) => async (reader, realm) => {
   return [];
 };
 
-/**
- * A push of the library for a type with one file for each object (the connector definitions, the remote proxies, the
- * organization privileges): it lists
- * the folder of the type through the reader that it is given and reads every file that is listed, as the library does, and
- * writes nothing. The CLI narrows what the library may read, so a file that the reader does not list is never read.
- */
-const listsTheFiles = (folder, trail) => async (reader) => {
-  for (const entry of (await reader.listDirectory(folder)) ?? []) {
-    if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
-    // only a file that is there is an object to import
-    if ((await reader.readFile(`${folder}/${entry.name}`)) === undefined) {
-      continue;
-    }
-    libCalls.push(`${trail}.importFile`);
-  }
-  return [];
+/** The selection of a push of the library, which is its last argument when it is given one. */
+const selectionOf = (args) => {
+  const last = args[args.length - 1];
+  return last && typeof last === 'object' && ('id' in last || 'name' in last)
+    ? last
+    : undefined;
 };
 
-/** The same for a type with a folder for each object (`<folder>/<name>/<name>.json`): the connector mappings. */
-const listsTheFolders = (folder, trail) => async (reader) => {
-  for (const entry of (await reader.listDirectory(folder)) ?? []) {
-    if (!entry.isDirectory) continue;
-    if (
-      (await reader.readFile(`${folder}/${entry.name}/${entry.name}.json`)) ===
-      undefined
-    ) {
-      continue;
+/**
+ * Records the import of each listed object that the selection names (all of them without a selection), and answers with the
+ * outcome of the library for a selection that nothing holds. A file that cannot be read as JSON holds nothing.
+ */
+const importsSelected = async (
+  reader,
+  paths,
+  select,
+  matches,
+  folder,
+  trail
+) => {
+  let held = 0;
+  for (const path of paths) {
+    const text = await reader.readFile(path);
+    // only a file that is there is an object to import
+    if (text === undefined) continue;
+    if (select) {
+      let object;
+      try {
+        object = JSON.parse(text);
+      } catch {
+        continue;
+      }
+      if (!matches(object, select)) continue;
     }
+    held += 1;
     libCalls.push(`${trail}.importFile`);
   }
-  return [];
+  if (!select || held > 0) return [];
+  return [
+    {
+      id: select.id ?? select.name,
+      error: new Error(
+        `No file of the folder ${folder} holds the object that was selected.`
+      ),
+    },
+  ];
 };
+
+/**
+ * A push of the library for a type with one file for each object (the connector definitions, the remote proxies, the
+ * organization privileges): it lists the folder of the type through the reader that it is given, reads every file that is
+ * listed and imports the ones that the selection names, as the library does, and writes nothing.
+ */
+const listsTheFiles =
+  (folder, trail, matches) =>
+  async (reader, ...rest) =>
+    importsSelected(
+      reader,
+      ((await reader.listDirectory(folder)) ?? [])
+        .filter((entry) => !entry.isDirectory && entry.name.endsWith('.json'))
+        .map((entry) => `${folder}/${entry.name}`),
+      selectionOf(rest),
+      matches,
+      folder,
+      trail
+    );
+
+/** The same for a type with a folder for each object (`<folder>/<name>/<name>.json`): the connector mappings, the managed objects. */
+const listsTheFolders =
+  (folder, trail) =>
+  async (reader, ...rest) =>
+    importsSelected(
+      reader,
+      ((await reader.listDirectory(folder)) ?? [])
+        .filter((entry) => entry.isDirectory)
+        .map((entry) => `${folder}/${entry.name}/${entry.name}.json`),
+      selectionOf(rest),
+      (object, { name }) => object.name === name,
+      folder,
+      trail
+    );
 
 /** The working directory, which is `<root>/tree`. */
 let tree;
@@ -168,7 +217,11 @@ const lib = {
         {
           pushConnectorDefinitionsConfig: recorded(
             'frodo.idm.connector.pushConnectorDefinitionsConfig',
-            listsTheFiles('sync/connectors', 'frodo.idm.connector')
+            listsTheFiles(
+              'sync/connectors',
+              'frodo.idm.connector',
+              (object, { name }) => object._id === `provisioner.openicf/${name}`
+            )
           ),
         },
         'frodo.idm.connector'
@@ -177,7 +230,11 @@ const lib = {
         {
           pushOrgPrivilegesConfig: recorded(
             'frodo.idm.config.pushOrgPrivilegesConfig',
-            listsTheFiles('org-privileges', 'frodo.idm.config')
+            listsTheFiles(
+              'org-privileges',
+              'frodo.idm.config',
+              (object, { id }) => object._id === id
+            )
           ),
         },
         'frodo.idm.config'
@@ -209,7 +266,11 @@ const lib = {
         {
           pushRemoteProxiesConfig: recorded(
             'frodo.idm.remoteProxy.pushRemoteProxiesConfig',
-            listsTheFiles('remote-proxies', 'frodo.idm.remoteProxy')
+            listsTheFiles(
+              'remote-proxies',
+              'frodo.idm.remoteProxy',
+              (object, { name }) => object._id === `external.idm/${name}`
+            )
           ),
         },
         'frodo.idm.remoteProxy'
@@ -260,13 +321,13 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { configManagerImportConnectors } =
-  await import('../../src/configManagerOps/FrConfigConnectorDefinitionsOps.ts');
+  await import('../../src/ops/configManager/FrConfigConnectorDefinitionsOps.ts');
 const { configManagerImportMappings } =
-  await import('../../src/configManagerOps/FrConfigConnectorMappingOps.ts');
+  await import('../../src/ops/configManager/FrConfigConnectorMappingOps.ts');
 const { configManagerImportManagedObjects } =
-  await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
+  await import('../../src/ops/configManager/FrConfigManagedObjectsOps.ts');
 const { configManagerImportOrgPrivileges } =
-  await import('../../src/configManagerOps/FrConfigOrgPrivilegesOps.ts');
+  await import('../../src/ops/configManager/FrConfigOrgPrivilegesOps.ts');
 const { configManagerImportRemoteProxies } =
   await import('../../src/ops/RemoteProxyOps.ts');
 const { configManagerImportTrustedJwtIssuers } =

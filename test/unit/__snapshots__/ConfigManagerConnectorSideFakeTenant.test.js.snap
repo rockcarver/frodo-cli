@@ -2,7 +2,7 @@
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a mapping with two scripts and a script that is a reference: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -67,8 +67,7 @@ b
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-connector mappings '\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "connector mappings '\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 1 of 2 mappings failed:
   - \${ZION_ID}: its id holds a placeholder opener, which an id never holds",
   "stdout": "",
@@ -120,8 +119,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name that is only the end of the name of an object (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-Mapping ToMatrix not found.",
+  "stderr": "Mapping ToMatrix not found.",
   "stdout": "",
 }
 `;
@@ -141,8 +139,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name that is only the start of the name of an object (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-Mapping zion not found.",
+  "stderr": "Mapping zion not found.",
   "stdout": "",
 }
 `;
@@ -162,7 +159,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name too long for a file name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -241,7 +238,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a secret that the tenant has encrypted, and one in the clear: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "connector mappings 'zionToMatrix': The value of password is not written: the file has \${CONNECTOR_MAPPINGS_ZIONTOMATRIX_PASSWORD_D24A4BE3} in its place, and a push fills it from the variable of that name.",
   "stdout": "",
 }
 `;
@@ -263,7 +260,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
     "file": "zionToMatrix.onCreate.js",
     "type": "text/javascript"
   },
-  "password": "clear-zion-value",
+  "password": "\${CONNECTOR_MAPPINGS_ZIONTOMATRIX_PASSWORD_D24A4BE3}",
   "policies": [
     {
       "action": "ASYNC",
@@ -293,8 +290,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a tenant that holds none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-No connector mappings found to export.",
+  "stderr": "No connector mappings found to export.",
   "stdout": "",
 }
 `;
@@ -314,8 +310,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: an object named ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-connector mappings '..': its name is not a name that a folder can have
+  "stderr": "connector mappings '..': its name is not a name that a folder can have
 1 of 2 mappings failed:
   - ..: its name is not a name that a folder can have",
   "stdout": "",
@@ -367,8 +362,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: an object that does not exist (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-Mapping no-such-object not found.",
+  "stderr": "Mapping no-such-object not found.",
   "stdout": "",
 }
 `;
@@ -388,7 +382,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: an object whose name holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -467,7 +461,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -575,7 +569,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -683,7 +677,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -733,7 +727,7 @@ return { name: 'matrixToOracle' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: text with a placeholder and with an escaped one: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -784,8 +778,7 @@ return \`\${1}\`;
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: the file of an object is a folder and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-Error exporting connector mappings
+  "stderr": "Error exporting connector mappings
 Error writing sync/mappings/matrixToOracle/matrixToOracle.json
   The path 'sync/mappings/matrixToOracle/matrixToOracle.json' is a folder, not a file.
 1 of 3 mappings failed:
@@ -872,8 +865,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: the file of an object is a folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-Error exporting connector mappings
+  "stderr": "Error exporting connector mappings
 Error writing sync/mappings/matrixToOracle/matrixToOracle.json
   The path 'sync/mappings/matrixToOracle/matrixToOracle.json' is a folder, not a file.
 1 of 3 mappings failed:
@@ -959,7 +951,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: the files of an object are replaced and the file of another is left as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1011,7 +1003,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: the folder of the type already holds a stray file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1121,8 +1113,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: the tenant cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-Error exporting connector mappings
+  "stderr": "Error exporting connector mappings
 Error reading sync mappings
   Error reading config entity sync
     Network error:
@@ -1150,8 +1141,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: the tree uses the application layout and the tenant cannot tell what applications own: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-Error exporting mappings to files
+  "stderr": "Error exporting mappings to files
 HTTP client error
   Code: ERR_BAD_REQUEST
   Status: 404",
@@ -1177,8 +1167,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
-connector mappings 'collide': another object has the same folder name (the name is kept by 'Collide')
+  "stderr": "connector mappings 'collide': another object has the same folder name (the name is kept by 'Collide')
 1 of 3 mappings failed:
   - collide: another object has the same folder name",
   "stdout": "",
@@ -1259,8 +1248,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: --dry-run and a file of the folder that is not JSON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): none
   added (only in the folder): zionToMatrix
   deleted (only on the tenant): matrixToOracle, oracleToZion
@@ -1299,8 +1287,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: --dry-run and a mapping that is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
---dry-run only shows what a push of all the mappings would replace and delete. Leave -i out, or leave --dry-run out to push the one mapping.",
+  "stderr": "--dry-run only shows what a push of all the mappings would replace and delete. Leave -i out, or leave --dry-run out to push the one mapping.",
   "stdout": "",
 }
 `;
@@ -1321,8 +1308,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: --dry-run in a tree that uses the application layout: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
---dry-run only shows what a push of all the mappings would replace and delete, because it replaces the sync configuration. This push writes the mappings one at a time (one mapping was named with -i, or the tree keeps the mappings that applications own in their own folders) and deletes none, so there is nothing to preview. Leave --dry-run out to push.",
+  "stderr": "--dry-run only shows what a push of all the mappings would replace and delete, because it replaces the sync configuration. This push writes the mappings one at a time (one mapping was named with -i, or the tree keeps the mappings that applications own in their own folders) and deletes none, so there is nothing to preview. Leave --dry-run out to push.",
   "stdout": "",
 }
 `;
@@ -1349,7 +1335,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that holds a placeholder that -E fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1409,8 +1395,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that holds a placeholder that nothing fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   No value found for placeholder "ZION_NOT_SET"
 1 of 1 mapping failed:
@@ -1437,8 +1422,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that holds a reference to an ESV: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing zionToMatrix
   Configuration names an ESV placeholder (&{esv.zion.description}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
     Error reading ESV variables
@@ -1478,7 +1462,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that holds a secret in the clear: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1539,7 +1523,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that holds an escaped placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1599,8 +1583,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that holds no id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   The file of the script in "onCreate" does not exist.
 1 of 1 mapping failed:
@@ -1626,8 +1609,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that holds the id of a mapping configuration, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): matrixToOracle, oracleToZion
@@ -1659,8 +1641,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that holds the id of a mapping configuration, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing zionToMatrix
   it is a mapping configuration, and the replacement of the sync configuration does not write one
 1 of 1 mapping failed:
@@ -1685,8 +1666,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that is not JSON next to good ones: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/matrixToOracle/matrixToOracle.json
   Error parsing JSON from sync/mappings/matrixToOracle/matrixToOracle.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -1725,8 +1705,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that is not JSON, and the object that is named is not in the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/matrixToOracle/matrixToOracle.json
   Error parsing JSON from sync/mappings/matrixToOracle/matrixToOracle.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -1753,8 +1732,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that is not JSON, one other object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The file sync/mappings/matrixToOracle/matrixToOracle.json cannot be read as the JSON of a connector mapping, and the connector mapping that was named is in another file, so it was left alone.",
+  "stderr": "The file sync/mappings/matrixToOracle/matrixToOracle.json cannot be read as the JSON of a connector mapping, and the connector mapping that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -1868,8 +1846,7 @@ return { name: 'oracleToZion' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that names an ESV that the tenant does not hold, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): matrixToOracle, oracleToZion
@@ -1896,8 +1873,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that names an ESV that the tenant does not hold, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing zionToMatrix
   Configuration names an ESV placeholder (&{esv.zion.description}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
     Error reading ESV variables
@@ -1936,8 +1912,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file whose id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   The file sync/mappings/zionToMatrix/zionToMatrix.json holds no name that is a text.
 1 of 1 mapping failed:
@@ -1963,8 +1938,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping folder named like the folder of the dry run that holds a mapping, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): frodo-dry-run, zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): none
@@ -1993,7 +1967,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping folder named like the folder of the dry run that holds a mapping, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2080,8 +2054,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping folder named like the folder of the dry run that is not JSON, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): frodo-dry-run
@@ -2120,8 +2093,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping folder named like the folder of the dry run that is not JSON, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/frodo-dry-run/frodo-dry-run.json
   Error parsing JSON from sync/mappings/frodo-dry-run/frodo-dry-run.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -2152,8 +2124,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping folder that is a link out of the tree, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): matrixToOracle, oracleToZion
@@ -2191,8 +2162,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping folder that is a link out of the tree, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/matrixToOracle/matrixToOracle.json
   Error reading file sync/mappings/matrixToOracle/matrixToOracle.json
     The link 'sync/mappings/matrixToOracle' leads out of the folder of the file set.
@@ -2223,7 +2193,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping is named and the tenant holds no sync configuration: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2281,7 +2251,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping is named and the tenant holds others that the folder lacks: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2394,7 +2364,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping whose file holds the id of a mapping configuration, and the mapping is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2448,8 +2418,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a name that holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Connector mapping '../other' not found: no folder of sync/mappings holds the name '../other'.",
+  "stderr": "Connector mapping '../other' not found: no folder of sync/mappings holds the name '../other'.",
   "stdout": "",
 }
 `;
@@ -2474,8 +2443,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a name that is ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing mappings from files
+  "stderr": "Error importing mappings from files
 '..' does not name an object: an id or a name is not a path",
   "stdout": "",
 }
@@ -2501,8 +2469,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Connector mapping 'ToMatrix' not found: no folder of sync/mappings holds the name 'ToMatrix'.",
+  "stderr": "Connector mapping 'ToMatrix' not found: no folder of sync/mappings holds the name 'ToMatrix'.",
   "stdout": "",
 }
 `;
@@ -2527,8 +2494,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a name that is only the start of the name of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Connector mapping 'zion' not found: no folder of sync/mappings holds the name 'zion'.",
+  "stderr": "Connector mapping 'zion' not found: no folder of sync/mappings holds the name 'zion'.",
   "stdout": "",
 }
 `;
@@ -2553,8 +2519,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script file that is missing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   The file of the script in "onCreate" does not exist.
 1 of 1 mapping failed:
@@ -2580,8 +2545,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script file that is not there, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): matrixToOracle, oracleToZion
@@ -2612,8 +2576,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script file that is not there, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   The file of the script in "onCreate" does not exist.
 1 of 1 mapping failed:
@@ -2637,8 +2600,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that goes up three levels: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file reference '../../../outside.js' must stay inside the config folder.
@@ -2667,8 +2629,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that goes up with a backslash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file reference '..\\outside.js' must stay inside the config folder.
@@ -2697,7 +2658,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that is a file of the IDM server (script/x.js): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2755,7 +2716,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that is a path inside its folder, and the file is there (scripts/x.js): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2814,8 +2775,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that is an absolute path: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file reference '/etc/hosts' must stay inside the config folder.
@@ -2844,7 +2804,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder, and another mapping is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2960,13 +2920,11 @@ return { name: 'oracleToZion' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder, and the mapping is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
-  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
-    The file reference '../outside.js' must stay inside the config folder.
+  The file sync/mappings/zionToMatrix/zionToMatrix.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.
 1 of 1 mapping failed:
-  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '../outside.js' must stay inside the config folder.",
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file sync/mappings/zionToMatrix/zionToMatrix.json cannot be used: a script of the mapping refers to a file outside the folder of the mapping.",
   "stdout": "",
 }
 `;
@@ -2988,8 +2946,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder, nested in a property: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file reference '../outside.js' must stay inside the config folder.
@@ -3018,8 +2975,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file reference '../outside.js' must stay inside the config folder.
@@ -3047,7 +3003,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that starts with ./, and the file is there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3106,7 +3062,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that starts with ~/: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3164,8 +3120,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that starts with a drive letter: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file reference 'C:\\x.js' must stay inside the config folder.
@@ -3194,8 +3149,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script that leaves the folder, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): matrixToOracle, oracleToZion
@@ -3228,8 +3182,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script that leaves the folder, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file reference '../outside.js' must stay inside the config folder.
@@ -3255,8 +3208,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a stale copy of a file next to it, and another object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing oracleToZion
   Nothing was sent: the sync configuration is replaced only when every folder of the file set can be used, and another one cannot.
 Error importing connector mappings
@@ -3297,7 +3249,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a stale copy of a file next to it, and the other object is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3414,8 +3366,7 @@ return { name: 'oracleToZion' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: an object that is not in the folder (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Connector mapping 'no-such-object' not found: no folder of sync/mappings holds the name 'no-such-object'.",
+  "stderr": "Connector mapping 'no-such-object' not found: no folder of sync/mappings holds the name 'no-such-object'.",
   "stdout": "",
 }
 `;
@@ -3440,7 +3391,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3557,7 +3508,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3674,7 +3625,7 @@ return { name: 'oracleToZion' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the file of a mapping itself leaves the folder, and the mapping is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3790,8 +3741,7 @@ return { name: 'oracleToZion' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the file of a mapping itself leaves the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file reference '../../outside.js' must stay inside the config folder.
@@ -3821,8 +3771,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the file of the object that is named is not JSON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error parsing JSON from sync/mappings/zionToMatrix/zionToMatrix.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -3849,7 +3798,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder holds every mapping that the tenant holds and one more: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3937,8 +3886,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder of the mappings holds a file and no mapping folder, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): none
   added (only in the folder): none
   deleted (only on the tenant): zionToMatrix, matrixToOracle
@@ -3966,8 +3914,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder of the mappings holds a file and no mapping folder, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Nothing was sent: the file set holds no mapping, and replacing the sync configuration with an empty list would delete every mapping.",
   "stdout": "",
 }
@@ -3988,8 +3935,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder of the mappings holds nothing, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): none
   added (only in the folder): none
   deleted (only on the tenant): zionToMatrix, matrixToOracle
@@ -4015,8 +3961,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder of the mappings holds nothing, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Nothing was sent: the file set holds no mapping, and replacing the sync configuration with an empty list would delete every mapping.",
   "stdout": "",
 }
@@ -4035,8 +3980,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder of the type holds nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Nothing was sent: the file set holds no mapping, and replacing the sync configuration with an empty list would delete every mapping.",
   "stdout": "",
 }
@@ -4057,8 +4001,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder of the type is missing, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-No connector mappings to import: the folder 'sync/mappings' does not exist.",
+  "stderr": "No connector mappings to import: the folder 'sync/mappings' does not exist.",
   "stdout": "",
 }
 `;
@@ -4076,8 +4019,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder of the type is missing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-No connector mappings to import: the folder 'sync/mappings' does not exist.",
+  "stderr": "No connector mappings to import: the folder 'sync/mappings' does not exist.",
   "stdout": "",
 }
 `;
@@ -4095,8 +4037,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): matrixToOracle
   added (only in the folder): zionToMatrix
   deleted (only on the tenant): oracleToZion
@@ -4125,8 +4066,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced, and -y and -d are given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): matrixToOracle
   added (only in the folder): zionToMatrix
   deleted (only on the tenant): oracleToZion
@@ -4155,7 +4095,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4213,8 +4153,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Refusing to delete 2 connector mappings that the tenant holds and the folder sync/mappings lacks (matrixToOracle, oracleToZion) without confirmation: there is no interactive terminal to ask. Pass -y/--yes to delete without asking, or --dry-run to only show what would be deleted.
+  "stderr": "Refusing to delete 2 connector mappings that the tenant holds and the folder sync/mappings lacks (matrixToOracle, oracleToZion) without confirmation: there is no interactive terminal to ask. Pass -y/--yes to delete without asking, or --dry-run to only show what would be deleted.
 Nothing was sent.",
   "stdout": "",
 }
@@ -4238,8 +4177,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the name given is the name of a file and not the id that the file holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Connector mapping 'matrixToOracle' not found: no folder of sync/mappings holds the name 'matrixToOracle'.",
+  "stderr": "Connector mapping 'matrixToOracle' not found: no folder of sync/mappings holds the name 'matrixToOracle'.",
   "stdout": "",
 }
 `;
@@ -4260,8 +4198,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the sync configuration of the tenant cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error reading the mappings of the tenant
+  "stderr": "Error reading the mappings of the tenant
 Error reading sync mappings
   Error reading config entity sync
     Network error:
@@ -4292,7 +4229,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the sync configuration of the tenant holds a list of mappings that is a text: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4352,8 +4289,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the sync configuration of the tenant holds no list of mappings, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): none
   added (only in the folder): zionToMatrix
   deleted (only on the tenant): none
@@ -4381,7 +4317,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the sync configuration of the tenant holds no list of mappings, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4439,7 +4375,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the sync configuration of the tenant holds no list of mappings: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4499,8 +4435,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds a mapping that has no name, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): 1 mapping without a name
@@ -4527,8 +4462,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds a mapping that has no name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Refusing to delete 1 connector mapping that the tenant holds and the folder sync/mappings lacks (1 mapping without a name) without confirmation: there is no interactive terminal to ask. Pass -y/--yes to delete without asking, or --dry-run to only show what would be deleted.
+  "stderr": "Refusing to delete 1 connector mapping that the tenant holds and the folder sync/mappings lacks (1 mapping without a name) without confirmation: there is no interactive terminal to ask. Pass -y/--yes to delete without asking, or --dry-run to only show what would be deleted.
 Nothing was sent.",
   "stdout": "",
 }
@@ -4552,8 +4486,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds a mapping that the folder lacks and two that have no name, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): matrixToOracle and 2 mappings without a name
@@ -4580,8 +4513,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds a mapping that the folder lacks and two that have no name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Refusing to delete 3 connector mappings that the tenant holds and the folder sync/mappings lacks (matrixToOracle and 2 mappings without a name) without confirmation: there is no interactive terminal to ask. Pass -y/--yes to delete without asking, or --dry-run to only show what would be deleted.
+  "stderr": "Refusing to delete 3 connector mappings that the tenant holds and the folder sync/mappings lacks (matrixToOracle and 2 mappings without a name) without confirmation: there is no interactive terminal to ask. Pass -y/--yes to delete without asking, or --dry-run to only show what would be deleted.
 Nothing was sent.",
   "stdout": "",
 }
@@ -4605,8 +4537,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds mappings that the folder lacks, and a file of the folder is not JSON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/matrixToOracle/matrixToOracle.json
   Error parsing JSON from sync/mappings/matrixToOracle/matrixToOracle.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -4639,7 +4570,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds no sync configuration: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4698,8 +4629,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant refuses a write: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing matrixToOracle
   Error replacing the mappings of the sync configuration
     Network error:
@@ -4846,8 +4776,7 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tree uses the application layout and an application owns one object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-mapping zionToMatrix is owned by application "zion-app" (realm alpha) and is pushed by "push apps".",
+  "stderr": "mapping zionToMatrix is owned by application "zion-app" (realm alpha) and is pushed by "push apps".",
   "stdout": "",
 }
 `;
@@ -5056,8 +4985,7 @@ return { name: 'oracleToZion' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tree uses the application layout and the one object that is named is owned: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-mapping zionToMatrix is owned by application "zion-app" (realm alpha) and is pushed by "push apps".",
+  "stderr": "mapping zionToMatrix is owned by application "zion-app" (realm alpha) and is pushed by "push apps".",
   "stdout": "",
 }
 `;
@@ -5084,8 +5012,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tree uses the application layout, an application owns one object, and a file next to the others is not JSON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/broken/broken.json
   Error parsing JSON from sync/mappings/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -5298,8 +5225,7 @@ return { name: 'oracleToZion' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: two files that hold one id and the id is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file sync/mappings/zionToMatrix/zionToMatrix.json holds the same name as the file sync/mappings/zionToMatrix-old/zionToMatrix-old.json.
@@ -5334,8 +5260,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: two files that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/matrixToOracle/matrixToOracle.json
   Error reading file sync/mappings/matrixToOracle/matrixToOracle.json
     The file sync/mappings/matrixToOracle/matrixToOracle.json holds the same name as the file sync/mappings/zionToMatrix/zionToMatrix.json.
@@ -5369,8 +5294,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: two folders that hold one name, and --dry-run is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  "stderr": "The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
   replaced (in both): zionToMatrix
   added (only in the folder): none
   deleted (only on the tenant): matrixToOracle, oracleToZion
@@ -5410,8 +5334,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: two folders that hold one name, and -y is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
+  "stderr": "Error importing connector mappings
 Error processing sync/mappings/zionToMatrix/zionToMatrix.json
   Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
     The file sync/mappings/zionToMatrix/zionToMatrix.json holds the same name as the file sync/mappings/zzz/zzz.json.
@@ -5444,8 +5367,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
+  "stderr": "connector definitions 'provisioner.openicf/\${ZION_ID}': its id holds a placeholder opener, which an id never holds
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 1 of 2 connectors failed:
   - provisioner.openicf/\${ZION_ID}: its id holds a placeholder opener, which an id never holds",
@@ -5500,8 +5422,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that is only the end of the name of an object (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-Connector definition 'csv' not found.",
+  "stderr": "Connector definition 'csv' not found.",
   "stdout": "",
 }
 `;
@@ -5521,8 +5442,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that is only the start of the name of an object (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-Connector definition 'zion' not found.",
+  "stderr": "Connector definition 'zion' not found.",
   "stdout": "",
 }
 `;
@@ -5542,8 +5462,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name too long for a file name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.6be9990a} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "connector definitions 'provisioner.openicf/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.6be9990a} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
@@ -5627,8 +5546,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a secret that the tenant has encrypted, and one in the clear: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zion.csv.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zion.csv.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.sharedKey.nested is not written: the file has the reference &{esv.connector.zion.csv.sharedkey.nested} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.token is not written: the file has the reference &{esv.connector.zion.csv.token} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
@@ -5687,8 +5605,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a tenant that holds none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-No connector definitions found to export.",
+  "stderr": "No connector definitions found to export.",
   "stdout": "",
 }
 `;
@@ -5708,8 +5625,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: an object named ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/..': its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "connector definitions 'provisioner.openicf/..': its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 1 of 2 connectors failed:
   - provisioner.openicf/..: its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
@@ -5764,8 +5680,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: an object that does not exist (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-Connector definition 'no-such-object' not found.",
+  "stderr": "Connector definition 'no-such-object' not found.",
   "stdout": "",
 }
 `;
@@ -5785,8 +5700,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: an object whose name holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/a/b': its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "connector definitions 'provisioner.openicf/a/b': its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 1 of 2 connectors failed:
   - provisioner.openicf/a/b: its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
@@ -5841,8 +5755,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
@@ -5958,8 +5871,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
@@ -6075,8 +5987,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
+  "stderr": "connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -6128,8 +6039,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
+  "stderr": "connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -6181,8 +6091,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: text with a placeholder and with an escaped one: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
+  "stderr": "connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -6235,8 +6144,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the connector servers are listed among the connectors: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
+  "stderr": "connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -6288,8 +6196,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the file of an object is a folder and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 Error exporting connector definitions
@@ -6380,8 +6287,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the file of an object is a folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 Error exporting connector definitions
@@ -6471,8 +6377,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the files of an object are replaced and the file of another is left as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
+  "stderr": "connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -6526,8 +6431,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the folder of the type already holds a stray file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
@@ -6645,8 +6549,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the tenant cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-Error exporting connector definitions
+  "stderr": "Error exporting connector definitions
 Error reading connectors
   Error reading config entities by type
     Network error:
@@ -6674,8 +6577,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the tree uses the application layout and the tenant cannot tell what applications own: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-Error pulling connectors
+  "stderr": "Error pulling connectors
 HTTP client error
   Code: ERR_BAD_REQUEST
   Status: 404",
@@ -6701,8 +6603,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-connector definitions 'provisioner.openicf/Collide': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.collide.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "connector definitions 'provisioner.openicf/Collide': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.collide.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 connector definitions 'provisioner.openicf/collide': another object has the same file name (the name is kept by 'provisioner.openicf/Collide')
 connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 1 of 3 connectors failed:
@@ -6789,7 +6690,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds a placeholder that -E fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6859,8 +6760,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds a placeholder that nothing fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/zion-csv.json
   No value found for placeholder "ZION_NOT_SET"
 1 of 1 connector failed:
@@ -6884,8 +6784,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds a reference to an ESV: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing provisioner.openicf/zion-csv
   Configuration names an ESV placeholder (&{esv.connector.zion-csv.password}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
     Error reading ESV variables
@@ -6923,7 +6822,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds a secret in the clear: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6977,7 +6876,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds an escaped placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7047,8 +6946,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds no id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/zion-csv.json
   The file sync/connectors/zion-csv.json holds no _id.
 1 of 1 connector failed:
@@ -7072,8 +6970,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/matrix-ldap.json
   Error parsing JSON from sync/connectors/matrix-ldap.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -7197,8 +7094,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON next to good ones: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/matrix-ldap.json
   Error parsing JSON from sync/connectors/matrix-ldap.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -7321,8 +7217,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON, and the object that is named is not in the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/matrix-ldap.json
   Error parsing JSON from sync/connectors/matrix-ldap.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -7348,8 +7243,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON, one other object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-The file sync/connectors/matrix-ldap.json cannot be read as the JSON of a connector definition, and the connector definition that was named is in another file, so it was left alone.",
+  "stderr": "The file sync/connectors/matrix-ldap.json cannot be read as the JSON of a connector definition, and the connector definition that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -7419,8 +7313,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file whose id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/zion-csv.json
   The file sync/connectors/zion-csv.json does not hold an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 1 of 1 connector failed:
@@ -7444,7 +7337,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a folder next to the files whose name ends in .json: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7609,8 +7502,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition '../other' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/../other'.",
+  "stderr": "Connector definition '../other' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/../other'.",
   "stdout": "",
 }
 `;
@@ -7632,8 +7524,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that is ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error pushing connector ..
+  "stderr": "Error pushing connector ..
 '..' does not name an object: an id or a name is not a path",
   "stdout": "",
 }
@@ -7656,8 +7547,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition 'csv' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/csv'.",
+  "stderr": "Connector definition 'csv' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/csv'.",
   "stdout": "",
 }
 `;
@@ -7679,8 +7569,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that is only the start of the name of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition 'zion' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/zion'.",
+  "stderr": "Connector definition 'zion' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/zion'.",
   "stdout": "",
 }
 `;
@@ -7702,8 +7591,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a stale copy of a file next to it, and another object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/zion-csv-old.json
   Error reading file sync/connectors/zion-csv-old.json
     The file sync/connectors/zion-csv-old.json holds the same _id as the file sync/connectors/zion-csv.json.
@@ -7784,7 +7672,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a stale copy of a file next to it, and the other object is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7855,8 +7743,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: an object that is not in the folder (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition 'no-such-object' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/no-such-object'.",
+  "stderr": "Connector definition 'no-such-object' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/no-such-object'.",
   "stdout": "",
 }
 `;
@@ -7878,7 +7765,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8043,7 +7930,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8114,8 +8001,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the file of the object that is named is not JSON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/zion-csv.json
   Error parsing JSON from sync/connectors/zion-csv.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -8141,8 +8027,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the folder of the type holds nothing but a folder whose name ends in .json: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-No connector definition files found in ./sync/connectors.",
+  "stderr": "No connector definition files found in ./sync/connectors.",
   "stdout": "",
 }
 `;
@@ -8160,8 +8045,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the folder of the type holds nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-No connector definition files found in ./sync/connectors.",
+  "stderr": "No connector definition files found in ./sync/connectors.",
   "stdout": "",
 }
 `;
@@ -8179,8 +8063,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the folder of the type is missing, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-No connector definition folder found: ./sync/connectors does not exist.",
+  "stderr": "No connector definition folder found: ./sync/connectors does not exist.",
   "stdout": "",
 }
 `;
@@ -8198,8 +8081,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the folder of the type is missing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-No connector definition folder found: ./sync/connectors does not exist.",
+  "stderr": "No connector definition folder found: ./sync/connectors does not exist.",
   "stdout": "",
 }
 `;
@@ -8217,8 +8099,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the name given is the name of a file and not the id that the file holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition 'matrix-ldap' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/matrix-ldap'.",
+  "stderr": "Connector definition 'matrix-ldap' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/matrix-ldap'.",
   "stdout": "",
 }
 `;
@@ -8238,8 +8119,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the tenant refuses a write and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing provisioner.openicf/matrix-ldap
   Error updating connector matrix-ldap
     Network error:
@@ -8415,8 +8295,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the tenant refuses a write: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing provisioner.openicf/matrix-ldap
   Error updating connector matrix-ldap
     Network error:
@@ -8591,8 +8470,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the tree uses the application layout and an application owns one object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-connector zion-csv is owned by application "zion-app" (realm alpha) and is pushed by "push apps".",
+  "stderr": "connector zion-csv is owned by application "zion-app" (realm alpha) and is pushed by "push apps".",
   "stdout": "",
 }
 `;
@@ -8712,8 +8590,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the tree uses the application layout and the one object that is named is owned: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-connector zion-csv is owned by application "zion-app" (realm alpha) and is pushed by "push apps".",
+  "stderr": "connector zion-csv is owned by application "zion-app" (realm alpha) and is pushed by "push apps".",
   "stdout": "",
 }
 `;
@@ -8737,8 +8614,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the tree uses the application layout, an application owns one object, and a file next to the others is not JSON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/broken.json
   Error parsing JSON from sync/connectors/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -8863,8 +8739,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: two files that hold one id and the id is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/zion-csv-old.json
   Error reading file sync/connectors/zion-csv-old.json
     The file sync/connectors/zion-csv-old.json holds the same _id as the file sync/connectors/zion-csv.json.
@@ -8896,8 +8771,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: two files that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connector definitions
+  "stderr": "Error importing connector definitions
 Error processing sync/connectors/matrix-ldap.json
   Error reading file sync/connectors/matrix-ldap.json
     The file sync/connectors/matrix-ldap.json holds the same _id as the file sync/connectors/zion-csv.json.
@@ -8928,8 +8802,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name in another case than the name of an object (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Remote proxy 'Matrix-proxy' not found.",
+  "stderr": "Remote proxy 'Matrix-proxy' not found.",
   "stdout": "",
 }
 `;
@@ -8949,8 +8822,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name of 300 characters (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Remote proxy 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' not found.",
+  "stderr": "Remote proxy 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' not found.",
   "stdout": "",
 }
 `;
@@ -8970,8 +8842,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
+  "stderr": "remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
 1 of 1 remote proxy failed:
   - external.idm/bad name: its name is not a name that a remote proxy can have",
   "stdout": "",
@@ -8991,21 +8862,19 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and failures are allowed (-i): what the command printed 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and fails although failures are allowed (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
+  "stderr": "remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
 1 of 1 remote proxy failed:
-  - external.idm/bad name: its name is not a name that a remote proxy can have
-The exit code stays 0 because --allow-failures was given.",
+  - external.idm/bad name: its name is not a name that a remote proxy can have",
   "stdout": "",
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and failures are allowed (-i): what the tenant and the tree saw 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that IDM cannot read back is named and fails although failures are allowed (-i): what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'external.idm/'",
@@ -9017,8 +8886,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that holds a placeholder is named (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/\${ZION_ID}': its name is not a name that a remote proxy can have
+  "stderr": "remote proxies 'external.idm/\${ZION_ID}': its name is not a name that a remote proxy can have
 1 of 1 remote proxy failed:
   - external.idm/\${ZION_ID}: its name is not a name that a remote proxy can have",
   "stdout": "",
@@ -9040,8 +8908,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/\${ZION_ID}': its name is not a name that a remote proxy can have
+  "stderr": "remote proxies 'external.idm/\${ZION_ID}': its name is not a name that a remote proxy can have
 remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 1 of 2 remote proxies failed:
@@ -9075,8 +8942,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that holds a slash (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Remote proxy 'a/b' not found.",
+  "stderr": "Remote proxy 'a/b' not found.",
   "stdout": "",
 }
 `;
@@ -9096,8 +8962,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is .. (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Remote proxy '..' not found.",
+  "stderr": "Remote proxy '..' not found.",
   "stdout": "",
 }
 `;
@@ -9117,8 +8982,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is only the end of the name of an object (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Remote proxy 'proxy' not found.",
+  "stderr": "Remote proxy 'proxy' not found.",
   "stdout": "",
 }
 `;
@@ -9138,8 +9002,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is only the start of the name of an object (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Remote proxy 'zion' not found.",
+  "stderr": "Remote proxy 'zion' not found.",
   "stdout": "",
 }
 `;
@@ -9159,8 +9022,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name too long for a file name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': its name is not a name that a remote proxy can have
+  "stderr": "remote proxies 'external.idm/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': its name is not a name that a remote proxy can have
 remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 1 of 2 remote proxies failed:
@@ -9194,8 +9056,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a proxy that holds a name that IDM cannot read back: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
+  "stderr": "remote proxies 'external.idm/bad name': its name is not a name that a remote proxy can have
 remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 1 of 2 remote proxies failed:
@@ -9229,8 +9090,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a proxy that holds an address with a fixed host: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/zion-proxy': The host of instanceUrl and tokenEndpoint is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
@@ -9262,8 +9122,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a secret that the tenant has encrypted, and one in the clear: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/zion-proxy': The value of clientSecret is not written: the file has the reference &{esv.remote.proxy.zion.proxy.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/zion-proxy': The value of clientSecret is not written: the file has the reference &{esv.remote.proxy.zion.proxy.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
@@ -9294,8 +9153,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a tenant that holds none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-No remote proxies found.",
+  "stderr": "No remote proxies found.",
   "stdout": "",
 }
 `;
@@ -9315,8 +9173,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: an object named ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/..': its name is not a name that a remote proxy can have
+  "stderr": "remote proxies 'external.idm/..': its name is not a name that a remote proxy can have
 remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 1 of 2 remote proxies failed:
@@ -9350,8 +9207,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: an object that does not exist (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Remote proxy 'no-such-object' not found.",
+  "stderr": "Remote proxy 'no-such-object' not found.",
   "stdout": "",
 }
 `;
@@ -9371,8 +9227,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: an object whose name holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/a/b': its name is not a name that a remote proxy can have
+  "stderr": "remote proxies 'external.idm/a/b': its name is not a name that a remote proxy can have
 remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 1 of 2 remote proxies failed:
@@ -9406,8 +9261,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
@@ -9460,8 +9314,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
@@ -9514,8 +9367,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
@@ -9546,8 +9398,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: text with a placeholder and with an escaped one: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
@@ -9579,8 +9430,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the file of an object is a folder and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
@@ -9630,8 +9480,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the file of an object is a folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
@@ -9680,8 +9529,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the files of an object are replaced and the file of another is left as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/zion-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.",
   "stdout": "",
 }
@@ -9714,8 +9562,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the folder of the type already holds a stray file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/matrix-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.matrix.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/matrix-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 remote proxies 'external.idm/oracle-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.oracle.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/oracle-proxy': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
@@ -9770,8 +9617,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the second of two names that differ only in case is named (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/collide': another object has the same file name (the name is kept by 'external.idm/Collide')
+  "stderr": "remote proxies 'external.idm/collide': another object has the same file name (the name is kept by 'external.idm/Collide')
 1 of 1 remote proxy failed:
   - external.idm/collide: another object has the same file name",
   "stdout": "",
@@ -9793,8 +9639,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: the tenant cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-Error exporting remote proxies
+  "stderr": "Error exporting remote proxies
 Error reading remote proxies
   Error reading config entities by type
     Network error:
@@ -9822,8 +9667,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
-remote proxies 'external.idm/Collide': The value of password is not written: the file has the reference &{esv.remote.proxy.collide.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+  "stderr": "remote proxies 'external.idm/Collide': The value of password is not written: the file has the reference &{esv.remote.proxy.collide.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 remote proxies 'external.idm/Collide': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 remote proxies 'external.idm/collide': another object has the same file name (the name is kept by 'external.idm/Collide')
 remote proxies 'external.idm/zion-proxy': The value of password is not written: the file has the reference &{esv.remote.proxy.zion.proxy.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
@@ -9868,7 +9712,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds a placeholder that -E fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9916,8 +9760,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds a placeholder that nothing fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/zion-proxy.json
   No value found for placeholder "ZION_NOT_SET"
 1 of 1 remote proxy failed:
@@ -9941,8 +9784,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds a reference to an ESV: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing external.idm/zion-proxy
   Configuration names an ESV placeholder (&{esv.remote.proxy.zion-proxy.password}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
     Error reading ESV variables
@@ -9980,7 +9822,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds a secret in the clear: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10013,7 +9855,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds an escaped placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10061,8 +9903,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds no id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/zion-proxy.json
   The file remote-proxies/zion-proxy.json holds no _id.
 1 of 1 remote proxy failed:
@@ -10086,8 +9927,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/matrix-proxy.json
   Error parsing JSON from remote-proxies/matrix-proxy.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -10167,8 +10007,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON next to good ones: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/matrix-proxy.json
   Error parsing JSON from remote-proxies/matrix-proxy.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -10247,8 +10086,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON, and the object that is named is not in the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/matrix-proxy.json
   Error parsing JSON from remote-proxies/matrix-proxy.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -10274,8 +10112,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON, one other object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-The file remote-proxies/matrix-proxy.json cannot be read as the JSON of a remote proxy, and the remote proxy that was named is in another file, so it was left alone.",
+  "stderr": "The file remote-proxies/matrix-proxy.json cannot be read as the JSON of a remote proxy, and the remote proxy that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -10323,8 +10160,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file whose id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/zion-proxy.json
   The file remote-proxies/zion-proxy.json does not hold an id of this type: it is not the prefix "external.idm/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 1 of 1 remote proxy failed:
@@ -10348,7 +10184,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a folder next to the files whose name ends in .json: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10447,8 +10283,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy '../other' not found: no file in remote-proxies holds the _id 'external.idm/../other'.",
+  "stderr": "Remote proxy '../other' not found: no file in remote-proxies holds the _id 'external.idm/../other'.",
   "stdout": "",
 }
 `;
@@ -10470,8 +10305,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that is ..: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 '..' does not name an object: an id or a name is not a path",
   "stdout": "",
 }
@@ -10494,8 +10328,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy 'proxy' not found: no file in remote-proxies holds the _id 'external.idm/proxy'.",
+  "stderr": "Remote proxy 'proxy' not found: no file in remote-proxies holds the _id 'external.idm/proxy'.",
   "stdout": "",
 }
 `;
@@ -10517,8 +10350,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that is only the start of the name of an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy 'zion' not found: no file in remote-proxies holds the _id 'external.idm/zion'.",
+  "stderr": "Remote proxy 'zion' not found: no file in remote-proxies holds the _id 'external.idm/zion'.",
   "stdout": "",
 }
 `;
@@ -10540,8 +10372,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a stale copy of a file next to it, and another object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/zion-proxy-old.json
   Error reading file remote-proxies/zion-proxy-old.json
     The file remote-proxies/zion-proxy-old.json holds the same _id as the file remote-proxies/zion-proxy.json.
@@ -10600,7 +10431,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a stale copy of a file next to it, and the other object is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10649,8 +10480,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: an object that is not in the folder (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy 'no-such-object' not found: no file in remote-proxies holds the _id 'external.idm/no-such-object'.",
+  "stderr": "Remote proxy 'no-such-object' not found: no file in remote-proxies holds the _id 'external.idm/no-such-object'.",
   "stdout": "",
 }
 `;
@@ -10672,7 +10502,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10771,7 +10601,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10820,8 +10650,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the file of the object that is named is not JSON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/zion-proxy.json
   Error parsing JSON from remote-proxies/zion-proxy.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -10847,8 +10676,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the folder of the type holds nothing but a folder whose name ends in .json: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-No remote proxy files found in remote-proxies.",
+  "stderr": "No remote proxy files found in remote-proxies.",
   "stdout": "",
 }
 `;
@@ -10866,8 +10694,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the folder of the type holds nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-No remote proxy files found in remote-proxies.",
+  "stderr": "No remote proxy files found in remote-proxies.",
   "stdout": "",
 }
 `;
@@ -10885,8 +10712,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the folder of the type is missing, one object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-No remote proxy files found in remote-proxies.",
+  "stderr": "No remote proxy files found in remote-proxies.",
   "stdout": "",
 }
 `;
@@ -10904,8 +10730,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the folder of the type is missing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-No remote proxy files found in remote-proxies.",
+  "stderr": "No remote proxy files found in remote-proxies.",
   "stdout": "",
 }
 `;
@@ -10923,8 +10748,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the name given is the name of a file and not the id that the file holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy 'matrix-proxy' not found: no file in remote-proxies holds the _id 'external.idm/matrix-proxy'.",
+  "stderr": "Remote proxy 'matrix-proxy' not found: no file in remote-proxies holds the _id 'external.idm/matrix-proxy'.",
   "stdout": "",
 }
 `;
@@ -10944,8 +10768,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the tenant refuses a write and failures are allowed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing external.idm/matrix-proxy
   Error updating remote proxy matrix-proxy
     Network error:
@@ -11055,8 +10878,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the tenant refuses a write: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing external.idm/matrix-proxy
   Error updating remote proxy matrix-proxy
     Network error:
@@ -11165,7 +10987,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the tree uses the application layout and an application owns one object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -11266,7 +11088,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the tree uses the application layout and the one object that is named is owned: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -11317,8 +11139,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: two files that hold one id and the id is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/zion-proxy-old.json
   Error reading file remote-proxies/zion-proxy-old.json
     The file remote-proxies/zion-proxy-old.json holds the same _id as the file remote-proxies/zion-proxy.json.
@@ -11350,8 +11171,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: two files that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error importing remote proxies
+  "stderr": "Error importing remote proxies
 Error processing remote-proxies/matrix-proxy.json
   Error reading file remote-proxies/matrix-proxy.json
     The file remote-proxies/matrix-proxy.json holds the same _id as the file remote-proxies/zion-proxy.json.

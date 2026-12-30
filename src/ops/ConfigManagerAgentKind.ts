@@ -27,6 +27,7 @@ import { realmList } from '../utils/configtree/FrConfig';
 import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { fileNameOf, realmFolderOf } from '../utils/ConfigTreePath';
 import { refuseListedId } from '../utils/ListedId';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import {
@@ -34,7 +35,11 @@ import {
   printMessage,
   verboseMessage,
 } from '../utils/terminal/Console';
-import { pullToFolder, pushFromFolder } from './FileSetRuns';
+import {
+  namingLinkedFolders,
+  pullToFolder,
+  pushFromFolder,
+} from './FileSetRuns';
 
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const { readJsonFile, getFilePath, getWorkingDirectory } = frodo.utils;
@@ -419,9 +424,11 @@ export async function pushAgentKindFileSet(
       printMessage(rootRealmMessage(kind), 'info');
       return true;
     }
-    const tree = await fsFileSetReader(getWorkingDirectory()).listDirectory(
+    // the folder of a realm that is a link that cannot be followed is listed, so that it fails and is not left out
+    const tree = await namingLinkedFolders(
+      fsFileSetReader(getWorkingDirectory()),
       'realms'
-    );
+    ).listDirectory('realms');
     if (tree === undefined) {
       printMessage(
         `There is no 'realms' folder in '${getWorkingDirectory()}', so there are no ${kind.plural} to push.`,
@@ -450,7 +457,13 @@ export async function pushAgentKindFileSet(
       async (reader) => {
         try {
           const outcomes = await push(
-            readerOfKind(reader, kind, name, seen, inspectFile),
+            readerOfKind(
+              namingLinkedFolders(reader, 'realms'),
+              kind,
+              name,
+              seen,
+              inspectFile
+            ),
             name ? realms[0] : realm
           );
           seen.outcomes = outcomes.length;
@@ -517,6 +530,8 @@ export interface DeleteSettings {
   realm?: string;
   dryRun?: boolean;
   allowFailures?: boolean;
+  /** For a delete of all, why an object is kept (a preset): it is named and not deleted. */
+  keep?: KeepRule;
 }
 
 /** The objects to delete in one realm. */
@@ -654,7 +669,7 @@ async function selectAgentKindToDelete(
 export async function deleteAgentKind(
   kind: AgentKindSpec,
   hooks: DeleteHooks,
-  { name, realm, dryRun = false, allowFailures = false }: DeleteSettings
+  { name, realm, dryRun = false, allowFailures = false, keep }: DeleteSettings
 ): Promise<boolean> {
   const run = new OperationRun({ unit: kind.label, allowFailures });
   try {
@@ -670,7 +685,13 @@ export async function deleteAgentKind(
     let found = 0;
     for (const { realm: currentRealm, realmDir, ids } of selected.selections) {
       state.setRealm(currentRealm);
-      for (const id of ids) {
+      for (const id of withoutKept(
+        ids,
+        kind.label,
+        name === undefined ? keep : undefined,
+        (one) => ({ id: one }),
+        ` in realm '${printable(realmDir)}'`
+      )) {
         found++;
         if (
           refuseListedId({

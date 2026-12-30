@@ -35,13 +35,13 @@ export default function setup() {
     .addOption(
       new Option(
         '--folders',
-        'New trees get one folder per application (the default).'
+        'New trees get one folder per application (the default). Cannot be used with --kind-paths.'
       ).conflicts(['kindPaths'])
     )
     .addOption(
       new Option(
         '--kind-paths',
-        'New trees keep every object at the path of its own kind, as before applications.'
+        'New trees keep every object at the path of its own kind, as before applications. Cannot be used with --folders.'
       ).conflicts(['folders'])
     )
     .addHelpText(

@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import confirm from '@inquirer/confirm';
 import {
   frodo,
   FrodoError,
@@ -14,12 +13,20 @@ import {
   type ManagedObjectSchemaPropertyFields as SchemaPropertyFields,
   type SyncSkeleton,
 } from '@rockcarver/frodo-lib';
+import { confirmChange } from '../utils/BulkDeleteGuard';
 import {
+  exportedFilePath,
   extractDataToFile,
+  extractedObjectFolder,
   getExtractedData,
   getExtractedJsonData,
 } from '../utils/Config';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseLinksOutBelow } from '../utils/configtree/TreeLinks';
+import { idPath, nameInStem } from '../utils/ConfigTreePath';
+import { canPrompt } from '../utils/interactive/PromptGateState';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
 import {
   createObjectTable,
@@ -30,10 +37,24 @@ import {
   stopProgressIndicator,
 } from '../utils/terminal/Console';
 import {
+  createFileEncrypter,
+  getWithOpenedSecrets,
+  isEncryptedSecret,
+  warnNotExtracted,
+} from './ExportSecretsOps';
+import {
+  configWritesOf,
+  guardOfConfigWrites,
+  sayWouldImport,
+  type ImportGate,
+  type ReplacementSource,
+} from './IdmReplacementGuard';
+import {
   getLegacyMappingsFromFiles,
   writeMappingJsonToDirectory,
   writeSyncJsonToDirectory,
 } from './MappingOps';
+import type { ReplacementGuard } from './ReplacementGuard';
 
 const {
   buildManagedObjectSchemaRelationshipPropertyPayload:
@@ -50,14 +71,8 @@ const {
   toManagedObjectSchemaRelationshipReverseFields: toReverseDescriptorFields,
 } = frodo.idm.managed.schema;
 
-const {
-  getFilePath,
-  getTypedFilename,
-  readFiles,
-  getWorkingDirectory,
-  saveJsonToFile,
-  saveToFile,
-} = frodo.utils;
+const { getFilePath, getTypedFilename, readFiles, getWorkingDirectory } =
+  frodo.utils;
 
 const {
   readConfigEntities,
@@ -342,21 +357,28 @@ export async function exportManagedObjectToFile(
   extract: boolean = false
 ): Promise<boolean> {
   try {
-    const exportData = (await readSubConfigEntity(
-      'managed',
-      name
-    )) as ObjectSkeleton;
-    if (extract && extractManagedObjectScriptsToDirectory(exportData)) {
-      const fileName = getTypedFilename(name, 'managed');
-      saveJsonToFile(
-        exportData,
-        getFilePath(`${name}/${fileName}`, true),
-        false
-      );
-      return true;
+    const encrypter = createFileEncrypter();
+    // a read, not an export of the library: its secrets are encrypted here, before anything of it is written
+    const exportData = encrypter.encrypt(
+      (await readSubConfigEntity('managed', name)) as ObjectSkeleton
+    );
+    if (extract) {
+      // the folder of the object, which its references are relative to
+      const folder = nameInStem(name, '');
+      if (extractManagedObjectScriptsToDirectory(exportData, folder)) {
+        const fileName = getTypedFilename(name, 'managed');
+        saveJsonToFile(
+          exportData,
+          exportedFilePath(`${folder}/${fileName}`),
+          false
+        );
+        encrypter.report();
+        return true;
+      }
     }
     const fileName = file || getTypedFilename(name, 'managed');
     saveJsonToFile(exportData, getFilePath(fileName, true), false);
+    encrypter.report();
     return true;
   } catch (error) {
     printError(error, `Error exporting config managed object ${name}`);
@@ -488,7 +510,7 @@ export async function exportAllConfigEntitiesToFiles(
             'idm',
             obj,
             '_id',
-            getFilePath(`${id}.idm.json`, true),
+            exportedFilePath(`${idPath(id, '.idm.json')}.idm.json`),
             includeMeta,
             keepModifiedProperties
           );
@@ -565,17 +587,101 @@ function singleImportCallback(): {
   };
 }
 
+/** Where the data of an import of one file comes from, in the words of a question. */
+function fileSource(filePath: string): ReplacementSource {
+  return { source: `file ${printable(filePath)}`, inSource: 'in the file' };
+}
+
+/**
+ * The configuration objects that an import of many writes: those that the entities file names, or all of them.
+ * @param {Record<string, unknown>} entities the objects, by id
+ * @param {string[]} wanted the ids of the entities file; empty for all
+ * @returns {Record<string, unknown>} the objects that are written
+ */
+function selectedEntities(
+  entities: Record<string, unknown>,
+  wanted: string[]
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(entities ?? {}).filter(
+      ([id]) => id !== 'meta' && (!wanted?.length || wanted.includes(id))
+    )
+  );
+}
+
+/**
+ * The gate of `idm schema object import`: it asks before the import deletes anything that the configuration that it writes
+ * holds (`guardOfConfigWrites`), and then, as it always did, before it changes the schema of a type. When nobody can be asked,
+ * both say what they found, so that nobody gives `-y` having seen one of them only. A dry run shows the plan and names the
+ * types whose schema the file defines, and asks nothing.
+ * @param {ReplacementGuard} guard what the command line said
+ * @returns {ImportGate} the gate
+ */
+export function schemaImportGate(guard: ReplacementGuard): ImportGate {
+  return async (entities, from) => {
+    const managed = entities.managed as
+      { objects?: { name: string; schema?: unknown }[] } | undefined;
+    const schemaTypes = getSchemaBearingObjectNames(managed?.objects || []);
+    warnSchemaChanges(schemaTypes);
+    const outcome = await guardOfConfigWrites(
+      configWritesOf(entities, from),
+      guard
+    );
+    // a person who said no is not asked a second question
+    if (guard.dryRun || (outcome === 'refused' && canPrompt())) return outcome;
+    if (
+      schemaTypes.length > 0 &&
+      !(await confirmSchemaChange(guard.yes === true))
+    ) {
+      printMessage('Import aborted.', 'warn');
+      return 'refused';
+    }
+    return outcome;
+  };
+}
+
+/**
+ * Says which managed object types an import defines the schema of.
+ * @param {string[]} names the types; nothing is said when there is none
+ */
+export function warnSchemaChanges(names: string[]): void {
+  if (names.length === 0) return;
+  printMessage(
+    '\nThis import defines the schema of the following managed object type(s), not just their configuration:',
+    'warn'
+  );
+  for (const name of names) {
+    printMessage(`  - ${name}`, 'warn');
+  }
+}
+
+/**
+ * The question about a change of the schema of a managed object type.
+ * @param {boolean} yes true if `-y` was given
+ * @returns {Promise<boolean>} true if the import may go on; a refusal has been printed otherwise
+ */
+export function confirmSchemaChange(yes: boolean): Promise<boolean> {
+  return confirmChange({
+    question:
+      '\nSchema changes affect every existing and future record of that managed object type. Continue?',
+    yes,
+    hint: 'Pass -y/--yes to proceed with this schema change non-interactively.',
+  });
+}
+
 /**
  * Import an IDM configuration object by id from file.
  * @param {string} entityId the configuration object to import
  * @param {string} file optional file to import
  * @param {boolean} validate True to validate script hooks. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent (`deletionGate`). Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importConfigEntityByIdFromFile(
   entityId: string,
   file?: string,
-  validate: boolean = false
+  validate: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   try {
     if (!file) {
@@ -596,7 +702,7 @@ export async function importConfigEntityByIdFromFile(
       const syncData = getLegacyMappingsFromFiles([
         {
           content: fileData,
-          path: `${filePath.substring(0, filePath.lastIndexOf('/'))}/sync.idm.json`,
+          path: `${path.dirname(filePath)}/sync.idm.json`,
         },
       ]);
       importData = { idm: { sync: syncData } };
@@ -604,7 +710,7 @@ export async function importConfigEntityByIdFromFile(
       const managedData = getManagedObjectsFromFiles([
         {
           content: fileData,
-          path: `${filePath.substring(0, filePath.lastIndexOf('/'))}/managed.idm.json`,
+          path: `${path.dirname(filePath)}/managed.idm.json`,
         },
       ]);
       importData = { idm: { managed: managedData } };
@@ -615,6 +721,18 @@ export async function importConfigEntityByIdFromFile(
         const baseDir = path.dirname(filePath);
         resolveAllExtractedScriptsForImport(entity, baseDir);
         importData.idm[entityId] = entity;
+      }
+    }
+
+    if (gate) {
+      const written = Object.fromEntries(
+        Object.entries(importData.idm ?? {}).filter(([id]) => id === entityId)
+      );
+      const outcome = await gate(written, fileSource(filePath));
+      if (outcome === 'refused') return false;
+      if (outcome === 'preview') {
+        sayWouldImport(Object.keys(written));
+        return true;
       }
     }
 
@@ -644,12 +762,14 @@ export async function importConfigEntityByIdFromFile(
  * which entity it is with its `_id`. When both are given, they must agree.
  * @param {string} file the file to import. Default: `<id>.json`, see {@link getRawConfigEntityFilename}
  * @param {boolean} validate True to validate script hooks. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent (`deletionGate`). Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importRawConfigEntityFromFile(
   entityId?: string,
   file?: string,
-  validate: boolean = false
+  validate: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   let filePath: string;
   let indicatorId: string;
@@ -693,6 +813,15 @@ export async function importRawConfigEntityFromFile(
       );
     }
     const entity = { ...parsed, _id: id } as IdObjectSkeletonInterface;
+
+    if (gate) {
+      const outcome = await gate({ [id]: entity }, fileSource(filePath));
+      if (outcome === 'refused') return false;
+      if (outcome === 'preview') {
+        sayWouldImport([id]);
+        return true;
+      }
+    }
 
     indicatorId = createProgressIndicator(
       'indeterminate',
@@ -758,21 +887,25 @@ export async function deleteConfigEntityById(
  * Import first IDM configuration object from file.
  * @param {string} file optional file to import
  * @param {boolean} validate True to validate script hooks. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent (`deletionGate`). Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importFirstConfigEntityFromFile(
   file: string,
-  validate: boolean = false
+  validate: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   const filePath = getFilePath(file);
   let indicatorId: string;
-  try {
-    indicatorId = createProgressIndicator(
+  // drawn once nothing is asked any more: a question and a spinner do not share the terminal
+  const startIndicator = () => {
+    indicatorId ??= createProgressIndicator(
       'indeterminate',
       0,
       `Importing ${filePath}...`
     );
-
+  };
+  try {
     const fileData = fs.readFileSync(
       path.resolve(process.cwd(), filePath),
       'utf8'
@@ -785,6 +918,7 @@ export async function importFirstConfigEntityFromFile(
       .map(([, val]) => val) as IdObjectSkeletonInterface[];
 
     if (allEntities.length === 0) {
+      startIndicator();
       stopProgressIndicator(indicatorId, `No items to import.`, 'success');
       return true;
     }
@@ -817,6 +951,16 @@ export async function importFirstConfigEntityFromFile(
       ]);
     }
 
+    if (gate) {
+      const outcome = await gate(importData.idm, fileSource(filePath));
+      if (outcome === 'refused') return false;
+      if (outcome === 'preview') {
+        sayWouldImport(Object.keys(importData.idm));
+        return true;
+      }
+    }
+
+    startIndicator();
     const imported = singleImportCallback();
     await importConfigEntities(
       importData,
@@ -836,6 +980,7 @@ export async function importFirstConfigEntityFromFile(
     );
     return !imported.failed();
   } catch (error) {
+    startIndicator();
     stopProgressIndicator(indicatorId, `Error importing ${filePath}.`, 'fail');
     printError(error);
   }
@@ -851,29 +996,47 @@ export async function importFirstConfigEntityFromFile(
  * @param {string} entitiesFile JSON file that specifies the config entities to export/import
  * @param {boolean} validate True to validate script hooks. Default: false
  * @param {boolean} allowFailures true to report entities that could not be imported but still succeed. Default: false
+ * @param {ImportGate} gate optional: what is asked before anything is sent (`deletionGate`). Default: nothing
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importAllConfigEntitiesFromFile(
   file: string,
   entitiesFile?: string,
   validate: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'config entity', allowFailures });
   let indicatorId: string;
   let filePath;
+  // drawn once nothing is asked any more: a question and a spinner do not share the terminal
+  const startIndicator = () => {
+    indicatorId ??= createProgressIndicator(
+      'indeterminate',
+      0,
+      `Importing config entities from ${filePath}...`
+    );
+  };
   try {
     filePath = getFilePath(file);
     const baseDir = path.dirname(filePath);
     const importData = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     assertIdmExport(importData, filePath, undefined, 'all');
     resolveAllExtractedScriptsForImport(importData, baseDir);
-    indicatorId = createProgressIndicator(
-      'indeterminate',
-      0,
-      `Importing config entities from ${filePath}...`
-    );
     const options = getIdmImportExportOptions(entitiesFile);
+    if (gate) {
+      const written = selectedEntities(
+        importData.idm,
+        options.entitiesToExportOrImport
+      );
+      const outcome = await gate(written, fileSource(filePath));
+      if (outcome === 'refused') return false;
+      if (outcome === 'preview') {
+        sayWouldImport(Object.keys(written));
+        return run.finish();
+      }
+    }
+    startIndicator();
     await importConfigEntities(
       importData as ConfigEntityExportInterface,
       undefined,
@@ -893,6 +1056,7 @@ export async function importAllConfigEntitiesFromFile(
     return run.finish();
   } catch (error) {
     // not an item failure: the file could not be read or the import could not start
+    startIndicator();
     stopProgressIndicator(
       indicatorId,
       `Error importing config entities from ${filePath}.`,
@@ -933,11 +1097,13 @@ export function getSchemaBearingObjectNames(
  * Import an individual managed object from a file
  * @param {string} file the file containing the managed object
  * @param {boolean} validate True to validate script hooks. Default: false
+ * @param {boolean} dryRun True to send nothing and say what would be imported. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importManagedObjectFromFile(
   file: string,
-  validate: boolean = false
+  validate: boolean = false,
+  dryRun: boolean = false
 ): Promise<boolean> {
   let indicatorId: string;
   let filePath: string;
@@ -947,6 +1113,13 @@ export async function importManagedObjectFromFile(
     const importData = JSON.parse(fileData);
     const baseDir = path.dirname(filePath);
     resolveAllExtractedScriptsForImport(importData, baseDir);
+    if (dryRun) {
+      printMessage(
+        `Dry run: nothing was sent. The import would merge the managed object type ${printable(importData.name)} into the managed configuration; no type is deleted.`,
+        'info'
+      );
+      return true;
+    }
     indicatorId = createProgressIndicator(
       'indeterminate',
       0,
@@ -975,34 +1148,33 @@ export async function importManagedObjectFromFile(
   return false;
 }
 
+/** The members of the definition of a property that give it a value. */
+const DEFINITION_VALUE_MEMBERS = new Set(['default', 'defaultValue']);
+
 /**
- * Prints a warning and asks for confirmation before a schema-affecting
- * change, unless skipConfirmation is set. Refuses (rather than hanging on a
- * readline call with nowhere to read from) if stdin isn't an interactive
- * terminal and skipConfirmation wasn't passed. Mirrors the confirmation gate
- * `frodo idm schema object import` already uses.
- * @param {string} warning warning message printed before the prompt
- * @param {string} question the yes/no question to prompt
- * @param {boolean} skipConfirmation true to skip the prompt and proceed
- * @return {Promise<boolean>} a promise that resolves to true if the change should proceed
+ * The definition of a property as a question shows it: no secret of it is printed. The mask of the library hides what a
+ * member holds by its name and what is a secret by its shape. A property that is called like a secret may also give it
+ * a value in its definition, which the names inside do not tell, so there the values of the definition are hidden too.
+ * @param {string} propertyName the name of the property
+ * @param {unknown} definition the definition; it is not changed
+ * @returns {unknown} what may be printed
  */
-async function confirmChange(
-  warning: string,
-  question: string,
-  skipConfirmation: boolean
-): Promise<boolean> {
-  printMessage(warning, 'warn');
-  if (skipConfirmation) {
-    return true;
-  }
-  if (!process.stdin.isTTY) {
-    printMessage(
-      '\nRefusing to prompt for confirmation without an interactive terminal. Use -y/--yes to proceed non-interactively.',
-      'error'
-    );
-    return false;
-  }
-  return confirm({ message: question, default: false });
+function shownDefinition(propertyName: string, definition: unknown): unknown {
+  const { maskSecrets } = frodo.utils.secrets;
+  // the mask hides a member of such a name whole, which would leave nothing to compare
+  const namedLikeSecret =
+    typeof (
+      maskSecrets({ [propertyName]: definition }) as Record<string, unknown>
+    )?.[propertyName] === 'string';
+  return maskSecrets(
+    namedLikeSecret
+      ? JSON.parse(
+          JSON.stringify(definition, (member, value) =>
+            DEFINITION_VALUE_MEMBERS.has(member) ? '<redacted>' : value
+          )
+        )
+      : definition
+  );
 }
 
 /** One row of a property table: `path` is the property's dot-path (just its own name, when not nested under --recursive). */
@@ -1514,13 +1686,13 @@ export async function updateManagedObjectSchemaPropertyCli(
       ...overrides,
     };
     const propertyData = buildSchemaPropertyPayload(leafName, mergedFields);
-    const warning = `Current:\n${JSON.stringify(current, null, 2)}\nProposed:\n${JSON.stringify(propertyData, null, 2)}`;
+    const warning = `Current:\n${JSON.stringify(shownDefinition(leafName, current), null, 2)}\nProposed:\n${JSON.stringify(shownDefinition(leafName, propertyData), null, 2)}`;
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        `Update property "${path.join('.')}" on managed object type "${type}"? This affects every instance of that type. Continue? (y|n):`,
-        skipConfirmation
-      ))
+        question: `Update property "${path.join('.')}" on managed object type "${type}"? This affects every instance of that type. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Update aborted.', 'warn');
       return false;
@@ -1556,6 +1728,30 @@ export async function updateManagedObjectSchemaPropertyCli(
 }
 
 /**
+ * Write the definition of a property, read from the tenant, to a file. It is a read and not an export of the library, so
+ * its secrets are encrypted here. The rules of secrets read a definition as one under `properties`, where the managed
+ * object holds it, and it is looked at there.
+ * @param {string} propertyName the name of the property
+ * @param {unknown} property the definition
+ * @param {string} filePath the file to write
+ */
+function savePropertyDefinition(
+  propertyName: string,
+  property: unknown,
+  filePath: string
+): void {
+  const encrypter = createFileEncrypter();
+  saveJsonToFile(
+    encrypter.encrypt({ properties: { [propertyName]: property } }).properties[
+      propertyName
+    ] as object,
+    filePath,
+    false
+  );
+  encrypter.report();
+}
+
+/**
  * Export a single schema property definition to a local file. Available on
  * any deployment type -- reads the whole type definition (via the raw
  * `managed` config entity, not the dedicated per-type schema endpoint,
@@ -1588,7 +1784,7 @@ export async function exportManagedObjectSchemaPropertyToFile(
     }
     const fileName =
       file || getTypedFilename(`${type}-${propertyName}`, 'managed.property');
-    saveJsonToFile(property, getFilePath(fileName, true), false);
+    savePropertyDefinition(propertyName, property, getFilePath(fileName, true));
     return true;
   } catch (error) {
     printError(
@@ -1634,22 +1830,26 @@ export async function importManagedObjectSchemaPropertyFromFile(
     }
     const current = typeConfig.schema.properties?.[propertyName];
     if (current) {
-      const warning = `Current:\n${JSON.stringify(current, null, 2)}\nProposed:\n${JSON.stringify(propertyData, null, 2)}`;
+      const warning = `Current:\n${JSON.stringify(shownDefinition(propertyName, current), null, 2)}\nProposed:\n${JSON.stringify(shownDefinition(propertyName, propertyData), null, 2)}`;
       if (
-        !(await confirmChange(
+        !(await confirmChange({
           warning,
-          `Import property "${propertyName}" on managed object type "${type}", overwriting its current definition? This affects every instance of that type. Continue? (y|n):`,
-          skipConfirmation
-        ))
+          question: `Import property "${propertyName}" on managed object type "${type}", overwriting its current definition? This affects every instance of that type. Continue? (y|n):`,
+          yes: skipConfirmation,
+        }))
       ) {
         printMessage('Import aborted.', 'warn');
         return false;
       }
     }
+    // the definition is merged into the type and written with it, so its encrypted secrets are opened here, where the file
+    // is: the library opens one only where an export wrote it, and an export wrote it under `properties`. After the
+    // question, so that nothing is opened for what is only shown
     setSchemaProperty(
       typeConfig.schema as unknown as PropertyContainer,
       propertyName,
-      propertyData
+      getWithOpenedSecrets({ properties: { [propertyName]: propertyData } })
+        .properties[propertyName]
     );
     indicatorId = createProgressIndicator(
       'indeterminate',
@@ -1721,11 +1921,11 @@ export async function deleteManagedObjectSchemaPropertyCli(
     }
     const warning = `This permanently deletes property "${path.join('.')}" from managed object type "${type}".`;
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        `Delete property "${path.join('.')}" from managed object type "${type}"? This affects every instance of that type. Continue? (y|n):`,
-        skipConfirmation
-      ))
+        question: `Delete property "${path.join('.')}" from managed object type "${type}"? This affects every instance of that type. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Delete aborted.', 'warn');
       return false;
@@ -2031,11 +2231,11 @@ export async function updateManagedObjectSchemaRelationshipPropertyCli(
       warning += `\nCurrent (${reverseIdentity.type}.${reverseIdentity.propertyName}, reverse):\n${JSON.stringify(reverseCurrent, null, 2)}\nProposed:\n${JSON.stringify(reversePayload, null, 2)}`;
     }
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        `Update relationship "${propertyName}" on managed object type "${type}"${withReverse ? ' and its reverse side' : ''}? This affects every instance of that type. Continue? (y|n):`,
-        skipConfirmation
-      ))
+        question: `Update relationship "${propertyName}" on managed object type "${type}"${withReverse ? ' and its reverse side' : ''}? This affects every instance of that type. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Update aborted.', 'warn');
       return false;
@@ -2100,7 +2300,7 @@ export async function exportManagedObjectSchemaRelationshipPropertyToFile(
     const fileName =
       file ||
       getTypedFilename(`${type}-${propertyName}`, 'managed.relationship');
-    saveJsonToFile(property, getFilePath(fileName, true), false);
+    savePropertyDefinition(propertyName, property, getFilePath(fileName, true));
     return true;
   } catch (error) {
     printError(
@@ -2139,13 +2339,13 @@ export async function importManagedObjectSchemaRelationshipPropertyFromFile(
     const propertyData = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     const current = await tryReadRelationshipProperty(type, propertyName);
     if (current) {
-      const warning = `Current:\n${JSON.stringify(current, null, 2)}\nProposed:\n${JSON.stringify(propertyData, null, 2)}`;
+      const warning = `Current:\n${JSON.stringify(shownDefinition(propertyName, current), null, 2)}\nProposed:\n${JSON.stringify(shownDefinition(propertyName, propertyData), null, 2)}`;
       if (
-        !(await confirmChange(
+        !(await confirmChange({
           warning,
-          `Import relationship "${propertyName}" on managed object type "${type}", overwriting its current definition? This affects every instance of that type. Continue? (y|n):`,
-          skipConfirmation
-        ))
+          question: `Import relationship "${propertyName}" on managed object type "${type}", overwriting its current definition? This affects every instance of that type. Continue? (y|n):`,
+          yes: skipConfirmation,
+        }))
       ) {
         printMessage('Import aborted.', 'warn');
         return false;
@@ -2156,7 +2356,12 @@ export async function importManagedObjectSchemaRelationshipPropertyFromFile(
       0,
       `Importing relationship "${propertyName}" on "${type}" from ${filePath}...`
     );
-    await updateManagedObjectSchemaProperty(type, propertyName, propertyData);
+    await updateManagedObjectSchemaProperty(
+      type,
+      propertyName,
+      getWithOpenedSecrets({ properties: { [propertyName]: propertyData } })
+        .properties[propertyName]
+    );
     stopProgressIndicator(
       indicatorId,
       `Imported relationship "${propertyName}" on "${type}".`,
@@ -2241,11 +2446,11 @@ export async function deleteManagedObjectSchemaRelationshipPropertyCli(
     }
     warning += `\nThis removes the relationship definition only.`;
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        `Delete relationship "${propertyName}" from managed object type "${type}"${withReverse ? ' and its reverse side' : ''}? This affects every instance of that type. Continue? (y|n):`,
-        skipConfirmation
-      ))
+        question: `Delete relationship "${propertyName}" from managed object type "${type}"${withReverse ? ' and its reverse side' : ''}? This affects every instance of that type. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Delete aborted.', 'warn');
       return false;
@@ -2299,11 +2504,12 @@ export async function createManagedObjectType(
   let indicatorId: string;
   try {
     if (
-      !(await confirmChange(
-        `This creates the new managed object type "${type}".`,
-        'Schema changes affect every instance of this managed object type. Continue? (y|n):',
-        skipConfirmation
-      ))
+      !(await confirmChange({
+        warning: `This creates the new managed object type "${type}".`,
+        question:
+          'Schema changes affect every instance of this managed object type. Continue? (y|n):',
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Create aborted.', 'warn');
       return false;
@@ -2389,11 +2595,12 @@ export async function updateManagedObjectTypeCli(
     };
     const warning = `This updates the managed object type "${type}".\nCurrent:\n${JSON.stringify(current, null, 2)}\nProposed:\n${JSON.stringify(proposed, null, 2)}`;
     if (
-      !(await confirmChange(
+      !(await confirmChange({
         warning,
-        'Schema changes affect every instance of this managed object type. Continue? (y|n):',
-        skipConfirmation
-      ))
+        question:
+          'Schema changes affect every instance of this managed object type. Continue? (y|n):',
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Update aborted.', 'warn');
       return false;
@@ -2738,11 +2945,11 @@ export async function deleteManagedObjectTypeCli(
       return false;
     }
     if (
-      !(await confirmChange(
-        `This permanently deletes managed object type "${type}".`,
-        `Delete managed object type "${type}"? This cannot be undone. Continue? (y|n):`,
-        skipConfirmation
-      ))
+      !(await confirmChange({
+        warning: `This permanently deletes managed object type "${type}".`,
+        question: `Delete managed object type "${type}"? This cannot be undone. Continue? (y|n):`,
+        yes: skipConfirmation,
+      }))
     ) {
       printMessage('Delete aborted.', 'warn');
       return false;
@@ -2790,22 +2997,45 @@ export async function deleteManagedObjectTypeCli(
 export async function importAllConfigEntitiesFromFiles(
   entitiesFile?: string,
   validate: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  gate?: ImportGate
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'config entity', allowFailures });
   let indicatorId: string;
   const baseDirectory = getWorkingDirectory();
+  // drawn once nothing is asked any more: a question and a spinner do not share the terminal
+  const startIndicator = () => {
+    indicatorId ??= createProgressIndicator(
+      'indeterminate',
+      0,
+      `Importing config entities from ${baseDirectory}...`
+    );
+  };
   try {
     const importData = await getIdmImportDataFromIdmDirectory(
       baseDirectory,
       run
     );
-    indicatorId = createProgressIndicator(
-      'indeterminate',
-      0,
-      `Importing config entities from ${baseDirectory}...`
-    );
     const options = getIdmImportExportOptions(entitiesFile);
+    if (gate) {
+      const written = selectedEntities(
+        importData.idm,
+        options.entitiesToExportOrImport
+      );
+      const outcome = await gate(written, {
+        source: `directory ${printable(baseDirectory)}`,
+        inSource: 'in the directory',
+      });
+      if (outcome === 'preview') {
+        sayWouldImport(Object.keys(written));
+        return run.finish();
+      }
+      if (outcome === 'refused') {
+        if (run.hasFailures) run.finish();
+        return false;
+      }
+    }
+    startIndicator();
     await importConfigEntities(
       importData as ConfigEntityExportInterface,
       undefined,
@@ -2825,6 +3055,7 @@ export async function importAllConfigEntitiesFromFiles(
     return run.finish();
   } catch (error) {
     // not an item failure: the directory could not be read or the import could not start
+    startIndicator();
     stopProgressIndicator(
       indicatorId,
       `Error importing config entities from ${baseDirectory}.`,
@@ -2862,6 +3093,8 @@ export async function getIdmImportDataFromIdmDirectory(
   run?: OperationRun
 ): Promise<ConfigEntityExportInterface> {
   const importData = { idm: {} } as ConfigEntityExportInterface;
+  // every file below the directory is read: none through a link that leads out of it
+  refuseLinksOutBelow(directory, directory);
   const idmConfigFiles = await readFiles(directory);
   idmConfigFiles.forEach((f) => (f.path = f.path.replace(/\/$/, '')));
   // a file that cannot be read is one failed item (the entities of a good file are counted when they are imported)
@@ -3002,17 +3235,16 @@ export function writeManagedJsonToDirectory(
     }
     attempt(object.name, () => {
       const fileName = getTypedFilename(object.name, 'managed');
+      // the folder of the object, which the list refers to
+      const folder = nameInStem(object.name, '');
       if (
         extract &&
-        extractManagedObjectScriptsToDirectory(
-          object,
-          `${directory}/${object.name}`
-        )
+        extractManagedObjectScriptsToDirectory(object, `${directory}/${folder}`)
       ) {
         objectPaths.push(
           extractDataToFile(
             object,
-            `${object.name}/${fileName}`,
+            `${folder}/${fileName}`,
             directory,
             keepModifiedProperties
           )
@@ -3045,16 +3277,16 @@ export function writeManagedJsonToDirectory(
  */
 export function extractManagedObjectScriptsToDirectory(
   object: ObjectSkeleton,
-  directory: string = object.name
+  directory: string = nameInStem(object.name, '')
 ): boolean {
-  const scripts = findIdmScripts(object);
+  const scripts = extractableScripts(object, object.name);
   if (!scripts.length) return false;
   for (const script of scripts) {
     const managedObjectPath = script.path
       .replace('schema.', '')
       .replaceAll('properties.', '');
     const sourceObj = getObjectByPath(object, script.path);
-    const objectFileName = `${managedObjectPath}.${script.type}`;
+    const objectFileName = `${nameInStem(managedObjectPath, `.${script.type}`)}.${script.type}`;
     sourceObj.source = extractDataToFile(
       script.source,
       objectFileName,
@@ -3081,12 +3313,13 @@ export function writeIdmObjectToDirectory(
 ) {
   let filePath;
   if (extract && extractIdmScriptsToDirectory(object, directory)) {
-    filePath = getFilePath(
-      `${directory}/${object._id}/${getTypedFilename(object._id.split('/').pop(), 'idm')}`,
-      true
+    filePath = exportedFilePath(
+      `${directory}/${idPath(object._id, '')}/${getTypedFilename(object._id.split('/').pop(), 'idm')}`
     );
   } else {
-    filePath = getFilePath(`${directory}/${object._id}.idm.json`, true);
+    filePath = exportedFilePath(
+      `${directory}/${idPath(object._id, '.idm.json')}.idm.json`
+    );
   }
   const directoryPath = path.dirname(filePath);
   if (!fs.existsSync(directoryPath))
@@ -3111,22 +3344,21 @@ export function extractIdmScriptsToDirectory(
   object: IdObjectSkeletonInterface,
   directory: string
 ): boolean {
-  const scripts = findIdmScripts(object);
+  const scripts = extractableScripts(object, object._id);
   if (!scripts.length) return false;
   for (const script of scripts) {
-    let objectFileName;
     let sourceObject;
+    const stem = script.path || object._id.split('/').pop();
+    const objectFileName = `${nameInStem(stem, `.${script.type}`)}.${script.type}`;
     if (!script.path) {
-      objectFileName = `${object._id.split('/').pop()}.${script.type}`;
       sourceObject = object;
     } else {
-      objectFileName = `${script.path}.${script.type}`;
       sourceObject = getObjectByPath(object, script.path);
     }
     sourceObject.source = extractDataToFile(
       script.source,
       objectFileName,
-      `${directory}/${object._id}`
+      `${directory}/${idPath(object._id, '')}`
     );
   }
   return true;
@@ -3155,10 +3387,7 @@ export function getManagedObjectsFromFiles(
   if (managedFiles.length === 1) {
     const jsonData = JSON.parse(managedFiles[0].content);
     const managedData = jsonData.managed ?? jsonData.idm?.managed;
-    const managedJsonDir = managedFiles[0].path.substring(
-      0,
-      managedFiles[0].path.indexOf('/managed.idm.json')
-    );
+    const managedJsonDir = path.dirname(managedFiles[0].path);
     if (managedData?.objects) {
       for (const object of managedData.objects) {
         let resolvedObject: any;
@@ -3169,7 +3398,7 @@ export function getManagedObjectsFromFiles(
         }
         resolveAllExtractedScriptsForImport(
           resolvedObject,
-          `${managedJsonDir}/${resolvedObject.name}`
+          extractedObjectFolder(managedJsonDir, object, resolvedObject.name)
         );
         managed.objects.push(resolvedObject);
       }
@@ -3230,6 +3459,23 @@ export function getObjectByPathExcludeLast(obj: any, path: string): any {
   const keys = path.split('.');
   keys.pop();
   return getObjectByPath(obj, keys.join('.'));
+}
+
+/**
+ * The scripts of an object that can have a file of their own. A script that is encrypted stays in the file of its
+ * object: a file of it would be the source in the clear, or a file that no import reads.
+ * @param {any} object The object
+ * @param {string} name What the object is called, for the message
+ * @returns {MatchResult[]} the scripts to extract
+ */
+export function extractableScripts(object: any, name: string): MatchResult[] {
+  const scripts = findIdmScripts(object);
+  warnNotExtracted(
+    scripts
+      .filter((script) => isEncryptedSecret(script.source))
+      .map((script) => (script.path ? `${name} (${script.path})` : name))
+  );
+  return scripts.filter((script) => !isEncryptedSecret(script.source));
 }
 
 /**

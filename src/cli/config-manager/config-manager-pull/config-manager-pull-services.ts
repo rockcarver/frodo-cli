@@ -1,5 +1,5 @@
-import { configManagerExportServices } from '../../../configManagerOps/FrConfigServiceOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportServices } from '../../../ops/configManager/FrConfigServiceOps';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';

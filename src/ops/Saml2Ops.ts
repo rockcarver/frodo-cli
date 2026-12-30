@@ -8,6 +8,15 @@ import {
   type Saml2ProviderSkeleton,
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
+import {
+  saveJsonToFile,
+  saveTextToFile,
+} from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -22,9 +31,8 @@ import {
   updateProgressIndicator,
 } from '../utils/terminal/Console';
 
-const { decodeBase64, saveTextToFile, getFilePath, getWorkingDirectory } =
-  frodo.utils;
-const { getTypedFilename, saveJsonToFile, getRealmString } = frodo.utils;
+const { decodeBase64, getFilePath, getWorkingDirectory } = frodo.utils;
+const { getTypedFilename, getRealmString } = frodo.utils;
 const {
   readSaml2ProviderStubs,
   readSaml2Provider,
@@ -482,6 +490,7 @@ export async function importSaml2ProvidersFromFiles(
   for (const file of jsonFiles) {
     let fileData: Saml2ExportInterface;
     try {
+      refuseImportLinkOut(file);
       fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (error) {
       printError(error, `Error importing providers from ${file}`);
@@ -529,6 +538,39 @@ export async function deleteSaml2ProviderById(
     printError(error);
   }
   return false;
+}
+
+/**
+ * Preview the delete of all entity providers
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteSaml2Providers(
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll({
+    kind: 'entity provider',
+    plural: 'entity providers',
+    read: async () =>
+      (await readSaml2ProviderStubs()).sort((a, b) =>
+        a.entityId.localeCompare(b.entityId)
+      ),
+    nameOf: (stub) => stub.entityId,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one entity provider
+ * @param {string} entityId entity id
+ * @returns {Promise<boolean>} true if the provider is there, false otherwise
+ */
+export async function previewDeleteSaml2Provider(
+  entityId: string
+): Promise<boolean> {
+  return previewDeleteOne('entity provider', entityId, () =>
+    readSaml2ProviderStub(entityId)
+  );
 }
 
 /**

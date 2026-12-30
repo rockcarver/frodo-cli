@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { assertInside, sameOnAnyFileSystem } from '../ConfigTreePath';
+import { isThere } from './TreeLinks';
 
 /**
  * The part that the file-system reader and writer of a file set (FsFileSetReader.ts and
@@ -116,6 +117,8 @@ export async function containerOf(
   try {
     real = await fs.promises.realpath(resolved);
   } catch (error) {
+    // a folder that is a link that cannot be followed is not a folder that is not there: this throws, and names the link
+    isThere(resolved);
     if (
       !create &&
       (codeOf(error) === 'ENOENT' || codeOf(error) === 'ENOTDIR')

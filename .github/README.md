@@ -97,6 +97,31 @@ the same console as a local browser page behind a one-time sign-in link.
 
 See [The frodo JS shell](../docs/SHELL.md) for the full guide.
 
+### Direct Configuration Control
+
+On an Identity Cloud environment that has Direct Configuration Control, open a
+session, work in it with `--dcc`, then apply or abort it:
+
+```console
+frodo dcc session init <host>
+frodo dcc session state <host>                       # until the session is initialized
+frodo journey import --dcc -i Login -f Login.journey.json <host>
+frodo config push all-static --dcc -y -D ./config <host>
+frodo dcc session apply <host>
+```
+
+With `--dcc`, frodo sends the header `X-Configuration-Type: mutable` with every
+request to static configuration, reads and writes, and with no other request. A
+read with `--dcc` shows the session's copy of the configuration; a read without
+it shows what the environment serves, which changes when the session is applied.
+The header goes to AM global configuration, realm scripts and realm
+configuration (not agents, OAuth2 clients, SAML providers or circles of trust),
+custom node types, and IDM configuration and schema. The option works with every
+command of an Identity Cloud tenant, so a fix can be made with `journey import`
+or `script import` as well as with a pipeline. Frodo never adds the header by
+itself: it does not look for an open session, and the option is not saved as a
+default.
+
 ### Based on Frodo Library 5.x
 
 [Frodo Library 5.x](https://github.com/rockcarver/frodo-lib?tab=readme-ov-file#frodo-library-5x---rockcarverfrodo-lib)
@@ -251,12 +276,29 @@ which sub-commands each family offers.
 | &emsp;`secret`             | 1.0.0 | [Cloud-only] Manage secrets.                                          | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `create, set, version`                    |
 | &emsp;&emsp;`version`      | 1.0.0 | [Cloud-only] Manage secret versions.                                  | :white_check_mark: |                    |                    |                    | :white_check_mark: | `activate, create, deactivate`            |
 | &emsp;`variable`           | 1.0.0 | [Cloud-only] Manage variables.                                        | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `create, set`                             |
-| `frodo feature`            | 4.9.0 | [Cloud-only] Manage features (e.g. groups, aiagent, am/2fa/profiles). |                    | :white_check_mark: |                    |                    | :white_check_mark: | `install, validate`                       |
+| `frodo feature`            | 4.9.0 | [Cloud-only] Manage IDM and cloud features (e.g. groups, remote-mcp). |                    | :white_check_mark: |                    |                    | :white_check_mark: | `install, uninstall, validate`            |
 | `frodo iga`                | 4.1.0 | [Cloud-only] Manage IGA configuration.                                |                    |                    |                    |                    |                    |                                           |
 | &emsp;`scope`              | 5.0.0 | [Cloud-only] Manage IGA scopes.                                       | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | &emsp;`workflow`           | 4.1.0 | [Cloud-only] Manage IGA workflows.                                    | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `publish`                                 |
 
 **Key:** ✅ = the command offers that sub-operation · **Del** delete · **Des** describe · **Exp** export · **Imp** import · **Lst** list · **Other** = operations beyond those five (create, set, apply, rename, publish, version, ...) · `[Cloud-only]` runs only against Identity Cloud.
+
+A settings type has a `reset` command that returns it to its default. Those commands are experimental:
+
+| Command                            | Since | Description                                                                                  |
+| :--------------------------------- | :---: | :------------------------------------------------------------------------------------------- |
+| `frodo admin cookie-domain reset`  | 5.0.0 | [Experimental] [Cloud-only] Reset the cookie domains of the tenant to their default.         |
+| `frodo admin csp reset`            | 5.0.0 | [Experimental] [Cloud-only] Reset the content security policies to their default.            |
+| `frodo authn reset`                | 5.0.0 | [Experimental] [Cloud-only] Reset the authentication settings of a realm to their default.   |
+| `frodo email provider reset`       | 5.0.0 | [Experimental] [Cloud-only] Reset the email provider configuration to its default.           |
+| `frodo idm access-config reset`    | 5.0.0 | [Experimental] [Cloud-only] Reset the IDM REST access rules to their default.                |
+| `frodo idm audit reset`            | 5.0.0 | [Experimental] [Cloud-only] Reset the IDM audit configuration to its default.                |
+| `frodo idm authentication reset`   | 5.0.0 | [Experimental] [Cloud-only] Reset the IDM authentication configuration to its default.       |
+| `frodo idm kba reset`              | 5.0.0 | [Experimental] [Cloud-only] Reset the knowledge-based authentication settings to their default. |
+| `frodo idm org-privilege reset`    | 5.0.0 | [Experimental] [Cloud-only] Reset the organization privileges of a realm to their default.   |
+| `frodo idm password-policy reset`  | 5.0.0 | [Experimental] [Cloud-only] Reset the password policy of a realm to its default.             |
+| `frodo idm ui-config reset`        | 5.0.0 | [Experimental] [Cloud-only] Reset the configuration of the hosted UI to its default.         |
+| `frodo service cors reset`         | 5.0.0 | [Experimental] Reset the IDM CORS filter to its default values.                              |
 
 ### Journey reference validation
 
@@ -298,11 +340,16 @@ gets its own row.
 | `frodo security`    | 5.0.0  | [Experimental] Assess security posture across a tenant or one realm; inspect findings, catalogues, and baselines — see [The security workflow](../docs/SECURITY_WORKFLOW.md). |
 | &emsp;`scan`        | 5.0.0  | Scan every realm, or the one named, against the security checks and a baseline.                                                                                    |
 | &emsp;`describe`    | 5.0.0  | Describe one current finding and its mitigation plan.                                                                                                              |
+| &emsp;`mitigate`    | 5.0.0  | Change the tenant so that findings go away, after you approve each change. Today it makes one change, the HttpOnly flag of the sign-in cookie.                  |
+| &emsp;`revert`      | 5.0.0  | Put back what `security mitigate` changed, from its journal.                                                                                                       |
 | &emsp;`check`       | 5.0.0  | Inspect and validate security check definitions.                                                                                                                   |
 | &emsp;&emsp;`list`  | 5.0.0  | List the bundled and custom security checks.                                                                                                                       |
 | &emsp;&emsp;`describe` | 5.0.0  | Describe a security check and its inline tests.                                                                                                                 |
 | &emsp;&emsp;`status` | 5.0.0  | Show catalogue versions, hashes, and coverage.                                                                                                                    |
-| &emsp;&emsp;`validate` | 5.0.0  | Validate customer layers and run inline mitigation simulations.                                                                                                 |
+| &emsp;&emsp;`validate` | 5.0.0  | Validate customer layers and profiles, and run inline mitigation simulations.                                                                                   |
+| &emsp;`profile`     | 5.0.0  | List and describe security profiles.                                                                                                                               |
+| &emsp;&emsp;`list`  | 5.0.0  | List the bundled and custom security profiles.                                                                                                                     |
+| &emsp;&emsp;`describe` | 5.0.0  | Describe a security profile: its dates and what it changes.                                                                                                     |
 | &emsp;`baseline`    | 5.0.0  | Create, compare, update, and accept security baselines.                                                                                                            |
 | &emsp;&emsp;`create` | 5.0.0  | Create a baseline from a current security scan.                                                                                                                   |
 | &emsp;&emsp;`update` | 5.0.0  | Update an existing baseline from a current security scan.                                                                                                         |
@@ -341,19 +388,24 @@ aborted) in one step. The promotion of Advanced Identity Cloud itself
 | Command                |  Since  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | :--------------------- | :-----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `frodo config`         | `2.0.0` | Manage configuration. `export` and `import` (above) work on a JSON export; `pull`, `push`, `migrate` and `promote` work on one file per object, optimized for CI/CD pipelines (format compatible with fr-config-manager). `frodo config-manager` is the old name of the group. |
-| &emsp;`pull`           | `4.0.0` | [Experimental] Export cloud configuration using fr-config-manager, by object type: access-config, aiagents, all, all-static, audit, authn, authz-policies, connector-mappings, connector-servers, connectors, cookie-domains, cors, csp, email-provider, email-templates, endpoints, internal-roles, journeys, kba, locales, managed-objects, nodes, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, oauth2-agents, org-privileges, password-policy, raw, saml, schedules, scripts, secrets, secretstore-mappings, service-objects, services, terms-and-conditions, themes, ui-config, variables.                    |
-| &emsp;`push`           | `4.0.0` | [Experimental] Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager), by object type: access-config, aiagents, audit, authn, connectors, cookie-domains, email-provider, email-templates, endpoints, internal-roles, kba, locales, managed-objects, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, org-privileges, password-policy, schedules, service-objects, terms-and-conditions, themes, ui-config.                                                                                                                                               |
-| &emsp;`migrate`        | `5.0.0` | [Experimental] Move a tree of files to a newer layout (`migrate apps`). |
-| &emsp;`promote`        | `5.0.0` | [Experimental] [Cloud-only] Promote configuration between Advanced Identity Cloud environments: lock-status, lock, unlock, status, report, run, dry-run and rollback. |
-| `frodo dcc session`    |  4.0.0  | [Cloud-only] [Preview] Manage direct configuration sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| &emsp;`abort`          |  4.0.0  | [Cloud-only] [Preview] Abort a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| &emsp;`apply`          |  4.0.0  | [Cloud-only] [Preview] Apply configuration and end a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| &emsp;`init`           |  4.0.0  | [Cloud-only] [Preview] Initialize a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| &emsp;`state`          |  4.0.0  | [Preview] Retrieve the state of the direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| &emsp;`pull`           | `4.0.0` | Export cloud configuration using fr-config-manager, by object type: access-config, aiagents, all, all-static, audit, authn, authz-policies, connector-mappings, connector-servers, connectors, cookie-domains, cors, csp, email-provider, email-templates, endpoints, internal-roles, journeys, kba, locales, managed-objects, nodes, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, oauth2-agents, org-privileges, password-policy, raw, saml, schedules, scripts, secrets, secretstore-mappings, service-objects, services, terms-and-conditions, themes, ui-config, variables.                    |
+| &emsp;`push`           | `4.0.0` | Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager), by object type: access-config, aiagents, audit, authn, connectors, cookie-domains, email-provider, email-templates, endpoints, internal-roles, kba, locales, managed-objects, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, org-privileges, password-policy, schedules, service-objects, terms-and-conditions, themes, ui-config.                                                                                                                                               |
+| &emsp;`migrate`        | `5.0.0` | Move a tree of files to a newer layout (`migrate apps`). |
+| &emsp;`promote`        | `5.0.0` | [Cloud-only] Promote configuration between Advanced Identity Cloud environments: lock-status, lock, unlock, status, report, run, dry-run and rollback. |
+| &emsp;`delete`         | `5.0.0` | [Experimental] Delete the whole configuration of a tenant (`--all`). Not listed in the help yet. |
+| &emsp;`preset`         | `5.0.0` | [Experimental] Write and check the presets of `config delete` and `config reset`. Not listed in the help yet. |
+| &emsp;`reset`          | `5.0.0` | [Experimental] [Cloud-only] Return the settings of a tenant to their default and delete nothing (`--all`). |
+| `frodo dcc session`    |  4.0.0  | [Cloud-only] Manage direct configuration sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| &emsp;`abort`          |  4.0.0  | [Cloud-only] Abort a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| &emsp;`apply`          |  4.0.0  | [Cloud-only] Apply configuration and end a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| &emsp;`init`           |  4.0.0  | [Cloud-only] Initialize a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| &emsp;`state`          |  4.0.0  | Retrieve the state of the direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 **Key:** `[Cloud-only]` runs only against Identity Cloud.
 
 #### Frodo in CI pipelines: guarantee non-interactive runs
+
+[Frodo in CI](../docs/FRODO_IN_CI.md) says what a pipeline needs: the login variables and scopes, exit codes, confirmations, secrets, the layout of a pulled tree, the order of pushes and a GitHub Actions example.
 
 Frodo is interactive by design: on a terminal it can prompt for missing
 input and offer pickers for the tenant's live configuration. In an
@@ -369,6 +421,11 @@ Either way, any command that would have prompted errors immediately and
 non-interactively instead of blocking on a prompt editor no pipeline can
 answer. (Piped/non-TTY runs are non-interactive regardless, but CI
 runners with pseudo-TTYs do present a terminal -- do not rely on it.)
+
+With either of the two, a command also does not go on from a service account
+to the user name and password of the connection when the service account lacks
+a permission, because that login may ask for a code: it fails and says which
+permission is missing. Give the service account what the job needs.
 
 ### Node.js Versions
 
@@ -417,11 +474,17 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 
 ## Considerations
 
+### Post-Quantum TLS
+
+`--require-pqc`, or `FRODO_REQUIRE_PQC=1`, makes frodo connect only with TLS 1.3 and the hybrid key exchange group X25519MLKEM768, and `frodo info` shows what was negotiated. See [Post-quantum TLS](../docs/POST_QUANTUM.md) for what is covered and what is not.
+
 ### Platform Passwords And Secrets
 
 Platform passwords and secrets are configuration values that are stored encrypted as part of platform configuration. Examples are oauth2 client secrets or service account passwords.
 
 Frodo generally doesn't export platform passwords and secrets. The platform supports configuration placeholders and environment secrets and variables allowing administrators to separate the functional configuration from sensitive secrets and variable configuration values. `frodo` assumes administrators take full advantage of these capabilities so that there is no need or expectation that exports include passwords and secrets. However, where the APIs support it, administrators can seed import data with raw secrets and `frodo` will import them.
+
+Some secrets are answered in the clear by the tenant. `frodo` never writes them in the clear: `export` encrypts them in the file (`{ "$frodoSecret": ... }`) and `import` opens them, with the key in `FRODO_EXPORT_KEY` when it is set, else with frodo's master key. Set the same `FRODO_EXPORT_KEY` on every machine that has to read the files. An import without the key writes everything else and leaves the secrets of the tenant as they are. `config pull` writes a variable in the place of such a secret instead.
 
 ### Advanced Identity Cloud Environment Secrets And Variables (ESVs)
 
@@ -528,13 +591,17 @@ Or vice-versa.
 
 To upgrade to latest frodo
 
+Homebrew shows a prerelease of `frodo-cli-next` with `pre.` before its number
+(release `5.0.0-2` is `5.0.0-pre.2`), so that it orders before the final
+`5.0.0`. `frodo -v` and the release page say `5.0.0-2`.
+
 ```console
 $ brew upgrade frodo-cli-next
 ==> Upgrading 1 outdated package:
-rockcarver/frodo-cli/frodo-cli-next 5.0.0-1 -> 5.0.0-2
+rockcarver/frodo-cli/frodo-cli-next 5.0.0-pre.1 -> 5.0.0-pre.2
 ==> Downloading https://github.com/rockcarver/frodo-cli/releases/download/v5.0.0-2/frodo-macos-arm64-5.0.0-2.zip
 ==> Upgrading frodo-cli-next
-  5.0.0-1 -> 5.0.0-2
+  5.0.0-pre.1 -> 5.0.0-pre.2
 ```
 
 ### NPM package
@@ -630,17 +697,17 @@ $ frodo settings theme contrast high-contrast
 $ frodo settings theme detect
 ```
 
-Run `frodo settings` or `frodo settings theme` with no further arguments for an interactive picker (Escape backs out a level instead of requiring Ctrl+C). `frodo settings theme show` renders a realistic sample of frodo-cli output in the active theme -- the quickest way to check whether it actually works on your terminal. Themes are plain JSON files under `~/.frodo/themes/` -- copy one there under a new name to define your own.
+Run `frodo settings` or `frodo settings theme` with no further arguments for an interactive picker (Escape backs out a level instead of requiring Ctrl+C). `frodo settings theme describe` renders a realistic sample of frodo-cli output in the active theme -- the quickest way to check whether it actually works on your terminal. Themes are plain JSON files under `~/.frodo/themes/` -- copy one there under a new name to define your own.
 
 For air-gapped installs, persistently disable the automatic update check:
 
 ```console
 $ frodo settings update-check disable
-$ frodo settings update-check show
+$ frodo settings update-check describe
 $ frodo settings update-check enable
 ```
 
-The preference is stored in `~/.frodo/UpdateCheck.json` (`{"enabled": false}` disables it), or in the directory selected by `FRODO_CONFIG_PATH`. Missing, unreadable or invalid files leave the check enabled. Either this setting or a truthy `FRODO_NO_UPDATE_CHECK` disables the check: no start-up requests to GitHub or npm, no version-cache access and no update notices. `show` reports the effective state and whether it comes from the setting, the environment variable or both. `enable` changes only the persisted preference; it cannot override the environment opt-out. `frodo -v` and `frodo --version` still print installed versions when checks are disabled.
+The preference is stored in `~/.frodo/UpdateCheck.json` (`{"enabled": false}` disables it), or in the directory selected by `FRODO_CONFIG_PATH`. Missing, unreadable or invalid files leave the check enabled. Either this setting or a truthy `FRODO_NO_UPDATE_CHECK` disables the check: no start-up requests to GitHub or npm, no version-cache access and no update notices. `describe` reports the effective state and whether it comes from the setting, the environment variable or both. `enable` changes only the persisted preference; it cannot override the environment opt-out. `frodo -v` and `frodo --version` still print installed versions when checks are disabled.
 
 ### cli options
 
@@ -777,6 +844,10 @@ For instructions on configuring a specific MCP client (VS Code Copilot, Claude C
 
 Whatever the configuration, a connected client always sees the same five tools: `frodo_discover` (one-time bootstrap: target, deployment type, object families), `frodo_find_capabilities` (rank the capabilities that fit a task, auto-executing a unique read-only recommendation by default), `frodo_describe_capability` (one capability's full contract), `frodo_dispatch_read_only` (run a read-only capability), and `frodo_dispatch` (run a mutating capability). A capability is one operation of the Frodo library, named by a dotted `capabilityId` such as `authn.journey.readJourney`; it is not one of the protocol capabilities that client and server exchange when they connect, and it is not an agent skill (a folder with a `SKILL.md`). What `--policy` and `--profile` control is the capability layer underneath: which of frodo's capabilities those tools are allowed to discover and dispatch. A policy narrows what the client can _do_; a profile narrows what it gets to do _it to_. Use `frodo mcp server info --policy <preset> --profile <profile>` to see the resulting counts for an exact combination, `frodo mcp server capabilities` to browse the active capabilities, and `frodo mcp server policies` / `frodo mcp server profiles` to list the registries.
 
+### Secrets in tool results
+
+A tool shows a secret of the tenant's objects as `<frodo:masked>`. A write that carries `<frodo:masked>` keeps the stored value of the same object at the same destination; where it cannot, nothing is sent and the error says why. A call that makes a new secret, such as a log API key, returns it. The person who starts the server can switch the mask off with `--show-secrets`: the AI client, and whatever it logs or writes, then receives the secrets in clear. No tool call can set it, and it is never a saved default. With the option, what a call that succeeded answers is written as the tenant holds it, headers such as `Authorization` included, so that a write which sends an object back stores what it held; only what the server holds for its own connection reads `<redacted>` there. Errors and logs are redacted as without the option.
+
 ### Policies (`--policy`)
 
 A policy is the safety posture applied to every capability before it can be exposed: it filters by operation type (create, read, update, delete, search, list, count, export, import) and by risk class (low, medium, high, critical -- the blast radius of the operation). Every preset except `admin` also denies critical-risk capabilities outright, because some read-shaped operations (e.g. service-account reads) return material that should not reach a client even in an otherwise read-only session.
@@ -850,7 +921,7 @@ The flags that matter:
 - `--transport http` -- serve `POST /mcp` (MCP) and `GET /health` (liveness) instead of stdio.
 - `--bind-host` -- interface to bind. Default `127.0.0.1` (local machine only); `0.0.0.0` or a LAN address exposes the port and is what triggers the token requirement below.
 - `--port` -- default `6277`; `--port auto` lets the OS pick an ephemeral port and reports the resolved value.
-- `--mcp-auth-token <secret>` -- bearer token required on every `/mcp` request. Prefer the `FRODO_MCP_AUTH_TOKEN` environment variable for anything long-lived (keeps the secret out of `ps`); the flag wins if both are set. Required when binding a non-loopback host.
+- `--mcp-auth-token <secret>` -- bearer token required on every `/mcp` request. Prefer the `FRODO_MCP_AUTH_TOKEN` environment variable for anything long-lived (keeps the secret out of `ps`); the flag wins if both are set. Required when binding a non-loopback host; on loopback frodo makes a token when you give none (see the security model below).
 - `--allowed-hosts <host...>` -- extra `Host` header values to accept, extending the localhost default (see the security model below). Variadic: it swallows everything after it, so put positional arguments before it or separate them with `--`.
 
 The canonical shared-server story is an AI gateway in a Docker container on the same machine: the container dials the host via `host.docker.internal` (accepted automatically on a non-loopback bind), frodo binds non-loopback with a token, and the gateway authenticates with the same secret. The repo also ships a `Dockerfile` and compose stack for running frodo's MCP server itself in Docker -- the compose example mounts `Connections.json` **and its `masterkey.key`** read-only and selects the profile via `FRODO_HOST` (the image's default CMD carries no tenant; a container started without one comes up healthy but connected to nothing). The [client setup guide's HTTP transport section](../docs/MCP_CLIENT_SETUP.md#running-the-http-transport) walks through all of it, including the compose fragments, `frodo mcp server stop`, the PID lockfile, and the operational knobs (`--max-body-size`, `--max-concurrent-requests`, heartbeat) -- the README gives the pattern, that guide gives the detail.
@@ -889,11 +960,12 @@ The HTTP transport is built on an explicit layered model; nothing is exposed wit
 
 - **Loopback-only by default.** The server binds `127.0.0.1:6277`, reachable only from the machine it runs on.
 - **DNS-rebinding-safe Host and Origin validation.** Every request's `Host` and `Origin` headers are validated against the localhost set (`localhost`, `127.0.0.1`, `[::1]`); a foreign Host header -- the shape a DNS-rebinding attack produces -- is answered `403` before the MCP endpoint is touched. `--allowed-hosts` _extends_ the set, and `host.docker.internal` is added automatically to the Host allow-list (the Origin check stays localhost-only) whenever the bind host is non-loopback, so a bridge-network container can reach the host without weakening the default.
-- **Leaving loopback requires a token.** Binding a non-loopback host without `--mcp-auth-token` (or `FRODO_MCP_AUTH_TOKEN`) **refuses to start**; `--allow-unauthenticated` is the explicitly named escape hatch for accepting that risk.
-- **Bearer auth on `/mcp` only.** When a token is configured, every `POST /mcp` must carry a matching `Authorization: Bearer` header -- compared timing-safely over SHA-256 digests -- and failures get `401` with a `WWW-Authenticate: Bearer` challenge. `GET /health` stays open for liveness probes (it can only ever answer `{"status":"ok"}`). The token value is never logged or echoed; startup summaries report only `HTTP auth: on`.
+- **A token on loopback too.** When no token is given, the server makes one at the first start, keeps it in `McpServerToken` of the frodo config directory (`~/.frodo`, or `FRODO_CONFIG_PATH`), readable by its owner only, and requires it on every `/mcp` request. The start names the file and never prints the token. A client sends `Authorization: Bearer <token>`. `--allow-unauthenticated` switches this off. The stdio transport needs no token.
+- **Leaving loopback requires a token of your own.** Binding a non-loopback host without `--mcp-auth-token` (or `FRODO_MCP_AUTH_TOKEN`) **refuses to start**; `--allow-unauthenticated` is the explicitly named escape hatch for accepting that risk.
+- **Bearer auth on `/mcp` only.** Unless `--allow-unauthenticated` is given, every `POST /mcp` must carry a matching `Authorization: Bearer` header -- compared timing-safely over SHA-256 digests -- and failures get `401` with a `WWW-Authenticate: Bearer` challenge. `GET /health` stays open for liveness probes (it can only ever answer `{"status":"ok"}`). The token value is never logged or echoed; startup summaries report only `HTTP auth: on`.
 - **Bounded request handling.** Request bodies are capped at 1 MiB (`--max-body-size`, env `FRODO_MCP_MAX_BODY_SIZE`) -- enforced as a `Content-Length` pre-check and a mid-stream accumulation cap; over-limit requests are answered `413` with a JSON-RPC error and the socket is closed. Concurrent handler executions are capped at 64 (`--max-concurrent-requests`, env `FRODO_MCP_MAX_CONCURRENT_REQUESTS`) -- over-cap requests get `429` with `Retry-After: 1` rather than queueing.
 - **Stateless operation.** The transport keeps no sessions -- there is no session state to hijack, and every request is evaluated on its own merits: Host/Origin gates, then the bearer check when configured.
-- **The port is privileged.** The server authenticates to the tenant once at startup (with the [connection profile](#connection-profiles) credentials -- typically an admin account or service account), and every MCP request it accepts executes with those credentials. Treat a listening MCP HTTP port accordingly: keep it on loopback unless something specific needs otherwise, require a token for any non-loopback bind, and keep it off untrusted networks. The design makes the safe path the default path -- loopback needs no setup, and the port cannot leave loopback without an explicit token (or an explicit `--allow-unauthenticated`).
+- **The port is privileged.** The server authenticates to the tenant once at startup (with the [connection profile](#connection-profiles) credentials -- typically an admin account or service account), and every MCP request it accepts executes with those credentials. Treat a listening MCP HTTP port accordingly: keep it on loopback unless something specific needs otherwise, require a token for any non-loopback bind, and keep it off untrusted networks. The design makes the safe path the default path -- on loopback a client needs the token that frodo made, and the port cannot leave loopback without an explicit token (or an explicit `--allow-unauthenticated`).
 
 Request metadata headers are validated era-conditionally: current-protocol clients get the full header cross-checks, while earlier-era gateways (e.g. LiteLLM's default 2025-11-25 revision) are not 400'd for headers their protocol era never sends.
 
@@ -926,7 +998,7 @@ If you are a maintainer of this repository, please refer to the [pipeline and re
   `[Classic-only]`/`[ForgeOps-only]`) instead of separate `(Cloud-only)`
   sub-sections, so every group stays alphabetical. The README tables use the
   same badge notation. Stability badges still render first
-  (`[Preview] [Cloud-only] ...`).
+  (`[Experimental] [Cloud-only] ...`).
 - Removed the legacy command aliases in 5.0.0: `logs`, `connection`,
   `connections`, `details`, `ig`, `policyset`, and
   `direct-configuration-control` (the former complete inventory of

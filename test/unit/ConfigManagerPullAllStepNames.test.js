@@ -10,7 +10,7 @@ import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
 
 const leaves = await loadLeafCommands();
 const { deploymentMapAll, deploymentMapAllStatic } =
-  await import('../../src/configManagerOps/FrConfigAllOps.ts');
+  await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 const PREFIX = 'frodo config pull ';
 const pullCommands = new Set(

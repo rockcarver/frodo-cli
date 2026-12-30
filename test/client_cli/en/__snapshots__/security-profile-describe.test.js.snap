@@ -1,0 +1,24 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security profile describe' should be expected english 1`] = `
+"Usage: frodo security profile describe [options]
+
+[Experimental] Describe a security profile: its dates and what it changes.
+
+Local: no tenant, writes no file in your project.
+
+Where this fits: explains one profile of frodo security profile list: its dates
+and what it changes. The risk that it gives each check today is shown by frodo
+security check list -l with --profile.
+
+Options:
+  --catalogue <file...>  Customer check or layer JSON files.
+  -i, --profile-id <id>  Security profile id. (pick from security profile)
+                         (prompts if missing)
+  --json                 Output in JSON format.
+  -h, --help             Help
+  -hh, --help-more       Help with all options.
+  -hhh, --help-all       Help with all options, environment variables, and usage
+                         examples.
+"
+`;

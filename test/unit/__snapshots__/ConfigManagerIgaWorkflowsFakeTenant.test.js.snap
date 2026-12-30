@@ -2,7 +2,7 @@
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: --include-immutable writes a read only workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -30,8 +30,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i and -n that find nothing fail also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Workflow with id nobody not found",
+  "stderr": "Workflow with id nobody not found",
   "stdout": "",
 }
 `;
@@ -51,8 +50,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i is the id and never the name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Workflow with id zion-grant not found",
+  "stderr": "Workflow with id zion-grant not found",
   "stdout": "",
 }
 `;
@@ -72,7 +70,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a read only workflow with --include-immutable writes it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -100,8 +98,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a read only workflow without --include-immutable is not found and fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Workflow with id matrix-old not found",
+  "stderr": "Workflow with id matrix-old not found",
   "stdout": "",
 }
 `;
@@ -119,21 +116,19 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a workflow that cannot be written is a failure that --allow-failures allows, not one that is not there: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a workflow that cannot be written fails although --allow-failures is given, not as one that is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'wf-dots': its name is not a name that a folder can have
+  "stderr": "IGA workflows 'wf-dots': its name is not a name that a folder can have
 1 of 1 workflow failed:
-  - wf-dots: its name is not a name that a folder can have
-The exit code stays 0 because --allow-failures was given.",
+  - wf-dots: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a workflow that cannot be written is a failure that --allow-failures allows, not one that is not there: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a workflow that cannot be written fails although --allow-failures is given, not as one that is not there: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
@@ -145,8 +140,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i of a workflow whose folder another one takes fails, also when the other one was not named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'wf-2': another workflow has the same folder name (the name is kept by 'wf-1')
+  "stderr": "IGA workflows 'wf-2': another workflow has the same folder name (the name is kept by 'wf-1')
 1 of 1 workflow failed:
   - wf-2: another workflow has the same folder name",
   "stdout": "",
@@ -168,7 +162,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -i writes the workflow of that id only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -196,8 +190,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a name that no workflow has is not found and fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Workflow nobody not found",
+  "stderr": "Workflow nobody not found",
   "stdout": "",
 }
 `;
@@ -215,21 +208,19 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a workflow that cannot be written is a failure that --allow-failures allows: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a workflow that cannot be written fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'wf-dots': its name is not a name that a folder can have
+  "stderr": "IGA workflows 'wf-dots': its name is not a name that a folder can have
 1 of 1 workflow failed:
-  - wf-dots: its name is not a name that a folder can have
-The exit code stays 0 because --allow-failures was given.",
+  - wf-dots: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a workflow that cannot be written is a failure that --allow-failures allows: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a workflow that cannot be written fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0",
@@ -241,8 +232,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of a workflow whose folder another one takes fails, also when the other one was not named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'wf-2': another workflow has the same folder name (the name is kept by 'wf-1')
+  "stderr": "IGA workflows 'wf-2': another workflow has the same folder name (the name is kept by 'wf-1')
 1 of 1 workflow failed:
   - wf-2: another workflow has the same folder name",
   "stdout": "",
@@ -264,8 +254,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of an entry without an id is not found, also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Workflow no-id not found",
+  "stderr": "Workflow no-id not found",
   "stdout": "",
 }
 `;
@@ -285,8 +274,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n of the name that only the draft of a workflow has is not found and fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Workflow zion-next not found",
+  "stderr": "Workflow zion-next not found",
   "stdout": "",
 }
 `;
@@ -306,8 +294,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n that finds nothing fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Workflow nobody not found",
+  "stderr": "Workflow nobody not found",
   "stdout": "",
 }
 `;
@@ -327,7 +314,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: -n, also written --name, writes the workflow of that name only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -355,8 +342,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a ForgeOps tenant is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Command does not support deployment type 'forgeops'",
+  "stderr": "Command does not support deployment type 'forgeops'",
   "stdout": "",
 }
 `;
@@ -374,7 +360,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a file of the tree that is read only is replaced: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -402,7 +388,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a file that is a link out of the tree is replaced and nothing outside is written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -434,7 +420,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a file that the pull does not write stays, and an empty tenant makes no folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -464,8 +450,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a folder iga/workflows that is a link out of the tree fails and nothing outside is written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Error exporting IGA workflows
+  "stderr": "Error exporting IGA workflows
 Error writing iga/workflows/zion-grant/zion-grant.json
   The link 'iga/workflows' leads out of the folder of the file set.
 1 of 1 workflow failed:
@@ -495,8 +480,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a list that cannot be read fails and writes nothing, also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Error exporting IGA workflows
+  "stderr": "Error exporting IGA workflows
 Error reading workflows
   Network error:
     URL: http://127.0.0.1:<port>/iga/governance/workflow?_queryString=&_pageSize=10000&_pagedResultsOffset=0
@@ -523,8 +507,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a login that fails fails the command before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Error getting tokens
+  "stderr": "Error getting tokens
   Service account login error
     Error getting access token for service account
       Error getting oauth2 access token
@@ -551,8 +534,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a slash, a colon or a line break in a name is encoded in the folder name, the name .. fails its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'wf-0': its name is not a name that a folder can have
+  "stderr": "IGA workflows 'wf-0': its name is not a name that a folder can have
 1 of 4 workflows failed:
   - wf-0: its name is not a name that a folder can have",
   "stdout": "",
@@ -596,8 +578,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a step whose display name is an object or a list fails its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'zion-list': one of its steps has a display name that is not a text
+  "stderr": "IGA workflows 'zion-list': one of its steps has a display name that is not a text
 IGA workflows 'zion-object': one of its steps has a display name that is not a text
 2 of 2 workflows failed:
   - zion-list: one of its steps has a display name that is not a text
@@ -621,8 +602,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a tenant with only read only workflows says that there is nothing to export and succeeds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-No workflows found to export.",
+  "stderr": "No workflows found to export.",
   "stdout": "",
 }
 `;
@@ -642,8 +622,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a tenant without IGA is refused before any request for workflows: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Command not supported for non-IGA cloud tenants",
+  "stderr": "Command not supported for non-IGA cloud tenants",
   "stdout": "",
 }
 `;
@@ -661,8 +640,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a tenant without any workflow writes and makes nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-No workflows found to export.",
+  "stderr": "No workflows found to export.",
   "stdout": "",
 }
 `;
@@ -682,8 +660,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a workflow folder that is a link out of the tree fails its workflow and nothing outside is written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-Error exporting IGA workflows
+  "stderr": "Error exporting IGA workflows
 Error writing iga/workflows/zion-grant/zion-grant.json
   The link 'iga/workflows/zion-grant' leads out of the folder of the file set.
 1 of 2 workflows failed:
@@ -721,8 +698,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a workflow with two steps of one folder name is refused and none of its files is written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'zion-grant': two of its steps would have one folder name
+  "stderr": "IGA workflows 'zion-grant': two of its steps would have one folder name
 1 of 1 workflow failed:
   - zion-grant: two of its steps would have one folder name",
   "stdout": "",
@@ -744,8 +720,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: a workflow without a list of steps is written, one without a name is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'nameless': its name is not a text that is not empty
+  "stderr": "IGA workflows 'nameless': its name is not a text that is not empty
 1 of 2 workflows failed:
   - nameless: its name is not a text that is not empty",
   "stdout": "",
@@ -775,8 +750,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: an entry that is no object, one without an id, a step without a name and a script that is not a text fail, and the others are written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows: the entry is not an object that holds an id that is a text
+  "stderr": "IGA workflows: the entry is not an object that holds an id that is a text
 IGA workflows: the entry is not an object that holds an id that is a text
 IGA workflows 'zion-nameless': one of its steps has no name that is a text
 IGA workflows 'zion-object': the script of one of its steps is not a text
@@ -812,8 +786,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: an id with a path or a query is refused, and \${ is escaped in a JSON file and left as it is in a script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  "stderr": "IGA workflows 'a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 IGA workflows 'x?y': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 2 of 3 workflows failed:
   - a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
@@ -859,8 +832,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: hostile names of steps are one folder each: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'w15': it cannot be written to a file
+  "stderr": "IGA workflows 'w15': it cannot be written to a file
 1 of 22 workflows failed:
   - w15: it cannot be written to a file",
   "stdout": "",
@@ -1219,8 +1191,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: h
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: hostile names of workflows are one folder each or are refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'wf-00': its name is not a name that a folder can have
+  "stderr": "IGA workflows 'wf-00': its name is not a name that a folder can have
 IGA workflows 'wf-01': its name is not a name that a folder can have
 IGA workflows 'wf-02': its name is not a text that is not empty
 IGA workflows 'wf-14': its name is not a name that a folder can have
@@ -1370,8 +1341,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: h
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: names that are one folder name once encoded, in another case, in another Unicode form or once cleaned: the id that sorts first keeps it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'wf-01': another workflow has the same folder name (the name is kept by 'wf-00')
+  "stderr": "IGA workflows 'wf-01': another workflow has the same folder name (the name is kept by 'wf-00')
 IGA workflows 'wf-03': another workflow has the same folder name (the name is kept by 'wf-02')
 IGA workflows 'wf-05': another workflow has the same folder name (the name is kept by 'wf-04')
 IGA workflows 'wf-07': another workflow has the same folder name (the name is kept by 'wf-06')
@@ -1451,8 +1421,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: n
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: of a published and a draft version of one id the published one is written, whatever their order and names, and the draft is a notice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'matrix-remove': the workflow has a draft and a published version: the published one is written and the draft is left out
+  "stderr": "IGA workflows 'matrix-remove': the workflow has a draft and a published version: the published one is written and the draft is left out
 IGA workflows 'zion-grant': the workflow has a draft and a published version: the published one is written and the draft is left out",
   "stdout": "",
 }
@@ -1489,8 +1458,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: o
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: of two names that differ only in case the one whose id sorts first is written and the other fails; --allow-failures exits 0: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'wf-2': another workflow has the same folder name (the name is kept by 'wf-1')
+  "stderr": "IGA workflows 'wf-2': another workflow has the same folder name (the name is kept by 'wf-1')
 1 of 2 workflows failed:
   - wf-2: another workflow has the same folder name
 The exit code stays 0 because --allow-failures was given.",
@@ -1521,7 +1489,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: o
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: one list request, a folder for each mutable workflow and step, a script in a .js file, _rev kept and the modified properties not: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1572,8 +1540,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: o
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: two published versions of one id, and two drafts of another: the first of each is written and each is a failure: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'matrix': the answer holds this version of the workflow twice, and the first one is written
+  "stderr": "IGA workflows 'matrix': the answer holds this version of the workflow twice, and the first one is written
 IGA workflows 'zion-grant': the answer holds this version of the workflow twice, and the first one is written
 2 of 4 workflows failed:
   - matrix: the answer holds this version of the workflow twice, and the first one is written
@@ -1614,8 +1581,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: t
 
 exports[`config pull and push of IGA workflows against a fake tenant iga pull: two workflows of one name, one published and one draft: the one whose id sorts first is written and the other fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull iga-workflows'. This feature may change without notice.
-IGA workflows 'wf-2': another workflow has the same folder name (the name is kept by 'wf-1')
+  "stderr": "IGA workflows 'wf-2': another workflow has the same folder name (the name is kept by 'wf-1')
 1 of 2 workflows failed:
   - wf-2: another workflow has the same folder name",
   "stdout": "",
@@ -1646,8 +1612,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga pull: t
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push --draft -n: a folder of steps in another spelling fails the named workflow, and nothing is sent for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The folder iga/workflows/zion-grant/ſteps is not the folder of the steps, which is spelled 'steps'.
 1 of 1 workflow failed:
@@ -1672,8 +1637,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push --
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push --draft: an id with a slash or a ?, the id .. and a file without an id each fail before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/a/a.json
   The file iga/workflows/a/a.json holds an id that is not one name.
 Error importing IGA workflows
@@ -1712,7 +1676,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push --
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push --draft: each workflow is put as a draft: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1743,7 +1707,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push --
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -i is the id and never the name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1775,8 +1739,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a read only workflow skips it and the command succeeds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-IGA workflows 'c-old': the workflow is read only, so it is never written",
+  "stderr": "IGA workflows 'c-old': the workflow is read only, so it is never written",
   "stdout": "",
 }
 `;
@@ -1794,10 +1757,9 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a workflow whose publish fails is a failure that --allow-failures allows: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a workflow whose publish fails fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing zion-grant
   Error updating workflow 'zion-grant'
     Network error:
@@ -1807,13 +1769,12 @@ Error processing zion-grant
       Reason: Internal Server Error
       Message: fake tenant operation failed
 1 of 1 workflow failed:
-  - zion-grant: fake tenant operation failed
-The exit code stays 0 because --allow-failures was given.",
+  - zion-grant: fake tenant operation failed",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a workflow whose publish fails is a failure that --allow-failures allows: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -i of a workflow whose publish fails fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -1825,7 +1786,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /iga/governance/workflow?_action=publish #25d6c4ecf0",
@@ -1839,8 +1800,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -i pushes the workflow of that id, and a broken file of another workflow is left alone with a warning: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-IGA workflows 'iga/workflows/broken/broken.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone",
+  "stderr": "IGA workflows 'iga/workflows/broken/broken.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone",
   "stdout": "",
 }
 `;
@@ -1872,8 +1832,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -i that no file holds fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Requested workflow with id nobody not found",
+  "stderr": "Requested workflow with id nobody not found",
   "stdout": "",
 }
 `;
@@ -1893,8 +1852,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -i that no file holds fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Requested workflow with id nobody not found",
+  "stderr": "Requested workflow with id nobody not found",
   "stdout": "",
 }
 `;
@@ -1914,8 +1872,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -n .. fails with the error of a name that names no object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing iga-workflows
+  "stderr": "Error importing iga-workflows
 '..' does not name an object: an id or a name is not a path",
   "stdout": "",
 }
@@ -1936,8 +1893,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -n of a name that a placeholder fills, a broken folder beside it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-IGA workflows 'iga/workflows/broken/broken.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone",
+  "stderr": "IGA workflows 'iga/workflows/broken/broken.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone",
   "stdout": "",
 }
 `;
@@ -1967,23 +1923,21 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: -n of a workflow whose step cannot be used is a failure that --allow-failures allows: what the command printed 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n of a workflow whose step cannot be used fails although --allow-failures is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The file of the script of iga/workflows/zion-grant/steps/Check - s1/Check - s1.json does not exist.
 1 of 1 workflow failed:
-  - iga/workflows/zion-grant/zion-grant.json: The file of the script of iga/workflows/zion-grant/steps/Check - s1/Check - s1.json does not exist.
-The exit code stays 0 because --allow-failures was given.",
+  - iga/workflows/zion-grant/zion-grant.json: The file of the script of iga/workflows/zion-grant/steps/Check - s1/Check - s1.json does not exist.",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of IGA workflows against a fake tenant iga push: -n of a workflow whose step cannot be used is a failure that --allow-failures allows: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of IGA workflows against a fake tenant iga push: -n of a workflow whose step cannot be used fails although --allow-failures is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [
@@ -1996,8 +1950,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -n that no file holds fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Requested workflow nobody not found",
+  "stderr": "Requested workflow nobody not found",
   "stdout": "",
 }
 `;
@@ -2017,8 +1970,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -n that no file holds fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Requested workflow nobody not found",
+  "stderr": "Requested workflow nobody not found",
   "stdout": "",
 }
 `;
@@ -2038,8 +1990,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -n that no file holds, beside a folder that cannot be used, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/broken/broken.json
   Error parsing JSON from iga/workflows/broken/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -2064,8 +2015,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -n with a second file of that name that cannot be used publishes the one that can and warns of the other: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-IGA workflows 'iga/workflows/a-bad/a-bad.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone",
+  "stderr": "IGA workflows 'iga/workflows/a-bad/a-bad.json': the file cannot be used, and the object that was selected is in another file of its realm, so this one is left alone",
   "stdout": "",
 }
 `;
@@ -2097,7 +2047,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: -n, also written --name, pushes the workflow of that name only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2129,8 +2079,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: -
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a ForgeOps tenant is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Command does not support deployment type 'forgeops'",
+  "stderr": "Command does not support deployment type 'forgeops'",
   "stdout": "",
 }
 `;
@@ -2150,8 +2099,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a file that is not valid UTF-8, a file with a byte order mark and a workflow file that holds a list each fail: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/a/a.json
   Error reading file iga/workflows/a/a.json
     Error reading iga/workflows/a/a.json
@@ -2200,8 +2148,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a file that is spelled in another case is not the file of its folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion/zion.json
   The file iga/workflows/zion/zion.json does not exist.
 1 of 1 workflow failed:
@@ -2225,8 +2172,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder iga that is a link out of the tree fails the command: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing iga-workflows
+  "stderr": "Error importing iga-workflows
 The link 'iga' leads out of the folder of the file set.",
   "stdout": "",
 }
@@ -2256,8 +2202,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder iga/Workflows is not the folder iga/workflows: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-IGA workflows folder not found: ./iga/workflows",
+  "stderr": "IGA workflows folder not found: ./iga/workflows",
   "stdout": "",
 }
 `;
@@ -2277,8 +2222,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder iga/workflows that is a file fails also with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing iga-workflows
+  "stderr": "Error importing iga-workflows
 The path 'iga/workflows' is a file, not a directory.",
   "stdout": "",
 }
@@ -2299,7 +2243,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder iga/workflows that is a link inside the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2331,8 +2275,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder iga/workflows that is a link out of the tree fails the command: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing iga-workflows
+  "stderr": "Error importing iga-workflows
 The link 'iga/workflows' leads out of the folder of the file set.",
   "stdout": "",
 }
@@ -2362,8 +2305,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder of steps spelled STEPS fails its workflow, and nothing is sent for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The folder iga/workflows/zion-grant/STEPS is not the folder of the steps, which is spelled 'steps'.
 1 of 1 workflow failed:
@@ -2388,8 +2330,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder of steps spelled STEPſ fails its workflow, and nothing is sent for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The folder iga/workflows/zion-grant/STEPſ is not the folder of the steps, which is spelled 'steps'.
 1 of 1 workflow failed:
@@ -2414,8 +2355,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder of steps spelled Steps fails its workflow, and nothing is sent for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The folder iga/workflows/zion-grant/Steps is not the folder of the steps, which is spelled 'steps'.
 1 of 1 workflow failed:
@@ -2440,8 +2380,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder of steps spelled ſteps fails its workflow, and nothing is sent for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The folder iga/workflows/zion-grant/ſteps is not the folder of the steps, which is spelled 'steps'.
 1 of 1 workflow failed:
@@ -2466,8 +2405,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder of steps spelled ﬅeps fails its workflow, and nothing is sent for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The folder iga/workflows/zion-grant/ﬅeps is not the folder of the steps, which is spelled 'steps'.
 1 of 1 workflow failed:
@@ -2492,8 +2430,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder of steps spelled ﬆeps fails its workflow, and nothing is sent for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The folder iga/workflows/zion-grant/ﬆeps is not the folder of the steps, which is spelled 'steps'.
 1 of 1 workflow failed:
@@ -2518,8 +2455,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a folder of steps that is a link out of the tree fails its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The link 'iga/workflows/zion-grant/steps' leads out of the folder of the file set.
 1 of 1 workflow failed:
@@ -2555,8 +2491,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a link inside the tree to a workflow or step folder of another name fails its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/matrix/matrix.json
   The file iga/workflows/matrix/steps/link/link.json does not exist.
 Error importing IGA workflows
@@ -2600,8 +2535,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a login that fails fails the command before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error getting tokens
+  "stderr": "Error getting tokens
   Service account login error
     Error getting access token for service account
       Error getting oauth2 access token
@@ -2630,7 +2564,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a placeholder that stands for a whole value is filled in the file of a workflow and in the file of a step: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2680,8 +2614,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a publish that fails does not stop the other one; --allow-failures exits 0: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing a-grant
   Error updating workflow 'a-grant'
     Network error:
@@ -2733,8 +2666,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a published workflow with a slash or .. in its id is refused before any request: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/a/a.json
   The file iga/workflows/a/a.json holds an id that is not one name.
 Error importing IGA workflows
@@ -2763,8 +2695,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a reference to a script that leaves the folder of its step sends nothing of its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/w00/w00.json
   the script of iga/workflows/w00/steps/Check - s1/Check - s1.json refers to a file that is not inside the folder of the step.
 Error importing IGA workflows
@@ -2891,8 +2822,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a reference to a script that names no file fails its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The file iga/workflows/zion-grant/steps/Check - s1/Check - s1.json cannot be used: its reference to the script is not a text that is not empty.
 1 of 1 workflow failed:
@@ -2917,7 +2847,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a reference with a colon that is no drive letter is a file like any other: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2961,8 +2891,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a script file that is missing fails its workflow and nothing is sent for it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   The file of the script of iga/workflows/zion-grant/steps/Check - s1/Check - s1.json does not exist.
 1 of 1 workflow failed:
@@ -2987,8 +2916,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a script reference that leaves the folder of its step fails the workflow and nothing is sent: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-grant/zion-grant.json
   the script of iga/workflows/zion-grant/steps/Check - s1/Check - s1.json refers to a file that is not inside the folder of the step.
 1 of 1 workflow failed:
@@ -3013,7 +2941,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a script that names an ESV is written with --allow-unresolved-esv: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3056,8 +2984,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a script that names an ESV that the tenant does not hold is refused: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing zion-grant
   Configuration names an ESV placeholder (&{esv.zion.host}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
     Error reading ESV variables
@@ -3097,7 +3024,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a script that names an ESV that the tenant holds is written: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3142,8 +3069,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a script with a byte order mark and a step folder without its file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/b-grant/b-grant.json
   The file iga/workflows/b-grant/steps/Approve - a1/Approve - a1.json does not exist.
 1 of 2 workflows failed:
@@ -3191,7 +3117,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a step folder that is a link inside the tree, with the name of its target, is part of its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3234,8 +3160,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a step folder that is a link out of the tree, or that leads nowhere, fails its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/a-grant/a-grant.json
   Error reading file iga/workflows/a-grant/steps/Approve - a1/Approve - a1.json
     The link 'iga/workflows/a-grant/steps/Approve - a1' leads out of the folder of the file set.
@@ -3291,8 +3216,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a tenant without IGA is refused before any request for workflows: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Command not supported for non-IGA cloud tenants",
+  "stderr": "Command not supported for non-IGA cloud tenants",
   "stdout": "",
 }
 `;
@@ -3312,7 +3236,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a value with a quote and a backslash arrives as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3344,8 +3268,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow file that is missing or not JSON and a placeholder without a value fail their workflows, the other one is published: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/a-empty/a-empty.json
   The file iga/workflows/a-empty/a-empty.json does not exist.
 Error importing IGA workflows
@@ -3391,8 +3314,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow file, a step file or a script that is a link out of the tree fails its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/a-grant/a-grant.json
   Error reading file iga/workflows/a-grant/a-grant.json
     The link 'iga/workflows/a-grant/a-grant.json' leads out of the folder of the file set.
@@ -3464,8 +3386,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow folder or a step folder whose name holds a backslash, a control character or C: fails its workflow: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/a\\u0001b/a\\u0001b.json
   The reader listed a folder of iga/workflows whose name is not one name of a file: "a\\u0001b".
 Error importing IGA workflows
@@ -3517,7 +3438,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow folder that is a link inside the tree, with the name of its target, is pushed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3549,8 +3470,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow folder that is a link out of the tree fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-link/zion-link.json
   Error reading file iga/workflows/zion-link/zion-link.json
     The link 'iga/workflows/zion-link' leads out of the folder of the file set.
@@ -3596,8 +3516,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow folder that is a link that leads nowhere fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-link/zion-link.json
   Error reading file iga/workflows/zion-link/zion-link.json
     The link 'iga/workflows/zion-link' leads nowhere.
@@ -3634,8 +3553,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: a workflow folder that is a link that leads round in a loop fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/zion-link/zion-link.json
   Error reading file iga/workflows/zion-link/zion-link.json
     The link 'iga/workflows/zion-link' leads round in a loop.
@@ -3672,8 +3590,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: an empty folder iga/workflows has nothing to import and the command succeeds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-No workflows found to import in ./iga/workflows",
+  "stderr": "No workflows found to import in ./iga/workflows",
   "stdout": "",
 }
 `;
@@ -3691,8 +3608,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: a
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: each mutable workflow is published in the order of the folders, its steps and scripts put back, the status of the file not used: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-IGA workflows 'c-old': the workflow is read only, so it is never written",
+  "stderr": "IGA workflows 'c-old': the workflow is read only, so it is never written",
   "stdout": "",
 }
 `;
@@ -3757,8 +3673,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: e
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: of two folders with one id the later one fails, and a placeholder makes an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/b/b.json
   The file iga/workflows/b/b.json holds the same id as the file iga/workflows/a/a.json, or one that differs from it only in case.
 1 of 3 workflows failed:
@@ -3804,8 +3719,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: o
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: of two ids that differ only in case the later one fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/b/b.json
   The file iga/workflows/b/b.json holds the same id as the file iga/workflows/a/a.json, or one that differs from it only in case.
 1 of 2 workflows failed:
@@ -3841,7 +3755,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: o
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: placeholders of the JSON files are filled from -E and the environment of the process, a script is sent as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "Values were taken from these environment variables: TWO",
   "stdout": "",
 }
 `;
@@ -3885,7 +3799,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: p
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: the id and the name are those of the file, whatever the folder is called: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3917,8 +3831,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: t
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: when no file of a workflow can be parsed each one is named and nothing is sent: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-Error importing IGA workflows
+  "stderr": "Error importing IGA workflows
 Error processing iga/workflows/a-grant/a-grant.json
   Error parsing JSON from iga/workflows/a-grant/a-grant.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -3949,8 +3862,7 @@ exports[`config pull and push of IGA workflows against a fake tenant iga push: w
 
 exports[`config pull and push of IGA workflows against a fake tenant iga push: without a folder iga/workflows the command fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push iga-workflows'. This feature may change without notice.
-IGA workflows folder not found: ./iga/workflows",
+  "stderr": "IGA workflows folder not found: ./iga/workflows",
   "stdout": "",
 }
 `;

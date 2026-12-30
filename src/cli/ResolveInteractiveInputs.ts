@@ -47,12 +47,14 @@ import fs from 'fs';
 import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 import type { Command, Option } from 'commander';
 import { reportLoginFailure, tryLoginInPass } from '../ops/AuthenticateOps';
+import { refuseUserInfo } from '../utils/connection/RefuseHostUserInfo';
 import {
   armAuthoringPrint,
   revokeAuthoringPrint,
   setAuthoringPrintFlush,
 } from '../utils/interactive/AuthoringPrintState';
 import {
+  correctDeploymentTypeForPreview,
   liveMultiOptionPreview,
   liveOptionPreview,
   livePositionalPreview,
@@ -521,9 +523,9 @@ export async function resolveInteractiveInputs(
  * asked for anything. It shows the command as it will run (the usual footer)
  * and offers Run (the default), Edit options (the invocation editor, then back
  * here) and Cancel. Escape cancels as well: nothing runs, nothing is printed,
- * and the session ends quietly through the exit-all signal. The pickers that
- * need a login ran before it; Edit options can ask for more or change the
- * connection, and they are settled before the step is shown again.
+ * and the session ends quietly through the exit-all signal, exit code 1. The
+ * pickers that need a login ran before it; Edit options can ask for more or
+ * change the connection, and they are settled before the step is shown again.
  */
 async function confirmReady(command: Command): Promise<void> {
   for (;;) {
@@ -599,6 +601,7 @@ async function loginForPickers(command: Command): Promise<void> {
     endCommand(1);
   }
   recordPassLogin(attempt.session);
+  correctDeploymentTypeForPreview(state.getDeploymentType());
 }
 
 /**
@@ -1373,6 +1376,7 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
           preview: typedPositionalPreviewFor(command, 'host'),
         });
         if (!answer) return false;
+        refuseUserInfo(command, answer, 'the prompt');
         picked = answer;
       } else {
         picked = choice;
@@ -1385,6 +1389,7 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
         preview: typedPositionalPreviewFor(command, 'host'),
       });
       if (!answer) return false;
+      refuseUserInfo(command, answer, 'the prompt');
       picked = answer;
     }
     setPositionalValue(command, 'host', picked);
@@ -1427,7 +1432,11 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
             // counts. Otherwise as if the probe didn't exist --
             // untranslated sentinel, pre-existing semantics.
             if (probe.conclusive) {
-              state.setDeploymentType(probe.deploymentType);
+              // A detected type belongs to the host that the state has, and a
+              // host of the command line is not in the state yet: write it
+              // first, so that another host does not take the type over.
+              state.setHost(host);
+              state.setDeploymentType(probe.deploymentType, true);
               setDeploymentTypeForPreview(probe.deploymentType);
             }
           } catch {
@@ -1589,6 +1598,11 @@ type ConnectionPageStart = {
   connected?: { who?: string; realm: RealmRow };
 };
 
+/** The host that the rows of a connection page show. */
+function hostOfRows(rows: ConnectionPageRow[]): string | undefined {
+  return rows.find((row) => row.key === 'host')?.value;
+}
+
 /** Writes the rows the user settled on into the positionals of the command. */
 function writeRowsToCommand(command: Command, rows: ConnectionPageRow[]): void {
   for (const row of rows) {
@@ -1614,7 +1628,7 @@ function writeRowsToCommand(command: Command, rows: ConnectionPageRow[]): void {
  * - an edit to the host or a credential after the login drops the session and
  *   the realm choice (the page does that on its own), and the next Done logs in
  *   again;
- * - Escape cancels the command: nothing runs, nothing is printed, exit code 0.
+ * - Escape cancels the command: nothing runs, nothing is printed, exit code 1.
  *
  * A page that does not log in (no realm picker can follow, or it is not
  * complete) concludes on Done as it always did.
@@ -1671,6 +1685,10 @@ async function runConnectionPage(
       // the action body to app.ts's top-level catch).
       throw EXIT_ALL_SIGNAL;
     }
+    // a host that was typed on the page, not the one that it opened with
+    const typedHost =
+      result.host !== hostOfRows(rows) ? result.host : undefined;
+    refuseUserInfo(command, typedHost, 'the connection page');
     rows = result.rows;
     writeRowsToCommand(command, rows);
     if (result.openEditor) {
@@ -1726,6 +1744,7 @@ async function runConnectionPage(
       endCommand(1);
     }
     recordPassLogin(attempt.session);
+    correctDeploymentTypeForPreview(state.getDeploymentType());
     realm = await realmRowSetup(command);
     if (afterLogin(realm !== undefined) === 'conclude') {
       notePassRealmPickDone();
@@ -1825,13 +1844,17 @@ function applyPersistedDefaults(command: Command): void {
     // A secret is never saved, so a stray saved one is never applied.
     if (isSecretOption(option)) continue;
     // Type guard: a persisted value must fit the option's collector
-    // shape -- arrays only for repeat-collecting options (ListOption
-    // family), everything else scalar. A mismatched entry (the option's
-    // definition changed since the save) is skipped, not applied.
+    // shape -- a list for an option that takes one (`<id...>`) or collects
+    // repeats (ListOption family), everything else scalar. An earlier version
+    // saved the one value of a `<id...>` option as a text, which fits too. A
+    // mismatched entry (the option's definition changed since the save) is
+    // skipped, not applied.
     const collectsArrays =
+      option.variadic ||
       Array.isArray(command.getOptionValue(option.attributeName())) ||
       Array.isArray(option.defaultValue);
-    if (Array.isArray(value) !== collectsArrays) continue;
+    const oneValueOfAList = option.variadic && typeof value === 'string';
+    if (Array.isArray(value) !== collectsArrays && !oneValueOfAList) continue;
     // A saved default fills a gap; it never overrides anything and never
     // joins an option that cannot be combined with one already set.
     const result = commitOption(command, option.attributeName(), value, {

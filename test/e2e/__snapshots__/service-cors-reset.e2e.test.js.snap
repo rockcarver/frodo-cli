@@ -1,0 +1,25 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo service cors reset "frodo service cors reset -d": should say what a reset of the IDM CORS filter would change 1`] = `""`;
+
+exports[`frodo service cors reset "frodo service cors reset -d": should say what a reset of the IDM CORS filter would change 2`] = `
+"Experimental feature in use: 'frodo service cors reset'. This feature may change without notice.
+IDM CORS filter: already at the default values, nothing to write
+"
+`;
+
+exports[`frodo service cors reset "frodo service cors reset": should return the IDM CORS filter to the default 1`] = `""`;
+
+exports[`frodo service cors reset "frodo service cors reset": should return the IDM CORS filter to the default 2`] = `
+"Experimental feature in use: 'frodo service cors reset'. This feature may change without notice.
+IDM CORS filter: already at the default values, nothing to write
+"
+`;
+
+exports[`frodo service cors reset "frodo service cors reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo service cors reset "frodo service cors reset": should write the default over a changed value 2`] = `
+"Experimental feature in use: 'frodo service cors reset'. This feature may change without notice.
+Reset IDM CORS filter: initParams and urlPatterns are at the default values.
+"
+`;

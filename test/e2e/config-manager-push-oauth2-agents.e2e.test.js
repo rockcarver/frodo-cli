@@ -67,6 +67,9 @@ describe('frodo config-manager push oauth2-agents', () => {
     // so in one warning per realm and type, in the order of the type names, which is what the six added lines of the
     // snapshot are. The recording still holds the PUT of each issuer and publisher; the replay does not send them, and
     // recordings are made against the real environment, not edited.
+    // The OAuth2 client testapp of each realm is confidential, so its file names the secret variable
+    // ${APP_<REALM>_TESTAPP_CLIENT_SECRET}, with a throwaway value in configManager1.env: a push refuses a file
+    // without a secret (frodo-lib 5.0.0-100).
     test(`"frodo config-manager push oauth2-agents --env-file test/e2e/env/configManager1.env -D ${allDirectory} -m forgeops": should import all oauth2-agents into forgeops"`, async () => {
         const CMD = `frodo config-manager push oauth2-agents --env-file test/e2e/env/configManager1.env -D ${allDirectory} -m forgeops`;
         await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_env-file_D_m' } });

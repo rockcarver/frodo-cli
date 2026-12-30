@@ -9,8 +9,18 @@ export default function setup() {
 
   program
     .description('Describe script.')
-    .addOption(new Option('-i, --script-id <uuid>', 'Uuid of the script.'))
-    .addOption(new Option('-n, --script-name <name>', 'Name of the script.'))
+    .addOption(
+      new Option(
+        '-i, --script-id <uuid>',
+        'Uuid of the script. Cannot be used with -n.'
+      ).conflicts(['scriptName'])
+    )
+    .addOption(
+      new Option(
+        '-n, --script-name <name>',
+        'Name of the script. Cannot be used with -i.'
+      ).conflicts(['scriptId'])
+    )
     .addOption(
       new Option(
         '-f, --file [file]',

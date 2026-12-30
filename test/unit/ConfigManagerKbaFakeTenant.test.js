@@ -51,10 +51,6 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
 const GET_KBA = 'GET /openidm/config/selfservice.kba';
 const PUT_KBA = 'PUT /openidm/config/selfservice.kba';
-const EXPERIMENTAL_PULL =
-  "Experimental feature in use: 'frodo config pull kba'. This feature may change without notice.\n";
-const EXPERIMENTAL_PUSH =
-  "Experimental feature in use: 'frodo config push kba'. This feature may change without notice.\n";
 const ALIAS_NOTICE =
   "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
 
@@ -191,8 +187,10 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
   const pull = (started, extra = [], options) =>
     cli(['config', 'pull', 'kba', ...extra], started, options);
+  // -y for the push, which asks before it deletes: the requests that these tests count are the ones of the push (the question
+  // and what it reads are ListReplacementGuardFakeTenant.test.js)
   const push = (started, extra = [], options) =>
-    cli(['config', 'push', 'kba', ...extra], started, options);
+    cli(['config', 'push', 'kba', '-y', ...extra], started, options);
 
   /** Every request of a run besides the login and the logout, as `METHOD path`. */
   const requestsOf = ({ record }) =>
@@ -237,7 +235,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(EXPERIMENTAL_PULL);
+        expect(stderr).toBe('');
         expect(requestsOf(started)).toEqual([GET_KBA]);
         expect(fs.readFileSync(fileOf(), 'utf8')).toBe(FILE_TEXT);
         // nothing else is made: no other file, no temporary file left behind
@@ -258,7 +256,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(ALIAS_NOTICE + EXPERIMENTAL_PULL);
+        expect(stderr).toBe(ALIAS_NOTICE);
         expect(requestsOf(started)).toEqual([GET_KBA]);
         expect(fs.readFileSync(fileOf(), 'utf8')).toBe(FILE_TEXT);
       },
@@ -373,7 +371,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(EXPERIMENTAL_PUSH);
+        expect(stderr).toBe('');
         expect(requestsOf(started)).toEqual([PUT_KBA]);
         expect(bodiesOf(started)).toEqual([JSON.parse(FILE_TEXT)]);
         // the push does not change the folder
@@ -390,13 +388,13 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         writeFile(FILE_TEXT);
 
         const { code, stdout, stderr } = await cli(
-          ['config-manager', 'push', 'kba'],
+          ['config-manager', 'push', 'kba', '-y'],
           started
         );
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(ALIAS_NOTICE + EXPERIMENTAL_PUSH);
+        expect(stderr).toBe(ALIAS_NOTICE);
         expect(requestsOf(started)).toEqual([PUT_KBA]);
         expect(bodiesOf(started)).toEqual([JSON.parse(FILE_TEXT)]);
       },
@@ -776,8 +774,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         expect(code).toBe(1);
         expect(stdout).toBe('');
         expect(stderr).toBe(
-          EXPERIMENTAL_PULL +
-            'Error exporting KBA\n' +
+          'Error exporting KBA\n' +
             "Error writing kba/selfservice.kba.json\n  The path 'kba' is a file, not a folder.\n" +
             "Error creating the folder kba\n  The path 'kba' is a file, not a folder.\n"
         );
@@ -827,7 +824,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(stdout).toBe('');
-        expect(stderr).toBe(EXPERIMENTAL_PULL);
+        expect(stderr).toBe('');
         expect(fs.readFileSync(fileOf(), 'utf8')).toBe(FILE_TEXT);
         expect(fs.statSync(fileOf()).mode & 0o777).toBe(0o444);
         expect(listing(work)).toEqual(['kba/selfservice.kba.json']);
@@ -869,11 +866,22 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
     // before: the name was looked up as the disk looks it up, so a folder or a file under another spelling was read and sent
     itOnCaseFoldingDisk.each([
-      ['a folder under another spelling', 'KBA', 'selfservice.kba.json'],
-      ['a file under another spelling', 'kba', 'Selfservice.KBA.json'],
+      // the folder is the first folder of the path, which the reader of the command line refuses in another spelling
+      [
+        'a folder under another spelling',
+        'KBA',
+        'selfservice.kba.json',
+        "The folder 'KBA' is spelled otherwise than 'kba', which is what is read: rename it.",
+      ],
+      [
+        'a file under another spelling',
+        'kba',
+        'Selfservice.KBA.json',
+        'The file kba/selfservice.kba.json does not exist.',
+      ],
     ])(
       'push: %s is not read, and nothing is sent',
-      async (_label, folder, name) => {
+      async (_label, folder, name, said) => {
         const started = await tenant({ entity: null });
         fs.mkdirSync(path.join(work, folder), { recursive: true });
         fs.writeFileSync(path.join(work, folder, name), FILE_TEXT);
@@ -883,9 +891,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         expect(code).toBe(1);
         expect(stdout).toBe('');
         expect(headers(stderr, 'Error importing KBA')).toBe(1);
-        expect(stderr).toContain(
-          'The file kba/selfservice.kba.json does not exist.'
-        );
+        expect(stderr).toContain(said);
         noStack(stderr);
         expect(requestsOf(started)).toEqual([]);
       },
@@ -943,7 +949,7 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         );
         const pushed = await push(started);
         expect(pushed.code).toBe(0);
-        expect(pushed.stderr).toBe(EXPERIMENTAL_PUSH);
+        expect(pushed.stderr).toBe('');
         expect(requestsOf(started)).toEqual([GET_KBA, PUT_KBA]);
         expect(bodiesOf(started)).toEqual([
           { _id: 'selfservice.kba', note: 'a ${KBA_TEXT} b', price: '$5 {x}' },

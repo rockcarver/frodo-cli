@@ -5,19 +5,19 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgebloc
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm import -f test/e2e/exports/all-separate/cloud/global/idm/script.idm.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm import --entity-id script --file test/e2e/exports/all-separate/cloud/global/idm/script.idm.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm import -i script --env-file test/e2e/env/testEnvFile.env -f script.idm.json -D test/e2e/exports/all-separate/cloud/global/idm
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm import -af test/e2e/exports/all/all.idm.json --env-file test/e2e/env/testEnvFile.env -e test/e2e/env/testEntitiesFile.json
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm import --all --file all.idm.json -D test/e2e/exports/all
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm import -AD test/e2e/exports/all-separate/cloud/global/idm
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_af_env-file_e frodo idm import -af test/e2e/exports/all/all.idm.json --env-file test/e2e/env/testEnvFile.env -e test/e2e/env/testEntitiesFile.json -y
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_all_file_D frodo idm import --all --file all.idm.json -D test/e2e/exports/all -y
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_AD frodo idm import -AD test/e2e/exports/all-separate/cloud/global/idm -y
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm import --all-separate --directory test/e2e/exports/all-separate/cloud/global/idm --env-file test/e2e/env/testEnvFile.env --entities-file test/e2e/env/testEntitiesFile.json
 
 // ForgeOps
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm import -AD test/e2e/exports/all-separate/forgeops/global/idm -m forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_AD_m frodo idm import -AD test/e2e/exports/all-separate/forgeops/global/idm -m forgeops -y
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm import -f test/e2e/exports/all-separate/forgeops/global/idm/endpoint/Groovy/Groovy.idm.json -m forgeops
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm import --file test/e2e/exports/all-separate/forgeops/global/sync/sync.idm.json -m forgeops
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm import -f test/e2e/exports/all-separate/forgeops/global/idm/managed/managed.idm.json --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_file_m frodo idm import --file test/e2e/exports/all-separate/forgeops/global/sync/sync.idm.json -m forgeops -y
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_f_type frodo idm import -f test/e2e/exports/all-separate/forgeops/global/idm/managed/managed.idm.json --type forgeops -y
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm import -i endpoint/Groovy -f test/e2e/exports/all-separate/forgeops/global/idm/endpoint/Groovy/Groovy.idm.json -m forgeops
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm import --entity-id sync -f test/e2e/exports/all-separate/forgeops/global/sync/sync.idm.json -m forgeops
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm import -i managed -f test/e2e/exports/all-separate/forgeops/global/idm/managed/managed.idm.json --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_entity-id_f_m frodo idm import --entity-id sync -f test/e2e/exports/all-separate/forgeops/global/sync/sync.idm.json -m forgeops -y
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_i_f_type frodo idm import -i managed -f test/e2e/exports/all-separate/forgeops/global/idm/managed/managed.idm.json --type forgeops -y
 */
 import { getEnv, testFail, testSuccess, exec } from './utils/TestUtils';
 import { connection as c , forgeops_connection as fc} from './utils/TestConfig';
@@ -38,6 +38,9 @@ const allIdmExport = `${allIdmExportDirectory}/${allIdmExportFileName}`;
 const testEntitiesFile = 'test/e2e/env/testEntitiesFile.json';
 const testEnvFile = 'test/e2e/env/testEnvFile.env';
 
+// The commands that write `managed` or `sync` pass -y: without it they read the configuration that they would replace,
+// and their recordings hold no such read. -y reads nothing, so the recordings replay; FRODO_TEST_NAME pins the name that they
+// were recorded under.
 describe('frodo idm import', () => {
 
     // Cloud Tests
@@ -62,25 +65,25 @@ describe('frodo idm import', () => {
         await testSuccess(CMD, env);
     });
 
-    test(`"frodo idm import -af ${allIdmExport} --env-file ${testEnvFile} -e ${testEntitiesFile}": Should import all configs from the file '${allIdmExport}' according to the env and entity files"`, async () => {
-        const CMD = `frodo idm import -af ${allIdmExport} --env-file ${testEnvFile} -e ${testEntitiesFile}`;
-        await testSuccess(CMD, env);
+    test(`"frodo idm import -af ${allIdmExport} --env-file ${testEnvFile} -e ${testEntitiesFile} -y": Should import all configs from the file '${allIdmExport}' according to the env and entity files"`, async () => {
+        const CMD = `frodo idm import -af ${allIdmExport} --env-file ${testEnvFile} -e ${testEntitiesFile} -y`;
+        await testSuccess(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_af_env-file_e' } });
     });
 
     // The recording replays config entities that the tenant refuses. The command printed their errors and still said
     // "Imported config entities"; it now ends the progress line with the failure and prints the one summary (cli record
     // 0040, imports). The stderr snapshot of this test was edited by hand (not re-recorded).
-    test(`"frodo idm import --all --file ${allIdmExportFileName} -D ${allIdmExportDirectory}": Should import all configs from the file '${allIdmExportFileName}' in directory '${allIdmExportDirectory}'"`, async () => {
-        const CMD = `frodo idm import --all --file ${allIdmExportFileName} -D ${allIdmExportDirectory}`;
-        await testFail(CMD, env);
+    test(`"frodo idm import --all --file ${allIdmExportFileName} -D ${allIdmExportDirectory} -y": Should import all configs from the file '${allIdmExportFileName}' in directory '${allIdmExportDirectory}'"`, async () => {
+        const CMD = `frodo idm import --all --file ${allIdmExportFileName} -D ${allIdmExportDirectory} -y`;
+        await testFail(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_all_file_D' } });
     });
 
     // The recording replays config entities that the tenant refuses. The command printed their errors and still said
     // "Imported config entities"; it now ends the progress line with the failure and prints the one summary (cli record
     // 0040, imports). The stderr snapshot of this test was edited by hand (not re-recorded).
-    test(`"frodo idm import -AD ${idmExportDirectory}": Should import all configs from the directory '${idmExportDirectory}'"`, async () => {
-        const CMD = `frodo idm import -AD ${idmExportDirectory}`;
-        await testFail(CMD, env);
+    test(`"frodo idm import -AD ${idmExportDirectory} -y": Should import all configs from the directory '${idmExportDirectory}'"`, async () => {
+        const CMD = `frodo idm import -AD ${idmExportDirectory} -y`;
+        await testFail(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_AD' } });
     });
 
     test(`"frodo idm import --all-separate --directory ${idmExportDirectory} --env-file ${testEnvFile} --entities-file ${testEntitiesFile}": Should import all configs from the directory '${idmExportDirectory}' according to the env and entity files"`, async () => {
@@ -90,9 +93,9 @@ describe('frodo idm import', () => {
 
     // Forgeops Tests
 
-    test(`"frodo idm import -AD ${forgeopsIdmExportDirectory} -m forgeops": Should import all config from the directory '${forgeopsIdmExportDirectory}'.`, async () => {
-        const CMD = `frodo idm import -AD ${forgeopsIdmExportDirectory} -m forgeops`;
-        await testSuccess(CMD, forgeopsEnv);
+    test(`"frodo idm import -AD ${forgeopsIdmExportDirectory} -m forgeops -y": Should import all config from the directory '${forgeopsIdmExportDirectory}'.`, async () => {
+        const CMD = `frodo idm import -AD ${forgeopsIdmExportDirectory} -m forgeops -y`;
+        await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_AD_m' } });
     });
 
     test(`"frodo idm import -f ${forgeopsIdmExportDirectory}/endpoint/Groovy/Groovy.idm.json -m forgeops": Should import idm configuration 'endpoint/Groovy'.`, async () => {
@@ -100,14 +103,14 @@ describe('frodo idm import', () => {
         await testSuccess(CMD, forgeopsEnv);
     });
 
-    test(`"frodo idm import --file ${forgeopsExportDirectory}/global/sync/sync.idm.json -m forgeops": Should import idm configuration 'sync'.`, async () => {
-        const CMD = `frodo idm import --file ${forgeopsExportDirectory}/global/sync/sync.idm.json -m forgeops`;
-        await testSuccess(CMD, forgeopsEnv);
+    test(`"frodo idm import --file ${forgeopsExportDirectory}/global/sync/sync.idm.json -m forgeops -y": Should import idm configuration 'sync'.`, async () => {
+        const CMD = `frodo idm import --file ${forgeopsExportDirectory}/global/sync/sync.idm.json -m forgeops -y`;
+        await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_file_m' } });
     });
 
-    test(`"frodo idm import -f ${forgeopsIdmExportDirectory}/managed/managed.idm.json --type forgeops": Should import idm configuration 'managed'.`, async () => {
-        const CMD = `frodo idm import -f ${forgeopsIdmExportDirectory}/managed/managed.idm.json --type forgeops`;
-        await testSuccess(CMD, forgeopsEnv);
+    test(`"frodo idm import -f ${forgeopsIdmExportDirectory}/managed/managed.idm.json --type forgeops -y": Should import idm configuration 'managed'.`, async () => {
+        const CMD = `frodo idm import -f ${forgeopsIdmExportDirectory}/managed/managed.idm.json --type forgeops -y`;
+        await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_f_type' } });
     });
 
     test(`"frodo idm import -i endpoint/Groovy -f ${forgeopsIdmExportDirectory}/endpoint/Groovy/Groovy.idm.json -m forgeops": Should import idm configuration 'endpoint/Groovy'.`, async () => {
@@ -115,13 +118,13 @@ describe('frodo idm import', () => {
         await testSuccess(CMD, forgeopsEnv);
     });
 
-    test(`"frodo idm import --entity-id sync -f ${forgeopsExportDirectory}/global/sync/sync.idm.json -m forgeops": Should import idm configuration 'sync'.`, async () => {
-        const CMD = `frodo idm import --entity-id sync -f ${forgeopsExportDirectory}/global/sync/sync.idm.json -m forgeops`;
-        await testSuccess(CMD, forgeopsEnv);
+    test(`"frodo idm import --entity-id sync -f ${forgeopsExportDirectory}/global/sync/sync.idm.json -m forgeops -y": Should import idm configuration 'sync'.`, async () => {
+        const CMD = `frodo idm import --entity-id sync -f ${forgeopsExportDirectory}/global/sync/sync.idm.json -m forgeops -y`;
+        await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_entity-id_f_m' } });
     });
 
-    test(`"frodo idm import -i managed -f ${forgeopsIdmExportDirectory}/managed/managed.idm.json --type forgeops": Should import idm configuration 'managed'.`, async () => {
-        const CMD = `frodo idm import -i managed -f ${forgeopsIdmExportDirectory}/managed/managed.idm.json --type forgeops`;
-        await testSuccess(CMD, forgeopsEnv);
+    test(`"frodo idm import -i managed -f ${forgeopsIdmExportDirectory}/managed/managed.idm.json --type forgeops -y": Should import idm configuration 'managed'.`, async () => {
+        const CMD = `frodo idm import -i managed -f ${forgeopsIdmExportDirectory}/managed/managed.idm.json --type forgeops -y`;
+        await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_i_f_type' } });
     });
 });

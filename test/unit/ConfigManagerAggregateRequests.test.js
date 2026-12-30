@@ -8,7 +8,7 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * and the summary of failed steps among them).
  *
  * A row that changes is a change of behaviour, also when a new version of the library moved it (the lists of steps of
- * `src/configManagerOps/FrConfigAllOps.ts` are made from the types of the library), and the commit that changes it says why.
+ * `src/ops/configManager/FrConfigAllOps.ts` are made from the types of the library), and the commit that changes it says why.
  * ConfigManagerAggregateSteps.test.js pins the steps and their arguments beside this, and `push all-static` is pinned by
  * ConfigManagerPushAllStatic.test.js and ConfigManagerPushAllStaticFakeTenant.test.js.
  *

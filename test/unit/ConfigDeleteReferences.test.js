@@ -40,7 +40,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigJourneysOps',
+  '../../src/ops/configManager/FrConfigJourneysOps',
   () => ({
     configManagerDeleteJourneys: async (...args) => {
       regular.push(args);
@@ -470,4 +470,20 @@ describe('the journeys step', () => {
       'could not be read'
     );
   });
+
+  test.each([[false], [true]])(
+    'a journey that is kept by name stays, and is counted as still there (dry run: %s)',
+    async (dryRun) => {
+      found.Login = [];
+      found.Plain = [];
+
+      const outcome = await run({
+        dryRun,
+        keep: (id) => (id === 'Login' ? 'kept by the preset' : undefined),
+      });
+
+      expect(outcome.stays).toEqual(['Login']);
+      expect(deleted).not.toContain('Login');
+    }
+  );
 });

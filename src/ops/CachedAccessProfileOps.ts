@@ -33,7 +33,7 @@ export async function readCachedAccessProfile(
       return undefined;
     }
     state.setHost(tenant);
-    state.setDeploymentType('cloud');
+    state.setDeploymentType('cloud', true);
     if (!(await frodo.cache.hasToken('browserUserBearer'))) return undefined;
     const token = (await frodo.cache.readToken(
       'browserUserBearer'

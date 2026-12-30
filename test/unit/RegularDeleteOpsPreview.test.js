@@ -69,6 +69,7 @@ jest.unstable_mockModule('../../src/utils/operation/ImportItems', () => ({
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({
   getFullExportConfig: asFunction(),
+  getFullExportConfigForSearch: asFunction(),
   getIdLocations: asFunction(),
 }));
 

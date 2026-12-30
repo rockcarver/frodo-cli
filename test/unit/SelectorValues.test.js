@@ -95,6 +95,28 @@ const emptyTextWith = (flag) =>
 const emptyRefusal = (flags, flag) =>
   `error: option '${flags}' argument is invalid. ${flag ? emptyTextWith(flag) : EMPTY_TEXT}`;
 
+describe('a selector that is given once for each object, whose value is a list', () => {
+  const FLAGS = '-i, --finding-id <id>';
+  const PATHS = ['security mitigate', 'security revert'];
+
+  it.each(PATHS)('lets a list of plain names pass (%s)', (path) => {
+    accepted(path, FLAGS, ['SEC-ATH-012ABCDE', 'SEC-JRN-012ABCDE']);
+  });
+
+  it.each([
+    ['a value that is not a plain name, after one that is', ['ok', '../x']],
+    ['a value that is not a plain name, before one that is', ['a/b', 'ok']],
+    ['an empty value among others', ['ok', '']],
+    ['a value that is no text', ['ok', 1]],
+  ])('refuses %s', (_name, value) => {
+    for (const path of PATHS) refused(path, FLAGS, value);
+  });
+
+  it('is refused as a list by a selector that is given once', () => {
+    refused('security describe', FLAGS, ['ok']);
+  });
+});
+
 describe('an id selector is a plain name', () => {
   const FLAGS = '-s, --secret-id <secret-id>';
   const PATH = 'secretstore mapping delete';
@@ -604,7 +626,7 @@ describe('the message for an empty or blank value names the option that selects 
       ['secretstore mapping delete', '-s, --secret-id <secret-id>'],
       ['script delete', '-n, --script-name <name>'],
       ['saml delete', '-i, --entity-id <entity-id>'],
-      ['idm delete', '-i, --id <id>'],
+      ['idm delete', '-i, --entity-id <entity-id>'],
       ['idm schema property delete', '-o, --managed-object <type>'],
       ['realm add-custom-domain', '-d, --domain <name>'],
     ]) {
@@ -845,7 +867,11 @@ describe('an option that names no object is left alone', () => {
       '--reverse-property-name <name>',
       ' '
     );
-    accepted('conn service-account add', '--name <name>', ' ');
+    accepted(
+      'conn service-account add',
+      '--service-account-name <name>',
+      ' '
+    );
   });
 
   it('holds an option to the rule that is checked on another command: the row is for one command and one attribute', () => {
@@ -862,12 +888,10 @@ describe('an option that names no object is left alone', () => {
     refused('admin get-access-token', '-i, --other-id <id>', 'a/b');
   });
 
-  it('lets the key of a log key be a regular expression while -a is given, and an id without it', () => {
+  it('takes the key of a log key as an id, also beside -a', () => {
     const flags = '-i, --key-id <key-id>';
-    accepted('log key delete', flags, '^a.*?(b|c)$', [['-a, --all', true]]);
     refused('log key delete', flags, 'a?b');
-    refused('log key delete', flags, '^a.*?(b|c)$', [['-a, --all', false]]);
-    refused('log key delete', flags, 'a?b', [['-a, --all', undefined]]);
+    refused('log key delete', flags, '^a.*?(b|c)$', [['-a, --all', true]]);
     refused('log key describe', flags, 'a?b', [['-a, --all', true]]);
   });
 });

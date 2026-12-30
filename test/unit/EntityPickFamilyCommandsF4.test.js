@@ -22,9 +22,10 @@ const EXPECTED = {
   'frodo admin federation export': ['idpId'],
   'frodo feature describe': ['featureId'],
   'frodo feature install': ['featureId'],
+  'frodo feature uninstall': ['featureId'],
   'frodo feature validate': ['featureId'],
   'frodo idm export': ['entityId'],
-  'frodo idm delete': ['id'],
+  'frodo idm delete': ['entityId'],
   'frodo mapping export': ['mappingId'],
   'frodo mapping rename': ['mappingId'],
   // narrows the list by -c and -t (see below)
@@ -86,7 +87,7 @@ describe('the commands that inherit a pick from the admin, feature, idm, mapping
       (leaf) => fullName(leaf) === 'frodo idm delete'
     );
     const [idmPick] = getEntityPicks(idmDelete);
-    expect(idmPick.name).toBe('id');
+    expect(idmPick.name).toBe('entityId');
     expect(idmPick.kind).toBe('config entity');
   });
 });

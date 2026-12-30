@@ -40,16 +40,21 @@ describe('the pickers of the agent commands', () => {
       .sort();
     expect(withPicker).toEqual([
       'frodo agent ai delete',
+      'frodo agent ai describe',
       'frodo agent ai export',
       'frodo agent delete',
       'frodo agent export',
       'frodo agent gateway delete',
+      'frodo agent gateway describe',
       'frodo agent gateway export',
       'frodo agent java delete',
+      'frodo agent java describe',
       'frodo agent java export',
       'frodo agent web delete',
+      'frodo agent web describe',
       'frodo agent web export',
       'frodo aiagent delete',
+      'frodo aiagent describe',
       'frodo aiagent export',
     ]);
     for (const leaf of leaves) {
@@ -65,12 +70,7 @@ describe('the pickers of the agent commands', () => {
     expect(without).toEqual(
       [
         // -i is optional: without it every agent is described
-        'frodo agent ai describe',
         'frodo agent describe',
-        'frodo agent gateway describe',
-        'frodo agent java describe',
-        'frodo agent web describe',
-        'frodo aiagent describe',
         // -i names an agent in a file
         'frodo agent ai import',
         'frodo agent gateway import',

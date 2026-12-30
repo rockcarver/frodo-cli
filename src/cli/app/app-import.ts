@@ -8,6 +8,7 @@ import {
   importFirstApplicationFromFile,
 } from '../../ops/ApplicationOps';
 import { getTokens } from '../../ops/AuthenticateOps';
+import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
@@ -56,9 +57,11 @@ export default function setup() {
       ).conflicts(['appId', 'appName', 'file', 'all'])
     )
     .addOption(
-      new Option(
-        '--no-deps',
-        'Do not include any dependencies (scripts, OAuth2 clients, SAML providers, circles of trust, connectors, mappings, and on Identity Governance tenants the glossary and request forms).'
+      markNeverSaved(
+        new Option(
+          '--no-deps',
+          'Do not include any dependencies (scripts, OAuth2 clients, SAML providers, circles of trust, connectors, mappings, and on Identity Governance tenants the glossary and request forms).'
+        )
       )
     )
     .addHelpText(

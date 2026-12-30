@@ -3,7 +3,14 @@ import { configManagerExportOAuth2Agents } from '../../../configManagerOps/FrCon
 import * as s from '../../../help/SampleData';
 import { ownedObjectsHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { KEY_SET_PULL_SENTENCE } from '../../../utils/domain/PlaceholderValues';
+import {
+  refusesFileWithoutRealm,
+  refusesRootRealmOfCloud,
+} from '../../../ops/configManager/RealmRefusal';
+import {
+  CLIENT_SECRET_PULL_SENTENCE,
+  KEY_SET_PULL_SENTENCE,
+} from '../../../utils/domain/PlaceholderValues';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
@@ -40,7 +47,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--config-file <file>',
-        'A JSON file that lists the agents to pull for each realm, with overrides. ex: "oauth2-agents.json". Without it, every agent and OAuth2 client of every realm is pulled. The realm argument narrows a pull without a file; with a file the realms of the file are pulled and the realm argument is not used. Cannot be used with -i.'
+        'A JSON file that lists the agents to pull for each realm, with overrides. ex: "oauth2-agents.json". Without it, every agent and OAuth2 client of every realm is pulled. The realm argument (or FRODO_REALM) narrows the pull, also with a file: the entries of the file for other realms are not used, and a file that lists nothing for the realm is refused. Cannot be used with -i.'
       )
         .argParser(refuseEmptySelector)
         .conflicts(['agentId'])
@@ -139,7 +146,7 @@ export default function setup() {
       'after',
       '\nAgent types: IdentityGatewayAgent, J2EEAgent, WebAgent, 2.2_Agent and SharedAgent (these have a password: use an override with a placeholder, as in the example), OAuth2Client, RemoteConsentAgent, SoapSTSAgent (it exists only in classic deployments) and OAuth2Thing (it exists only where the deployment has enabled it).\n' +
         'The agent types CIMDProfile, TrustedJwtIssuer, SoftwarePublisher and AIAgent have a kind of their own: "frodo config pull oauth-cimd-profiles", "frodo config pull oauth-issuers", "frodo config pull oauth-software-publishers" and "frodo config pull aiagents". An entry of one of these types in this file is skipped here with a warning and its overrides are not applied; the file is not changed. Move the entry to the overrides file of that command (--config-file).\n' +
-        `${KEY_SET_PULL_SENTENCE} The types with a key set are OAuth2Client and RemoteConsentAgent.\n` +
+        `${CLIENT_SECRET_PULL_SENTENCE} ${KEY_SET_PULL_SENTENCE} The types with a key set are OAuth2Client and RemoteConsentAgent.\n` +
         'An entry you write is a request: if the deployment cannot serve its type (for example OAuth2Thing where it is not enabled), that entry fails with the text of the server, the other entries are still pulled, and the command exits with 1 unless --allow-failures is given. The kind for CIMD profiles is different: a deployment that does not have them is nothing to do (a note, exit code 0) unless a name is given.\n'
     )
     .addHelpText('after', ownedObjectsHelp('OAuth2 clients'))
@@ -160,18 +167,26 @@ export default function setup() {
         process.exitCode = 1;
         return;
       }
+      const pulledFrom = realmOfRun(command, realm);
+      if (
+        options.configFile !== undefined &&
+        (refusesRootRealmOfCloud(pulledFrom, 'agents or OAuth2 clients') ||
+          refusesFileWithoutRealm(options.configFile, pulledFrom))
+      ) {
+        process.exitCode = 1;
+        return;
+      }
       verboseMessage(
         options.agentId
           ? `Exporting agent or OAuth2 client "${options.agentId}".`
           : 'Exporting OAuth2 agents.'
       );
-      // With a file the realms of the file are pulled and the realm is not used;
-      // without one, the realm narrows the pull (see configManagerExportOAuth2Agents).
+      // the realm narrows the pull, also with a config file (see the operation).
       const outcome = await configManagerExportOAuth2Agents(
         options.configFile ?? null,
         options.allowFailures,
         undefined,
-        realmOfRun(command, realm),
+        pulledFrom,
         options.agentId
       );
       if (!outcome) process.exitCode = 1;

@@ -55,10 +55,6 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
 const ALIAS_NOTICE =
   "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
-const EXPERIMENTAL_PULL =
-  "Experimental feature in use: 'frodo config pull locales'. This feature may change without notice.\n";
-const EXPERIMENTAL_PUSH =
-  "Experimental feature in use: 'frodo config push locales'. This feature may change without notice.\n";
 
 /** The requests of a login and a logout: what a run sends before and after its own work. */
 const LOGIN =
@@ -256,8 +252,8 @@ suite(
     const noStack = (text) => expect(text).not.toMatch(/\n\s+at \S/);
     const count = (text, part) => text.split(part).length - 1;
     const lines = (text) => text.split('\n').slice(0, -1);
-    /** The lines of a run without the line that says that the feature is experimental. */
-    const linesOf = (stderr) => lines(stderr).slice(1);
+    /** The lines of a run. */
+    const linesOf = (stderr) => lines(stderr);
     const hasControlOrFormat = (text) => /[\p{Cc}\p{Cf}]/u.test(text);
 
     describe('pull', () => {
@@ -270,7 +266,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(EXPERIMENTAL_PULL);
+          expect(stderr).toBe('');
           expect(requestsOf(started)).toEqual([GET_LIST]);
           expect(queriesOf(started)).toEqual([
             "_queryFilter=_id sw 'uilocale'",
@@ -296,7 +292,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(ALIAS_NOTICE + EXPERIMENTAL_PULL);
+          expect(stderr).toBe(ALIAS_NOTICE);
           expect(requestsOf(started)).toEqual([GET_LIST]);
           expect(listing()).toEqual(Object.keys(FILES));
         },
@@ -413,7 +409,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(EXPERIMENTAL_PULL);
+          expect(stderr).toBe('');
           expect(requestsOf(started)).toEqual([GET_LIST]);
           expect(read('locales/fr.json')).toBe(FILES['locales/fr.json']);
           expect(listing()).toEqual(['locales/fr.json']);
@@ -430,7 +426,7 @@ suite(
 
           expect(code).toBe(1);
           expect(stdout).toBe('');
-          expect(stderr).toBe(EXPERIMENTAL_PULL + "Locale 'zzz' not found.\n");
+          expect(stderr).toBe("Locale 'zzz' not found.\n");
           expect(requestsOf(started)).toEqual([GET_LIST]);
           expect(fs.readdirSync(work)).toEqual([]);
         },
@@ -561,7 +557,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(`${EXPERIMENTAL_PUSH}Updating locales\n`);
+          expect(stderr).toBe(`Updating locales\n`);
           expect(requestsSorted(started)).toEqual([
             put('en-US'),
             put('fr'),
@@ -594,9 +590,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(
-            `${ALIAS_NOTICE}${EXPERIMENTAL_PUSH}Updating locales\n`
-          );
+          expect(stderr).toBe(`${ALIAS_NOTICE}Updating locales\n`);
           expect(requestsSorted(started)).toEqual([
             put('en-US'),
             put('fr'),
@@ -739,7 +733,7 @@ suite(
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(`${EXPERIMENTAL_PUSH}Updating locale fr\n`);
+          expect(stderr).toBe(`Updating locale fr\n`);
           expect(requestsOf(started)).toEqual([put('fr')]);
           expect(bodiesOf(started)).toEqual([pushed('fr', 'Bonjour')]);
         },
@@ -773,7 +767,7 @@ suite(
           const { code, stderr } = await push(started, ['-n', 'fr']);
 
           expect(code).toBe(0);
-          expect(stderr).toBe(`${EXPERIMENTAL_PUSH}Updating locale fr\n`);
+          expect(stderr).toBe(`Updating locale fr\n`);
           expect(requestsOf(started)).toEqual([put('fr')]);
         },
         TIMEOUT
@@ -795,7 +789,7 @@ suite(
           expect(code).toBe(1);
           expect(stdout).toBe('');
           expect(stderr).toBe(
-            `${EXPERIMENTAL_PUSH}Updating locale zzz\nLocale 'zzz' not found in ${work}/locales\n`
+            `Updating locale zzz\nLocale 'zzz' not found in ${work}/locales\n`
           );
           expect(requestsOf(started)).toEqual([]);
         },
@@ -853,7 +847,7 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(stderr).toBe(
-              `${EXPERIMENTAL_PUSH}Updating locales\nLocales folder not found: ${work}/locales\n`
+              `Updating locales\nLocales folder not found: ${work}/locales\n`
             );
           }
           expect(requestsOf(started)).toEqual([]);
@@ -1261,7 +1255,7 @@ suite(
             const { code, stderr } = await pull(started, ['-n', 'en-US']);
 
             expect(code).toBe(0);
-            expect(stderr).toBe(EXPERIMENTAL_PULL);
+            expect(stderr).toBe('');
             expect(listing()).toEqual(['locales/en-US.json']);
           },
           TIMEOUT
@@ -1310,7 +1304,7 @@ suite(
             const lost = await pull(started, ['-n', 'fr']);
 
             expect(kept.code).toBe(0);
-            expect(kept.stderr).toBe(EXPERIMENTAL_PULL);
+            expect(kept.stderr).toBe('');
             expect(lost.code).toBe(1);
             expect(lost.stderr).toContain(`locales 'uilocale/fr': ${TAKEN}`);
             expect(listing()).toEqual(['locales/Fr.json']);
@@ -1384,7 +1378,7 @@ suite(
             const sent = await push(started);
 
             expect(pulled.code).toBe(0);
-            expect(pulled.stderr).toBe(EXPERIMENTAL_PULL);
+            expect(pulled.stderr).toBe('');
             expect(listing()).toEqual([`locales/${file}`]);
             expect(read(`locales/${file}`)).toBe(jsonText(entity));
             expect(sent.code).toBe(0);
@@ -1524,7 +1518,7 @@ suite(
             );
             const sent = await push(started);
             expect(sent.code).toBe(0);
-            expect(sent.stderr).toBe(`${EXPERIMENTAL_PUSH}Updating locales\n`);
+            expect(sent.stderr).toBe(`Updating locales\n`);
             expect(bodiesOf(started)).toEqual([TEXTS]);
           },
           TIMEOUT
@@ -1590,7 +1584,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(EXPERIMENTAL_PULL);
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([GET_LIST]);
             expect(fs.readdirSync(work)).toEqual(['locales']);
             expect(fs.readdirSync(at('locales'))).toEqual([]);
@@ -1612,7 +1606,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(EXPERIMENTAL_PULL);
+            expect(stderr).toBe('');
             expect(fs.readdirSync(target)).toEqual(['locales']);
           },
           TIMEOUT
@@ -1632,9 +1626,7 @@ suite(
             ]);
 
             expect(code).toBe(1);
-            expect(stderr).toBe(
-              EXPERIMENTAL_PULL + "Locale 'zzz' not found.\n"
-            );
+            expect(stderr).toBe("Locale 'zzz' not found.\n");
             expect(fs.readdirSync(target)).toEqual([]);
           },
           TIMEOUT
@@ -1661,9 +1653,7 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toBe(
-              `${EXPERIMENTAL_PUSH}Updating locale fr\n${NOT_FOUND(work)}\n`
-            );
+            expect(stderr).toBe(`Updating locale fr\n${NOT_FOUND(work)}\n`);
             expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
@@ -1684,9 +1674,7 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toBe(
-              `${EXPERIMENTAL_PUSH}Updating locale fr\n${NOT_FOUND(work)}\n`
-            );
+            expect(stderr).toBe(`Updating locale fr\n${NOT_FOUND(work)}\n`);
             expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
@@ -1939,7 +1927,7 @@ suite(
             const { code, stderr } = await push(started);
 
             expect(code).toBe(0);
-            expect(stderr).toBe(`${EXPERIMENTAL_PUSH}Updating locales\n`);
+            expect(stderr).toBe(`Updating locales\n`);
             expect(requestsSorted(started)).toEqual([
               put('en-US'),
               put('fr'),
@@ -1976,7 +1964,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(`${EXPERIMENTAL_PUSH}Updating locales\n`);
+            expect(stderr).toBe(`Updating locales\n`);
             expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
@@ -2184,7 +2172,7 @@ suite(
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(EXPERIMENTAL_PULL);
+            expect(stderr).toBe('');
             expect(read('locales/fr.json')).toBe(FILES['locales/fr.json']);
             expect(fs.statSync(at('locales/fr.json')).mode & 0o777).toBe(0o444);
             expect(listing()).toEqual(Object.keys(FILES));
@@ -2344,9 +2332,10 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toBe(
-              `${EXPERIMENTAL_PUSH}Updating locales\nLocales folder not found: ${work}/locales\n`
+            expect(stderr).toContain(
+              "The folder 'LOCALES' is spelled otherwise than 'locales', which is what is read: rename it."
             );
+            noStack(stderr);
             expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT

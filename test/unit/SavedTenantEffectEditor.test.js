@@ -14,7 +14,7 @@ import { state } from '@rockcarver/frodo-lib';
 /**
  * What the invocation editor does with an option that changes what a run does to a tenant or to its
  * connection (https://github.com/rockcarver/frodo-cli/issues/1673), on the real command of each of the
- * seven attributes: it still lets a person pick it for the run in front of them, it holds for that run,
+ * attributes of the rule: it still lets a person pick it for the run in front of them, it holds for that run,
  * `--save-defaults` does not write it, the other options of the same save are written, and the editor says
  * what it did not keep. The prompt that lists the options is replaced by one that picks what a test
  * says; the command files, the editor, the store and the state handlers are the real ones. The store of

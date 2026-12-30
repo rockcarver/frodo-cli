@@ -1,5 +1,7 @@
 import fs from 'fs';
 import { frodo, type RealmExportInterface } from '@rockcarver/frodo-lib';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -23,13 +25,7 @@ const {
   updateRealm,
 } = frodo.realm;
 
-const {
-  getTypedFilename,
-  saveToFile,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory } = frodo.utils;
 
 /**
  * Per-invocation cache of the realm list. The realm picker reads
@@ -372,6 +368,7 @@ export async function importRealmsFromFiles(
   for (const file of realmFiles) {
     let importData: RealmExportInterface;
     try {
+      refuseImportLinkOut(getFilePath(file));
       importData = JSON.parse(fs.readFileSync(getFilePath(file), 'utf8'));
     } catch (error) {
       printError(error, `Error importing realms from ${file}`);
@@ -452,7 +449,7 @@ export async function addCustomDomain(realm: string, domain: string) {
         ]);
         table.push([c.heading('Parent'), realmConfig.parentPath]);
         table.push([c.heading('Id'), realmConfig._id]);
-        printMessage(table.toString());
+        printMessage(table.toString(), 'data');
       } catch (error) {
         printMessage(`Error adding custom domain: ${error.message}`, 'error');
       }
@@ -489,7 +486,7 @@ export async function removeCustomDomain(realm: string, domain: string) {
         ]);
         table.push([c.heading('Parent'), realmConfig.parentPath]);
         table.push([c.heading('Id'), realmConfig._id]);
-        printMessage(table.toString());
+        printMessage(table.toString(), 'data');
       } catch (error) {
         printMessage(`Error removing custom domain: ${error.message}`, 'error');
       }

@@ -26,6 +26,8 @@ describe('frodo config-manager pull all-static', () => {
   // dynamic configuration: they are steps of pull all and NOT steps of pull all-static (frodo-cli#1250, #1257,
   // #1343), so none of these replays runs them and no file of an agent kind is written or compared here. A live check
   // against a development tenant (frodo-cli#1260) confirmed it: a pull all-static wrote no agents folder at all.
+  // The two Cloud recordings are of a development tenant (frodo-cli#1102): both replays exit with code 0, every step
+  // succeeds, and they ask for nothing that the recordings do not hold.
   test('"frodo config-manager pull all-static -D allStaticDir1": should export the all-static in fr-config-manager style"', async () => {
     const dirName = 'allStaticDir1';
     const CMD = `frodo config-manager pull all-static -D ${dirName}`;
@@ -36,18 +38,15 @@ describe('frodo config-manager pull all-static', () => {
     const CMD = `frodo config-manager pull all-static -D ${dirName}`;
     await testExport(CMD, { env: {...env.env, FRODO_TEST_NAME: 'allRealms' } }, undefined, undefined, dirName, false);
   });
-  // This replay exits with code 1 and prints a summary of the steps that failed: org-privileges and password-policy.
-  // The recording predates those steps, so their requests are missing ("Network error").
-  // Until it is re-recorded (frodo-cli#1102), the exit code snapshot says so. Before a failed step failed
-  // the command (decision record 0040) the exit code was 0, which hid it.
-  // Opted in to missing recordings until the recording is made again (frodo-cli#1102): the org-privileges step now
-  // tries every realm after the root realm failed (decision record 0040), and the recording holds the requests up to
-  // that failure only, so the replay asks for requests that are not in it (alphaOrgPrivileges, bravoOrgPrivileges).
-  // Recordings are made against the real environment, not edited. allowMissingRecordings lets the replay report them
-  // instead of failing on them; the exit code and the exported files are still compared with the snapshots.
+  // The ForgeOps replay asks for nothing that its recording does not hold. It exits with code 1 because of what the
+  // ForgeOps environment held, and the summary names the three steps that failed ("3 of 24 steps failed"; decision
+  // record 0040):
+  // - email-provider and connector-servers: the environment has no such configuration (HTTP 404).
+  // - password-policy: none of the three realms has a password policy configuration (HTTP 404).
+  // The exit code and the files that are written are compared with the snapshots.
   test('"frodo config-manager pull all-static -D allStaticDir2 -m forgeops": should export the all-static in fr-config-manager style"', async () => {
     const dirName = 'allStaticDir2';
     const CMD = `frodo config-manager pull all-static -D ${dirName} -m forgeops`;
-    await testExport(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_D_m' } }, undefined, undefined, dirName, false, false, true);
+    await testExport(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_D_m' } }, undefined, undefined, dirName, false);
   });
 });

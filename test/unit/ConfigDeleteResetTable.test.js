@@ -15,7 +15,7 @@ const { deploymentMapReset } =
 const { DELETE_STEPS, OUT_OF_SCOPE } =
   await import('../../src/ops/ConfigDeleteSteps.ts');
 const { deploymentMapAllStatic } =
-  await import('../../src/configManagerOps/FrConfigAllOps.ts');
+  await import('../../src/ops/configManager/FrConfigAllOps.ts');
 
 const cloud = deploymentMapReset.cloud;
 const named = (entries) => entries.map((entry) => [entry.type, entry.scope]);
@@ -23,9 +23,7 @@ const byName = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 
 const SAFE = [
   ['cors', 'global'],
-  ['csp', 'global'],
   ['kba', 'global'],
-  ['password-policy', 'realm'],
   ['ui-config', 'global'],
 ];
 const GUARDED = [
@@ -33,14 +31,16 @@ const GUARDED = [
   ['audit', 'global'],
   ['authn', 'realm'],
   ['cookie-domains', 'global'],
+  ['csp', 'global'],
   ['email-provider', 'global'],
   ['idm-authentication', 'global'],
   ['org-privileges', 'realm'],
+  ['password-policy', 'realm'],
 ];
 const WITHOUT_DEFAULT = [['config-metadata', 'global']];
 
 describe('the table classifies the 13 settings types, and the classification is pinned', () => {
-  test('exactly 5 are safe, 7 are guarded and 1 has no default, by name and scope', () => {
+  test('exactly 3 are safe, 9 are guarded and 1 has no default, by name and scope', () => {
     const safe = cloud.filter((e) => !e.guarded && e.source !== 'none');
     const guarded = cloud.filter((e) => e.guarded);
     const none = cloud.filter((e) => e.source === 'none');
@@ -196,8 +196,12 @@ describe('the core of a reset is pure', () => {
       './ConfigDeleteResetRealm',
       './configDeleteBaseline',
     ],
-    'ConfigDeleteResetGlobal.ts': ['./ConfigDeleteResetRuns'],
-    'ConfigDeleteResetRealm.ts': ['./ConfigDeleteResetRuns'],
+    'ConfigDeleteResetWriter.ts': [
+      '../utils/advice/ErrorCause',
+      './ConfigDeleteResetCore',
+      './ConfigDeleteResetRuns',
+      './ConfigDeleteResetStock',
+    ],
     'configDeleteBaseline/index.ts': [
       '../ConfigDeleteReset',
       '../ConfigDeleteResetCore',
@@ -216,6 +220,36 @@ describe('the core of a reset is pure', () => {
       expect(source).not.toMatch(/\bconsole\./);
       expect(source).not.toMatch(/\bprocess\./);
       expect(source).not.toMatch(/node:fs|@rockcarver|\bstate\b\./);
+    }
+  );
+
+  // the writers read and write the tenant: through the facade and the state of the library, and nothing else
+  test.each([
+    'ConfigDeleteResetGlobal.ts',
+    'ConfigDeleteResetRealm.ts',
+    'ConfigDeleteResetStock.ts',
+  ])(
+    '%s, the writers, take from the library only the facade and the state, and never the file system, the console or the process',
+    (file) => {
+      const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+      const library = [
+        ...source.matchAll(
+          /^import\s*\{([^}]*)\}\s*from '@rockcarver\/frodo-lib'/gms
+        ),
+      ].flatMap((match) =>
+        match[1]
+          .split(',')
+          .map((name) => name.trim())
+          .filter(Boolean)
+      );
+      for (const name of library) {
+        expect(['frodo', 'state', 'type IdObjectSkeletonInterface']).toContain(
+          name
+        );
+      }
+      expect(source).not.toMatch(/\brequire\(|\bimport\(/);
+      expect(source).not.toMatch(/\bconsole\.|\bprocess\.|node:fs/);
+      expect(source).not.toMatch(/printMessage|printError/);
     }
   );
 });

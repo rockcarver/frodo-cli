@@ -693,6 +693,148 @@ export function resetTargetOf(input: {
   }
 }
 
+// ------------------------------------------------------------ the values that a preset keeps
+
+/** What a key path holds in an object: a value, or nothing (a list on the way holds no member). */
+function memberAt(
+  root: unknown,
+  segments: string[]
+): { value: unknown } | undefined {
+  let node = root;
+  for (let i = 0; i < segments.length; i++) {
+    if (!isObject(node) || !Object.hasOwn(node, segments[i])) return undefined;
+    node = node[segments[i]];
+  }
+  return { value: node };
+}
+
+/** Whether what two objects hold at a path is different: one of them holds nothing, or the values differ. */
+const differs = (
+  a: { value: unknown } | undefined,
+  b: { value: unknown } | undefined
+): boolean =>
+  a === undefined || b === undefined
+    ? a !== b
+    : diffLeaves({ v: a.value }, { v: b.value }, []).length > 0;
+
+/**
+ * A name as a near miss is compared: without the difference of upper and lower case, dashes and underscores.
+ * @param {string} name the name
+ * @returns {string} what two near misses have in common
+ */
+export const normalizedName = (name: string): string =>
+  name.toLowerCase().replace(/[-_]/g, '');
+
+/** A kept path that neither the tenant object nor the target holds, with a path that is one that looks like it. */
+export type MissingPath = { path: string; near?: string };
+
+/** What `keptValuesOf` answers. */
+export type KeptValues = {
+  /** The target of the reset with the values of the tenant at the kept paths. */
+  target: Record<string, unknown>;
+  /** The kept paths that made a difference, sorted: what would have been written without them. */
+  kept: string[];
+  /** The paths that neither the tenant object nor the target holds: there is nothing to keep at them. */
+  missing: MissingPath[];
+};
+
+/** The path of the object that differs from `segments` only in case, dashes and underscores, if there is one. */
+function nearPathOf(
+  roots: Record<string, unknown>[],
+  segments: string[]
+): string | undefined {
+  for (const root of roots) {
+    let node: unknown = root;
+    const found: string[] = [];
+    for (const segment of segments) {
+      if (!isObject(node)) break;
+      const key = Object.hasOwn(node, segment)
+        ? segment
+        : Object.keys(node).find(
+            (name) => normalizedName(name) === normalizedName(segment)
+          );
+      if (key === undefined) break;
+      found.push(key);
+      node = node[key];
+    }
+    if (found.length === segments.length) return fmtPath(found);
+  }
+  return undefined;
+}
+
+/**
+ * The values that a preset keeps on a reset, put into the target of the reset: a second step after
+ * {@link resetTargetOf}, so that the rules of the rows of a baseline do not change. At each path the target gets what
+ * the tenant holds, also where the default holds another value; where the tenant holds nothing the path is absent. A
+ * path that neither holds is in `missing` and changes nothing: the tenant has nothing there to keep. A path goes
+ * through objects only, never through the items of a list.
+ * @param {object} input the inputs
+ * @param {unknown} input.current what the tenant holds now
+ * @param {Record<string, unknown>} input.target the target of the reset
+ * @param {string[][]} input.keep the key paths, as parts
+ * @returns {KeptValues} the new target, and what was kept and what was not found
+ * @throws {ResetTargetError} if a value is not plain data, or a kept value has no place in the target. The message is fixed text
+ */
+export function keptValuesOf({
+  current,
+  target,
+  keep,
+}: {
+  current: unknown;
+  target: Record<string, unknown>;
+  keep: string[][];
+}): KeptValues {
+  try {
+    const now = copyPlain(current, 1, { left: VALUE_BUDGET });
+    const before = copyPlain(target, 1, { left: VALUE_BUDGET });
+    const out = copyPlain(target, 1, { left: VALUE_BUDGET });
+    if (!isObject(now) || !isObject(before) || !isObject(out)) {
+      throw new ResetTargetError('data');
+    }
+    const kept: string[] = [];
+    const missing: MissingPath[] = [];
+    // a path before the paths under it, so that a kept object is in place before a part of it is
+    for (const segments of [...keep].sort((a, b) => a.length - b.length)) {
+      const held = memberAt(now, segments);
+      const wanted = memberAt(before, segments);
+      if (held === undefined && wanted === undefined) {
+        const near = nearPathOf([now, before], segments);
+        missing.push({ path: fmtPath(segments), near });
+        continue;
+      }
+      if (differs(held, wanted)) kept.push(fmtPath(segments));
+      let node: Record<string, unknown> = out;
+      let reached = true;
+      for (let i = 0; i < segments.length - 1; i++) {
+        if (!Object.hasOwn(node, segments[i])) {
+          if (held === undefined) {
+            reached = false;
+            break;
+          }
+          defineOwn(node, segments[i], {});
+        }
+        const next = node[segments[i]];
+        if (!isObject(next)) throw new ResetTargetError('restore');
+        node = next;
+      }
+      const last = segments[segments.length - 1];
+      if (held === undefined) {
+        if (reached) delete node[last];
+      } else {
+        defineOwn(node, last, copyPlain(held.value, 1, { left: VALUE_BUDGET }));
+      }
+    }
+    return {
+      target: out,
+      kept: kept.sort(),
+      missing: missing.sort((a, b) => (a.path < b.path ? -1 : 1)),
+    };
+  } catch (error) {
+    if (error instanceof ResetTargetError) throw error;
+    throw new ResetTargetError('data');
+  }
+}
+
 // ------------------------------------------------------------ the paths that differ
 
 const isScalar = (value: unknown): boolean => !isContainer(value);

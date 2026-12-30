@@ -65,7 +65,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 const FILE = 'src/ops/JourneyOps.ts';
 
 // every relative import of the module under test becomes spies, except the run
-// tracker, the module that reads causes and the rule of a plain name that refuses an id
+// tracker, the module that reads causes, the rule of a plain name that refuses an id and the
+// wrapper of a read
 const mocked = new Map();
 {
   const source = fs.readFileSync(path.resolve(root, FILE), 'utf8');
@@ -76,9 +77,12 @@ const mocked = new Map();
     const target = path.resolve(importer, from).replace(/\.(js|ts)$/, '');
     if (
       target.endsWith('/utils/OperationRun') ||
+      target.endsWith('/utils/operation/DeletePreview') ||
       target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/ListedId') ||
-      target.endsWith('/utils/PlainName')
+      target.endsWith('/utils/PlainName') ||
+      // runs the read that it is given
+      target.endsWith('/utils/terminal/ExportNotice')
     )
       continue;
     const names = mocked.get(target) ?? new Set();
@@ -107,6 +111,18 @@ for (const [target, names] of mocked) {
   spies.set(target, exports);
   jest.unstable_mockModule(target, () => exports);
 }
+
+// the link check in front of the writers is not under test here: what the ops write reaches the
+// writers of the library, which are stubs (ExportWriteLinks.test.js tests the check)
+jest.unstable_mockModule(
+  path.resolve(root, 'src/utils/configtree/ExportFiles'),
+  () => ({
+    saveJsonToFile: (...args) => frodo.utils.saveJsonToFile(...args),
+    saveToFile: (...args) => frodo.utils.saveToFile(...args),
+    saveTextToFile: (...args) => frodo.utils.saveTextToFile(...args),
+    assertNoLinkOut: () => {},
+  })
+);
 
 const { printError, printMessage } = spies.get(consoleTarget);
 
@@ -164,10 +180,11 @@ describe('journey prune', () => {
     expect(printMessage).not.toHaveBeenCalled();
   });
 
-  test('deletes nothing when the answer is no, and succeeds', async () => {
+  // as every delete behind the shared guard: a no is exit code 1
+  test('deletes nothing when the answer is no, and fails', async () => {
     ask.mockResolvedValue(false);
 
-    expect(await pruneOrphanedNodes(ask)).toBe(true);
+    expect(await pruneOrphanedNodes(ask)).toBe(false);
 
     expect(removeOrphanedNodes.mock.calls).toHaveLength(0);
   });
@@ -179,6 +196,17 @@ describe('journey prune', () => {
 
     expect(ask.mock.calls).toHaveLength(0);
     expect(printMessage.mock.calls[0][0]).toBe('No orphaned nodes found.');
+  });
+
+  test('a dry run names the orphaned nodes, asks nothing and deletes nothing', async () => {
+    expect(await pruneOrphanedNodes(ask, false, true)).toBe(true);
+
+    expect(ask.mock.calls).toHaveLength(0);
+    expect(removeOrphanedNodes.mock.calls).toHaveLength(0);
+    expect(summary()).toContain(
+      'Dry run: Deleting orphaned node: n1 (ScriptedDecisionNode)'
+    );
+    expect(summary()).toContain('3 orphaned nodes would be deleted.');
   });
 
   test('a node that cannot be deleted is named in one summary and fails the command', async () => {

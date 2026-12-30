@@ -24,10 +24,28 @@ import { getCustomNodeExportFromFile } from '../ops/NodeOps';
 import { getScriptExportByScriptFile } from '../ops/ScriptOps';
 import { getThemeExportFromFile } from '../ops/ThemeOps';
 import { errorHandler } from '../ops/utils/OpsUtils';
-import { pulledFilePath, type PulledPaths } from './ConfigTreePath';
+import {
+  assertNoLinkOut,
+  saveJsonToFile,
+  saveTextToFile,
+} from './configtree/ExportFiles';
+import {
+  isThere,
+  refuseBrokenLinksBelow,
+  refuseLinksOutBelow,
+} from './configtree/TreeLinks';
+import {
+  assertInside,
+  nameInStem,
+  pulledFilePath,
+  referencedFilePath,
+  shownInMessage,
+  type PulledPaths,
+} from './ConfigTreePath';
 import { printMessage } from './terminal/Console';
+import { readWithoutEncryptionNotice } from './terminal/ExportNotice';
 
-const { getFilePath, readFiles, saveTextToFile, saveJsonToFile } = frodo.utils;
+const { getFilePath, getWorkingDirectory, readFiles } = frodo.utils;
 
 const { exportFullConfiguration } = frodo.config;
 
@@ -117,15 +135,51 @@ export async function getFullExportConfig(
 }
 
 /**
+ * The full export that a "where used" search reads: the encrypted secrets are opened in memory, so that what stands in
+ * an encrypted script or value is found too. Nothing of it is written. Where they cannot be opened, the rest is searched
+ * and the person is told.
+ * @param {string} [file] the export file to search, else the `-D` directory, else the tenant
+ * @returns {Promise<FullExportInterface>} the export
+ */
+export async function getFullExportConfigForSearch(
+  file: string | null = null
+): Promise<FullExportInterface> {
+  const data = await readWithoutEncryptionNotice(() =>
+    getFullExportConfig(file)
+  );
+  try {
+    return frodo.utils.secrets.decryptSecrets(data);
+  } catch (error) {
+    printMessage(
+      `The search does not look into the encrypted secrets of the export, so a use inside one of them is not listed: ${error.message}. Set FRODO_EXPORT_KEY to the key that the export was encrypted with.`,
+      'warn'
+    );
+    return data;
+  }
+}
+
+/**
  * Reconstructs the full export config from files in the given directory
  * @param directory The directory
+ * @param options.refuseLinksOut True for what is going to be pushed: nothing is read through a link that leads out of the directory. Default: false
  * @return The full export config
+ * @throws {Error} with `refuseLinksOut`, before anything is read, for the first such link
  */
 export async function getFullExportConfigFromDirectory(
-  directory: string
+  directory: string,
+  { refuseLinksOut = false }: { refuseLinksOut?: boolean } = {}
 ): Promise<FullExportInterface> {
   const realmDir = directory + '/realm';
-  const realms = fs.existsSync(realmDir) ? fs.readdirSync(realmDir) : [];
+  const realms = isThere(realmDir) ? fs.readdirSync(realmDir) : [];
+  if (refuseLinksOut) {
+    // the folders that are read, each of which may itself be a link that stays inside
+    for (const folder of [
+      `${directory}/global`,
+      ...realms.map((r) => `${realmDir}/${r}`),
+    ]) {
+      refuseLinksOutBelow(directory, folder);
+    }
+  }
   const fullExportConfig: FullExportInterface = {
     meta: {} as ExportMetaData,
     global: {} as unknown as FullGlobalExportInterface,
@@ -163,7 +217,9 @@ export async function getConfig(
   if (!directory && file) {
     directory = file.substring(0, file.lastIndexOf('/'));
   }
-  if (!fs.existsSync(directory)) return;
+  if (!isThere(directory)) return;
+  // a link that cannot be followed is named as that: the read below would say that there is no such file
+  refuseBrokenLinksBelow(directory);
   const fileName = file ? file.substring(file.lastIndexOf('/') + 1) : undefined;
   const files = (await readFiles(directory)).filter(
     (f) => !fileName || f.path.endsWith(fileName)
@@ -347,12 +403,27 @@ export async function getConfig(
 }
 
 /**
+ * The path of a file of an export of the commands of the first generation, for a path that holds names
+ * that the tenant gave. The file is inside the working directory (`-D`), by its text and by the links
+ * that are there, and its folders are made.
+ * @param {string} relative the path of the file, relative to the working directory
+ * @returns {string} the path of the file
+ * @throws {Error} if the file would not be inside the working directory
+ */
+export function exportedFilePath(relative: string): string {
+  const checked = pulledFilePath(relative);
+  assertNoLinkOut(getWorkingDirectory(false), checked);
+  return getFilePath(checked, true);
+}
+
+/**
  * Extracts data to a file
  * @param {any} data The data to extract
  * @param {string} file The relative file path to the directory
  * @param {string} directory The directory within the base directory to start. If not provided, defaults to base directory.
  * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  * @returns the extracted file path
+ * @throws {Error} if the file would not be inside the base directory
  */
 export function extractDataToFile(
   data: any,
@@ -360,7 +431,7 @@ export function extractDataToFile(
   directory?: string,
   keepModifiedProperties: boolean = false
 ): string {
-  const filePath = getFilePath((directory ? `${directory}/` : '') + file, true);
+  const filePath = exportedFilePath((directory ? `${directory}/` : '') + file);
   if (typeof data === 'object') {
     saveJsonToFile(data, filePath, false, false, keepModifiedProperties);
   } else {
@@ -400,10 +471,64 @@ export function extractFrConfigDataToFile(
 }
 
 /**
+ * The path of the file that a `file://` reference of an imported file names. A reference names a file of
+ * the folder of the file that holds it, or of a folder below it, also after the links of the file system
+ * are followed.
+ * @param {string} reference The reference, `file://<path>`
+ * @param {string} directory The folder of the file that holds the reference. Default: the current directory
+ * @returns {string} The path of the file
+ * @throws {Error} if the reference does not name a file inside that folder
+ */
+function extractedDataPath(reference: string, directory?: string): string {
+  const folder = directory || '.';
+  const refused = () =>
+    new Error(
+      `The file reference '${shownInMessage(reference)}' must stay inside the folder of the file that holds it.`
+    );
+  let filePath: string;
+  try {
+    filePath = referencedFilePath(folder, reference.replace('file://', ''));
+  } catch {
+    throw refused();
+  }
+  // a file that is not there is left for the read to say; a link that cannot be followed is said here
+  if (!isThere(filePath)) return filePath;
+  try {
+    assertInside(fs.realpathSync(folder), fs.realpathSync(filePath));
+  } catch {
+    throw refused();
+  }
+  return filePath;
+}
+
+/**
+ * The folder that the references inside one object of a list (`managed.idm.json`, `sync.idm.json`) are
+ * relative to: the folder of the file of the object when the list refers to one in a folder of its own,
+ * else the folder named after the object, next to the list.
+ * @param {string} listFolder The folder of the list
+ * @param {unknown} entry The entry of the list: the object, or the reference to its file
+ * @param {unknown} name The name of the object
+ * @returns {string} The folder, which is the folder of the list or one below it
+ * @throws {Error} if the reference leaves the folder of the list, or the name is `.` or `..`
+ */
+export function extractedObjectFolder(
+  listFolder: string,
+  entry: unknown,
+  name: unknown
+): string {
+  if (typeof entry === 'string' && entry.startsWith('file://')) {
+    const folder = path.dirname(extractedDataPath(entry, listFolder));
+    if (path.relative(listFolder, folder) !== '') return folder;
+  }
+  return name ? `${listFolder}/${nameInStem(String(name), '')}` : listFolder;
+}
+
+/**
  * Gets extracted data from a file as a string
  * @param extractedPath The file path where data was extracted
  * @param directory The directory where the extractedPath is located
  * @returns The extracted data as a string
+ * @throws {Error} if the file path is not inside the directory
  */
 export function getExtractedData(
   extractedPath: string,
@@ -413,8 +538,7 @@ export function getExtractedData(
     typeof extractedPath === 'string' &&
     extractedPath.startsWith('file://')
   ) {
-    const filePath = `${directory || '.'}/${extractedPath.replace('file://', '')}`;
-    return fs.readFileSync(filePath, 'utf8');
+    return fs.readFileSync(extractedDataPath(extractedPath, directory), 'utf8');
   }
   return null;
 }

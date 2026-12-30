@@ -247,7 +247,7 @@ describe('service delete', () => {
 
   it('logs in first and deletes the service that the pick wrote, in the scope of -g', async () => {
     const program = await open();
-    picks(program, 'id', 'baseurl');
+    picks(program, 'serviceId', 'baseurl');
     await invoke(program, { global: true });
     expect(getTokens).toHaveBeenCalledTimes(1);
     expect(serviceOps.deleteService).toHaveBeenCalledWith('baseurl', true);
@@ -289,7 +289,7 @@ describe('service delete', () => {
   it('declares that it needs -i or -a, so -y alone is rejected before anything happens', async () => {
     const program = await open();
     expect(program.requireOneOf).toHaveBeenCalledWith({
-      options: ['id', 'all'],
+      options: ['serviceId', 'all'],
       purpose: 'what to delete',
     });
   });
@@ -337,7 +337,7 @@ describe('conn service-account describe and remove', () => {
         svcacctId: 'id-1',
         svcacctScope: 'fr:am:*',
       });
-      await invoke(program, { name: 'zion-sa' });
+      await invoke(program, { serviceAccountName: 'zion-sa' });
       expect(getTokens).not.toHaveBeenCalled();
     }
   );
@@ -351,7 +351,7 @@ describe('conn service-account describe and remove', () => {
         svcacctId: 'id-1',
         svcacctScope: 'fr:am:*',
       });
-      await invoke(program, { name: 'zion-sa' });
+      await invoke(program, { serviceAccountName: 'zion-sa' });
       expect(operation).toHaveBeenCalledTimes(1);
       expect(operation.mock.calls[0][1]).toBe('zion-sa');
       expect(process.exitCode).toBe(0);

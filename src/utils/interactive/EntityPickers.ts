@@ -73,6 +73,7 @@ import {
 } from './PassLogin';
 import { promptInput } from './PromptGate';
 import { canPrompt } from './PromptGateState';
+import { promptInterrupted } from './PromptInterrupt';
 import { NEXT_LABEL } from './ReadyStep';
 
 /**
@@ -168,6 +169,13 @@ export type EntityPickSpec<T = any> = {
    * and the resolution pass then opens the pick without logging in for it.
    */
   needsLogin?: boolean;
+  /**
+   * Whether the list depends on options that the invocation editor can set
+   * while the picker is open (`--catalogue` of the security checks): the list
+   * is then read again after the editor. Default: false, the list is read
+   * once.
+   */
+  reloadAfterEdit?: boolean;
 };
 
 /**
@@ -323,6 +331,7 @@ async function runEntityPicks(
       continue;
     }
     if (options.inPass) notePassEntityPickAttempted(pick.name);
+    const load = () => (pick.loadFor ? pick.loadFor(command) : pick.load());
     let entities: unknown[];
     try {
       const searched = pick.searchFirst
@@ -333,10 +342,10 @@ async function runEntityPicks(
         revokeAuthoringPrint();
         return false;
       }
-      entities =
-        searched ??
-        (await (pick.loadFor ? pick.loadFor(command) : pick.load()));
+      entities = searched ?? (await load());
     } catch (error) {
+      // Ctrl+C at the search prompt is not a failed load
+      if (promptInterrupted()) throw error;
       // Loader failure is a DECLINED pick, not a satisfied one: returning
       // true here would let a delete command fall through to its destructive
       // --all branch (real incident 2026-10-14: a transient 400 on the
@@ -396,6 +405,15 @@ async function runEntityPicks(
       const { runInvocationEditorForCommand } =
         await import('../../cli/ResolveInteractiveInputs');
       await runInvocationEditorForCommand(command);
+      if (pick.reloadAfterEdit) {
+        try {
+          entities = await load();
+        } catch (error) {
+          // a declined pick, as when the first load fails
+          printError(error as Error, `Error reading ${pick.kind}s`);
+          return false;
+        }
+      }
     }
     if (chosen === EXIT_ALL) {
       // Exit-all: revoke the deferred authoring print (nothing may be
@@ -465,7 +483,7 @@ async function searchFirst(
       // the search text is not the option's value: the footer is the command as it stands
       preview: () => commandPreviewFor(command) ?? '',
     });
-    // '' is Esc, Ctrl-C or an empty line: all of them decline
+    // '' is Esc, Ctrl-D or an empty line: all of them decline
     if (!text) return ESCAPE;
     const found = await spec.load(text.trim(), command);
     if (typeof found !== 'string') {

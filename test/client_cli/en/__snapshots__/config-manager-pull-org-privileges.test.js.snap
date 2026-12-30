@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull org-privileges' should be expected english 1`] = `
 "Usage: frodo config pull org-privileges [options] [host] [realm] [username] [password]
 
-[Experimental] Export organization privileges config.
+Export organization privileges config.
 
 Arguments:
   host                          AM base URL, e.g.:

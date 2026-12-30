@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
  * The delete of services: the operation behind `frodo service delete`
- * (`configManagerDeleteServices` in src/configManagerOps/FrConfigServiceOps.ts),
+ * (`configManagerDeleteServices` in src/ops/configManager/FrConfigServiceOps.ts),
  * with the library replaced by a stub that keeps the services of each realm in
  * memory. The run tracker, the cause helper and the module under test are real.
  *
@@ -100,7 +100,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
 jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({ realmList }));
 
 const { configManagerDeleteServices, EXCLUDE_SERVICES } =
-  await import('../../src/configManagerOps/FrConfigServiceOps');
+  await import('../../src/ops/configManager/FrConfigServiceOps');
 
 /** A service as the library reads it: the type is the id (a read answers `_id: ""`), with its next descendents. */
 const service = (id, descendents = []) => ({

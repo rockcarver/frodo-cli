@@ -165,7 +165,7 @@ describe('frodo esv secret version prune', () => {
       } catch (e) {
         expect(e.code).toBe(1);
         expect(e.stderr).toContain(
-          'Refusing to prune all secrets without confirmation: there is no interactive terminal to ask. Pass -y/--yes to prune without asking, or --dry-run to only show what would be deleted.'
+          'Refusing to delete the old versions of all secrets without confirmation: there is no interactive terminal to ask. Pass -y/--yes to delete without asking, or --dry-run to only show what would be deleted.'
         );
       }
     });

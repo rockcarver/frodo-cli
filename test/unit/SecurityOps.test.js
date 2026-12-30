@@ -24,17 +24,22 @@ import {
   updateSecurityBaseline,
   validateSecurityChecks,
 } from '../../src/ops/SecurityOps.ts';
+import {
+  describeSecurityProfile,
+  listSecurityProfiles,
+} from '../../src/ops/SecurityProfileOps.ts';
 
 const packageJson = JSON.parse(
   readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
 );
 
 /**
- * The runtime version a test gives the library when the whole catalogue must load. The nine journey checks of
- * https://github.com/rockcarver/frodo-lib/pull/1298 and the one of https://github.com/rockcarver/frodo-lib/pull/1420
- * need frodo-lib 5.0.0-72, so a runtime of 5.0.0-71 loads only the older thirteen and leaves the others as not loaded.
+ * The runtime version a test gives the library when the whole catalogue must load. The checks of
+ * https://github.com/rockcarver/frodo-lib/pull/1494, https://github.com/rockcarver/frodo-lib/pull/1504 and
+ * https://github.com/rockcarver/frodo-lib/pull/1507 need frodo-lib 5.0.0-98; a runtime of 5.0.0-72 loads the
+ * twenty-three checks of before them.
  */
-const RUNTIME_LIB = '5.0.0-72';
+const RUNTIME_LIB = '5.0.0-98';
 
 let work;
 let logSpy;
@@ -146,7 +151,9 @@ const realmList = [
 ];
 
 const realScan = frodo.security.scan;
+const realFind = frodo.security.find;
 let scanSpy;
+let findSpy;
 
 /** Makes the library answer like the library of the pull request that adds the fields these tests show. */
 const libraryReports = (change) => {
@@ -155,6 +162,20 @@ const libraryReports = (change) => {
     .spyOn(frodo.security, 'scan')
     .mockImplementation(async (scanOptions) =>
       change(await realScan(scanOptions))
+    );
+  libraryFinds(change);
+};
+
+/**
+ * The same for what `describe` asks of a realm, a search for one finding by its id. `asked` is the id that the library
+ * searches, when a test prints another one.
+ */
+const libraryFinds = (change, asked) => {
+  findSpy?.mockRestore();
+  findSpy = jest
+    .spyOn(frodo.security, 'find')
+    .mockImplementation(async (id, findOptions) =>
+      change(await realFind(asked ?? id, findOptions))
     );
 };
 
@@ -206,6 +227,8 @@ beforeEach(() => {
 afterEach(() => {
   scanSpy?.mockRestore();
   scanSpy = undefined;
+  findSpy?.mockRestore();
+  findSpy = undefined;
   state.setFrodoVersion(previousVersion);
   state.setDirectory(previousDirectory);
   state.setConnectionProfilesPath(undefined);
@@ -330,6 +353,89 @@ test('baseline create, known scan, update, and accept persist pure data', async 
   });
 });
 
+test('describe looks the finding up by its id and reads only its source', async () => {
+  await expect(scanSecurity({ ...options(), json: true })).resolves.toBe(1);
+  const id = JSON.parse(stdout()).findings[0].id;
+  const reads = [];
+  const scans = jest.spyOn(frodo.security, 'scan');
+  const searches = jest.spyOn(frodo.security, 'find');
+  await expect(
+    describeSecurityFinding({
+      ...options(),
+      checks: undefined,
+      findingId: id,
+      readSource: (name) => {
+        reads.push(name);
+        return source(name);
+      },
+    })
+  ).resolves.toBe(true);
+  expect(reads).toEqual(['authn-settings']);
+  expect(searches.mock.calls.map(([asked]) => asked)).toEqual([id]);
+  // the one scan is of no check, for what a scan says besides its findings
+  expect(scans.mock.calls.map(([asked]) => asked.checks)).toEqual([[]]);
+  scans.mockRestore();
+  searches.mockRestore();
+});
+
+test('describe looks at a realm with a scan when a layer is in use and a check cannot be searched by id', async () => {
+  const journey = {
+    _id: 'Sample',
+    enabled: true,
+    innerTreeOnly: false,
+    transactionalOnly: false,
+    noSession: false,
+    mustRun: false,
+    verdict: 'UNGATED_DEFINITE',
+    identitySource: true,
+    createsAccount: false,
+    sessionBound: false,
+    denyReachesSuccess: false,
+    callers: 0,
+    path: ['Platform Username[ValidatedUsernameNode]outcome'],
+    opaqueNodes: 0,
+  };
+  const run = {
+    ...options(),
+    checks: ['journey.session-not-gated'],
+    readSource: () => [journey],
+    // the list of the journeys cannot be read by the search
+    listers: {
+      journeys: () => {
+        throw new Error('synthetic listing failure');
+      },
+    },
+  };
+  await expect(scanSecurity({ ...run, json: true })).resolves.toBe(1);
+  const id = JSON.parse(stdout()).findings[0].id;
+  clear();
+  const scans = jest.spyOn(frodo.security, 'scan');
+  const layered = {
+    ...run,
+    catalogue: [writeLevelsLayer()],
+    customLayerWarning: false,
+  };
+  await expect(
+    describeSecurityFinding({ ...layered, findingId: id })
+  ).resolves.toBe(true);
+  expect(stdout().split('\n')[0]).toContain(`${id}: `);
+  expect(scans.mock.calls.map(([asked]) => asked.findingIds)).toEqual([
+    [id],
+    undefined,
+  ]);
+  // without a layer every check is one of Frodo: what cannot be listed, a scan cannot read either
+  clear();
+  scans.mockClear();
+  await expect(
+    describeSecurityFinding({ ...run, findingId: id })
+  ).resolves.toBe(false);
+  expect(stderr()).toContain(`Finding not found: ${id}`);
+  expect(scans.mock.calls.map(([asked]) => asked.findingIds)).toEqual([
+    undefined,
+  ]);
+  scans.mockRestore();
+});
+
 test('describe obtains the current stable finding id', async () => {
   await expect(scanSecurity({ ...options(), json: true })).resolves.toBe(1);
   const id = JSON.parse(stdout()).findings[0].id;
@@ -394,7 +500,7 @@ describe('describe prints the plan of every level of a finding', () => {
     expect(mitigationTitles(output)).toEqual(['Mitigation']);
     const rows = sectionRows(output, 'Mitigation');
     expect(rows[0]).toEqual(['Summary', ['Summary of level one.']]);
-    expect(rows.map(([label]) => label)).not.toContain('Strategy');
+    expect(rows.map(([label]) => label)).not.toContain('Mitigation');
     expect(output).not.toContain('Mitigation (');
   });
 
@@ -411,7 +517,7 @@ describe('describe prints the plan of every level of a finding', () => {
         ...plan,
         level: 2,
         summary: 'Summary of level two.',
-        strategy: 'guarded',
+        strategy: 'assisted',
         steps: [],
         preconditions: [
           { kind: 'confirm', message: 'Ask the owner of the realm first.' },
@@ -427,11 +533,11 @@ describe('describe prints the plan of every level of a finding', () => {
     ]);
     expect(sectionRows(output, 'Mitigation (level 1)').slice(0, 2)).toEqual([
       ['Summary', ['Summary of level one.']],
-      ['Strategy', ['manual']],
+      ['Mitigation', ['manual']],
     ]);
     expect(sectionRows(output, 'Mitigation (level 2)')).toEqual([
       ['Summary', ['Summary of level two.']],
-      ['Strategy', ['guarded']],
+      ['Mitigation', ['assisted']],
       ['Preconditions', ['confirm: Ask the owner of the realm first.']],
       ['In the console', ['Realm > Authentication > Settings']],
     ]);
@@ -468,7 +574,7 @@ describe('describe prints the plan of every level of a finding', () => {
     // the plan of the library of the check also has its manual route: not what this test asks
     expect(sectionRows(output, 'Mitigation (hard stop)').slice(0, 3)).toEqual([
       ['Summary', ['Summary of the hard stop.']],
-      ['Strategy', ['manual']],
+      ['Mitigation', ['manual']],
       ['Preconditions', [`confirm: ${sentence}`]],
     ]);
     expect(output).not.toContain('level 3');
@@ -558,7 +664,7 @@ describe('describe prints the plan of every level of a finding', () => {
   });
 });
 
-/** A check of a customer layer that lists three levels: a manual one, a guarded one, and a manual hard stop. */
+/** A check of a customer layer that lists three levels: a manual one, an assisted one, and a manual hard stop. */
 const writeLevelsLayer = () => {
   const layerFile = join(work, 'levels.json');
   writeFileSync(
@@ -595,7 +701,7 @@ const writeLevelsLayer = () => {
             },
             {
               level: 2,
-              strategy: 'guarded',
+              strategy: 'assisted',
               summary: 'Turn the lockout on.',
               reversible: true,
               preconditions: [
@@ -645,15 +751,19 @@ describe('a check that lists levels', () => {
     customLayerWarning: false,
   });
 
-  test('check list shows the strategy of level 1 in its Strategy column', async () => {
-    await expect(listSecurityChecks(levelsOptions())).resolves.toBe(true);
+  test('check list shows the strategy of level 1 in its Mitigation column', async () => {
+    await expect(
+      listSecurityChecks({ ...levelsOptions(), long: true })
+    ).resolves.toBe(true);
+    expect(stdout()).toContain('Mitigation');
+    expect(stdout()).not.toContain('Strategy');
     const row = stdout()
       .split('\n')
       .find((line) => line.includes('acme.lockout-levels'));
     expect(row).toBeDefined();
-    // level 1 is manual, level 2 is guarded: the column shows the first, not the last or both
+    // level 1 is manual, level 2 is assisted: the column shows the first, not the last or both
     expect(row).toContain('manual');
-    expect(row).not.toContain('guarded');
+    expect(row).not.toContain('assisted');
   });
 
   test('check list shows a dash for a check that has no mitigation at level 1', async () => {
@@ -666,13 +776,14 @@ describe('a check that lists levels', () => {
         ...options(),
         catalogue: [layerFile],
         customLayerWarning: false,
+        long: true,
       })
     ).resolves.toBe(true);
     const row = stdout()
       .split('\n')
       .find((line) => line.includes('acme.lockout-levels'));
     expect(row).toBeDefined();
-    expect(row).not.toContain('guarded');
+    expect(row).not.toContain('assisted');
     expect(row).not.toContain('manual');
     expect(row).toMatch(/│-\s+│/);
   });
@@ -689,18 +800,18 @@ describe('a check that lists levels', () => {
     ]);
     expect(sectionRows(output, 'Mitigation (level 1)')).toEqual([
       ['Summary', ['Review the lockout setting.']],
-      ['Strategy', ['manual']],
+      ['Mitigation', ['manual']],
       ['In the console', ['Realm > Authentication > Settings']],
     ]);
     expect(sectionRows(output, 'Mitigation (level 2)')).toEqual([
       ['Summary', ['Turn the lockout on.']],
-      ['Strategy', ['guarded']],
+      ['Mitigation', ['assisted']],
       ['Preconditions', ['confirm: Ask the owner of the realm.']],
       ['Via REST', ['PUT the realm authentication settings']],
     ]);
     expect(sectionRows(output, 'Mitigation (hard stop)')).toEqual([
       ['Summary', ['Stop the use of the setting.']],
-      ['Strategy', ['manual']],
+      ['Mitigation', ['manual']],
       ['Preconditions', ['traffic: Do it outside office hours.']],
       ['In the console', ['Realm > Authentication > Hard stop']],
     ]);
@@ -732,7 +843,7 @@ describe('a check that lists levels', () => {
     expect(rows[0][0]).toBe('Summary');
     expect(rows[0][1][0]).toMatch(/^Enable lockout/);
     // no level and no strategy: the lines of a check that has one level did not change
-    expect(rows.map(([label]) => label)).not.toContain('Strategy');
+    expect(rows.map(([label]) => label)).not.toContain('Mitigation');
     expect(stdout()).not.toContain('Mitigation (');
   });
 
@@ -765,6 +876,7 @@ describe('a check that lists levels', () => {
         catalogue: [layerFile],
         customLayerWarning: false,
         skipped: true,
+        long: true,
       })
     ).resolves.toBe(true);
     const row = stdout()
@@ -1289,7 +1401,7 @@ test('local list and validation use the unreleased catalogue only in the test st
       versions: { lib: '5.0.0-71' },
     })
   ).resolves.toBe(true);
-  expect(JSON.parse(stdout()).checks).toHaveLength(13);
+  expect(JSON.parse(stdout()).checks).toHaveLength(14);
   logSpy.mockClear();
   await expect(
     validateSecurityChecks([], {
@@ -1400,9 +1512,10 @@ describe('a baseline covers the realms that the scan covers', () => {
     const ids = JSON.parse(stdout()).map((report) => report.findings[0].id);
     expect(ids[0]).not.toBe(ids[1]);
 
+    // a search by id reads only the realm whose subject the id can name
     for (const [index, expectedReads] of [
       [0, 1],
-      [1, 2],
+      [1, 1],
     ]) {
       clear();
       reads = 0;
@@ -1416,7 +1529,7 @@ describe('a baseline covers the realms that the scan covers', () => {
         )
       ).resolves.toBe(true);
       expect(JSON.parse(stdout()).id).toBe(ids[index]);
-      // the realms are looked at in turn, and the run ends in the realm that has the finding
+      // the realms are looked at in turn, and only the one that has the finding is read
       expect(reads).toBe(expectedReads);
     }
     clear();
@@ -1700,7 +1813,7 @@ describe('the baseline file of a run', () => {
     const typed = (password, host = 'openam-matrix.example.com') =>
       `https://admin:${password}@${host}/am`;
     // since frodo-lib 5.0.0-83 the library writes the host of a report and of a baseline without its user information, so the
-    // CLI has nothing left to mask there; the host of the current run is still masked by the CLI in its own text (`***@`)
+    // CLI has nothing left to mask there; the CLI's own text names a host without it as well
     const written = 'https://openam-matrix.example.com/am';
     const everythingPrinted = () => `${stdout()}\n${stderr()}`;
     const baselineFile = () =>
@@ -1775,6 +1888,22 @@ describe('the baseline file of a run', () => {
       expect(stderr()).not.toContain('Refusing');
     });
 
+    test('a baseline of an earlier version, whose host holds ***@, is the baseline of that host', async () => {
+      await expect(
+        createSecurityBaseline(withoutBaselineOption())
+      ).resolves.toBe(true);
+      const baseline = JSON.parse(readFileSync(baselineFile(), 'utf8'));
+      baseline.environment.host = 'https://***@openam-matrix.example.com/am';
+      writeFileSync(baselineFile(), JSON.stringify(baseline));
+      clear();
+      await expect(
+        scanSecurity(withoutBaselineOption({ json: true }))
+      ).resolves.toBe(0);
+      expect(stderr()).not.toContain('Refusing');
+      expect(stderr()).not.toContain('was made for');
+      expect(JSON.parse(stdout()).findings[0].status).toBe('known');
+    });
+
     test('a baseline of another host is refused, and the refusal and the warning name the hosts without the user information', async () => {
       await expect(
         createSecurityBaseline(withoutBaselineOption())
@@ -1789,7 +1918,7 @@ describe('the baseline file of a run', () => {
       clear();
       await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(1);
       expect(stderr()).toContain(
-        `it was made for ${written} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+        `it was made for ${written} (cloud), not for https://openam-zion.example.com/am (cloud)`
       );
       clear();
       await expect(
@@ -1801,7 +1930,7 @@ describe('the baseline file of a run', () => {
         )
       ).resolves.toBe(0);
       expect(stderr()).toContain(
-        `was made for ${written} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+        `was made for ${written} (cloud), not for https://openam-zion.example.com/am (cloud)`
       );
       expect(everythingPrinted()).not.toContain(canary);
       expect(everythingPrinted()).not.toContain('ZIONCANARY789');
@@ -1909,6 +2038,39 @@ describe('local files are read once, before the first request', () => {
     await expect(createSecurityBaseline(run)).resolves.toBe(false);
     await expect(diffSecurityBaseline(run)).resolves.toBe(1);
     expect(asked).toEqual([]);
+  });
+
+  test.each(['null', '[]', '14', '"password"', 'true'])(
+    'a policy file that holds %s is refused with exit 1 and its name',
+    async (text) => {
+      const policy = join(work, 'no-object.json');
+      writeFileSync(policy, text);
+      const asked = [];
+      const run = everyRealm({
+        policy,
+        readRealms: async () => (asked.push('realms'), realmList),
+        readSource: (name) => (asked.push(name), source(name)),
+      });
+      await expect(scanSecurity(run)).resolves.toBe(1);
+      await expect(listSecurityChecks(run)).resolves.toBe(false);
+      await expect(statusSecurityChecks(run)).resolves.toBe(false);
+      expect(
+        count(stderr(), /no-object\.json is not a security policy/g)
+      ).toBe(3);
+      expect(asked).toEqual([]);
+    }
+  );
+
+  test('a default policy file that holds null is refused, by the profile commands too', async () => {
+    state.setDirectory(work);
+    const directory = join(work, '.frodo', 'security-scan');
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, 'policy.json'), 'null');
+    const run = { config: missingConfig, versions: { lib: RUNTIME_LIB } };
+    await expect(listSecurityChecks(run)).resolves.toBe(false);
+    await expect(listSecurityProfiles(run)).resolves.toBe(false);
+    await expect(describeSecurityProfile('nist', run)).resolves.toBe(false);
+    expect(count(stderr(), /policy\.json is not a security policy/g)).toBe(3);
   });
 
   test('the layer and notice warnings of a run over several realms appear once', async () => {
@@ -2292,9 +2454,9 @@ const writeDescribedLayer = (change = () => {}) => {
 };
 
 /** A level of the mitigation that writes: a step, an assertion, a precondition and both routes by hand. */
-const guardedLevel = () => ({
+const assistedLevel = () => ({
   level: 1,
-  strategy: 'guarded',
+  strategy: 'assisted',
   summary:
     'Turn the lockout on for the realm, and set the number of failed logins after which an account is locked. Tell the helpdesk before you do.',
   reversible: true,
@@ -2352,7 +2514,7 @@ const describedFinding = async (layerFile, shape = () => ({})) => {
   clear();
   await scanSecurity({ ...run, json: true });
   const found = JSON.parse(stdout()).findings[0];
-  libraryReports((report) => ({
+  const change = (report) => ({
     ...report,
     findings: report.findings.map((finding) => ({
       ...finding,
@@ -2360,9 +2522,12 @@ const describedFinding = async (layerFile, shape = () => ({})) => {
       evidence: evidenceOfEverySort,
       ...shape(finding),
     })),
-  }));
+  });
+  libraryReports(change);
+  // the id that is printed is the one of this test: the library searches the id that it really gives the finding
+  libraryFinds(change, found.id);
   clear();
-  return { ...run, findingId: found.id };
+  return { ...run, findingId: 'SEC-XAT-1CDA7C61' };
 };
 
 /** The plans of the levels of the layer above, without the texts of the library: its warning and its sentence for the hard stop. */
@@ -2393,7 +2558,7 @@ const withWarning = (warning) => (finding) => ({
 describe('what describe prints is one document', () => {
   const singleLevel = () =>
     writeDescribedLayer((check) => {
-      check.mitigation = [guardedLevel()];
+      check.mitigation = [assistedLevel()];
     });
 
   /** The finding of the layer above, as the pinned outputs show it. */
@@ -2573,19 +2738,19 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 1)',
     'Summary       │Review the lockout setting.',
-    'Strategy      │manual',
+    'Mitigation    │manual',
     'In the console│Realm > Authentication > Settings',
     '',
     'Mitigation (level 2)',
     'Summary       │Turn the lockout on.',
-    'Strategy      │guarded',
+    'Mitigation    │assisted',
     'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
     'Preconditions │confirm: Ask the owner of the realm.',
     'Via REST      │PUT the realm authentication settings',
     '',
     'Mitigation (hard stop)',
     'Summary       │Stop the use of the setting.',
-    'Strategy      │manual',
+    'Mitigation    │manual',
     'Preconditions │confirm: Stand-in for the sentence of the library.',
     '              │traffic: Do it outside office hours.',
     'In the console│Realm > Authentication > Hard stop',
@@ -2625,18 +2790,18 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 1)',
     'Summary             │Review the lockout setting.',
-    'Strategy            │manual',
+    'Mitigation          │manual',
     'In the console      │Realm > Authentication > Settings',
     '',
     'Mitigation (level 2)',
     'Summary             │Turn the lockout on.',
-    'Strategy            │guarded',
+    'Mitigation          │assisted',
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
     'Mitigation (hard stop)',
     'Summary             │Stop the use of the setting.',
-    'Strategy            │manual',
+    'Mitigation          │manual',
     'Preconditions       │traffic: Do it outside office hours.',
     'In the console      │Realm > Authentication > Hard stop',
     '',
@@ -2661,18 +2826,18 @@ describe('what describe prints is one document', () => {
     '',
     'Mitigation (level 1)',
     'Summary             │Review the lockout setting.',
-    'Strategy            │manual',
+    'Mitigation          │manual',
     'In the console      │Realm > Authentication > Settings',
     '',
     'Mitigation (level 2)',
     'Summary             │Turn the lockout on.',
-    'Strategy            │guarded',
+    'Mitigation          │assisted',
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
     'Mitigation (hard stop)',
     'Summary             │Stop the use of the setting.',
-    'Strategy            │manual',
+    'Mitigation          │manual',
     'Preconditions       │traffic: Do it outside office hours.',
     'In the console      │Realm > Authentication > Hard stop',
     '',
@@ -2776,7 +2941,7 @@ describe('what describe prints keeps its promises', () => {
     /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/u;
   const singleLevel = () =>
     writeDescribedLayer((check) => {
-      check.mitigation = [guardedLevel()];
+      check.mitigation = [assistedLevel()];
     });
 
   const long = 'W'.repeat(300);
@@ -3125,6 +3290,642 @@ describe('what describe prints keeps its promises', () => {
   });
 });
 
+describe('the path, the verdict and the console route of a journey finding', () => {
+  /** A way to Success as the library writes its steps, of a sample journey. */
+  const PATH = [
+    'Platform Username[ValidatedUsernameNode]outcome',
+    'Timer Start[TimerStartNode]outcome',
+    'Identify Existing User[IdentifyExistingUserNode]false',
+    'Not Found[MessageNode]true',
+  ];
+
+  const AS_TABLE = [
+    '  ┌───┬──────────────────────────┬────────────────────────┬────────────────────────────────────────┐',
+    '  │ # │ Node type                │ Node                   │ Outcome                                │',
+    '  ├───┼──────────────────────────┼────────────────────────┼────────────────────────────────────────┤',
+    '  │ 1 │ EntryNode                │ Start                  │                                        │',
+    '  │ 2 │ ValidatedUsernameNode    │ Platform Username      │ outcome                                │',
+    '  │ 3 │ TimerStartNode           │ Timer Start            │ outcome                                │',
+    '  │ 4 │ IdentifyExistingUserNode │ Identify Existing User │ false                                  │',
+    '  │ 5 │ MessageNode              │ Not Found              │ true                                   │',
+    '  │ 6 │ SuccessOutcomeNode       │ Success                │ reached with no proof of who is asking │',
+    '  └───┴──────────────────────────┴────────────────────────┴────────────────────────────────────────┘',
+  ].join('\n');
+
+  /** The cells of the rows of the table of a path, without its header; a row that wraps is one row for each line. */
+  const tableRows = (section) =>
+    section
+      .split('\n')
+      .filter((line) => line.startsWith('  │'))
+      .slice(1)
+      .map((line) =>
+        line
+          .slice(3, -1)
+          .split('│')
+          .map((cell) => cell.trim())
+      );
+
+  /** The comment of the row of `Success`, its wrapped lines joined; undefined when there is no such row. */
+  const successComment = (section) => {
+    const rows = tableRows(section);
+    const at = rows.findIndex((row) => row[2] === 'Success');
+    return at < 0
+      ? undefined
+      : rows
+          .slice(at)
+          .map((row) => row[3])
+          .join(' ');
+  };
+
+  const MEANING =
+    'a way reaches Success with no proof of who is asking, through steps that the scan understands';
+
+  const layer = (route) =>
+    writeDescribedLayer((check) => {
+      check.mitigation = [
+        {
+          level: 1,
+          strategy: 'manual',
+          summary: 'Add a proof of the requester.',
+          reversible: true,
+          manual: { console: route },
+        },
+      ];
+    });
+
+  /** A described finding of a journey named `Sample`, with this evidence. */
+  const journeyFinding = (
+    evidence,
+    route = 'Journeys > <journey>',
+    subject = { type: 'journey', id: 'Sample' }
+  ) => {
+    // the id of the finding comes from a scan of the library itself, so no finding of an earlier call is answered
+    scanSpy?.mockRestore();
+    scanSpy = undefined;
+    return describedFinding(layer(route), () => ({
+      subject,
+      realm: 'alpha',
+      evidence: {
+        path: PATH,
+        verdict: 'UNGATED_DEFINITE',
+        identitySource: true,
+        callers: 0,
+        ...evidence,
+      },
+    }));
+  };
+
+  const described = async (run, columns) => {
+    clear();
+    await asTerminal(columns, () =>
+      expect(describeSecurityFinding(run)).resolves.toBe(true)
+    );
+    return stdout();
+  };
+
+  const pathOf = (text) => sectionOf(text, 'Journey path');
+
+  test('the way is a table from Start to Success, and the verdict has its meaning beside it', async () => {
+    const run = await journeyFinding({});
+    for (const columns of [undefined, 101, 120]) {
+      const out = await described(run, columns);
+      expect(pathOf(out)).toBe(AS_TABLE);
+      // the path is no row of the evidence any more, and the other rows are as they were
+      expect(
+        rowsOf(sectionOf(out, 'Evidence')).map(([label]) => label)
+      ).toEqual(['verdict', 'identitySource', 'callers']);
+      expect(
+        rowsOf(sectionOf(out, 'Evidence'))[0][1].join(' ').replace(/ +/g, ' ')
+      ).toBe(`UNGATED_DEFINITE: ${MEANING}`);
+    }
+  });
+
+  test('on a terminal of 80 columns the comment of Success wraps in its column, and no word is cut', async () => {
+    const out = await described(await journeyFinding({}), 80);
+    const section = pathOf(out);
+    expect(section.split('\n').slice(-5)).toEqual([
+      '  │ 5 │ MessageNode              │ Not Found              │ true              │',
+      '  │ 6 │ SuccessOutcomeNode       │ Success                │ reached with no   │',
+      '  │   │                          │                        │ proof of who is   │',
+      '  │   │                          │                        │ asking            │',
+      '  └───┴──────────────────────────┴────────────────────────┴───────────────────┘',
+    ]);
+    // one free column at the right edge of the terminal
+    for (const line of section.split('\n'))
+      expect(line.length).toBeLessThanOrEqual(79);
+  });
+
+  test('on a terminal too narrow for the table each node is a numbered item of two lines, and nothing is lost', async () => {
+    const run = await journeyFinding({});
+    expect(pathOf(await described(run, 50))).toBe(
+      [
+        '  1. Start',
+        '    EntryNode',
+        '  2. Platform Username',
+        '    ValidatedUsernameNode -> outcome',
+        '  3. Timer Start',
+        '    TimerStartNode -> outcome',
+        '  4. Identify Existing User',
+        '    IdentifyExistingUserNode -> false',
+        '  5. Not Found',
+        '    MessageNode -> true',
+        '  6. Success',
+        '    SuccessOutcomeNode -> reached with no proof',
+        '    of who is asking',
+      ].join('\n')
+    );
+  });
+
+  test('--json keeps the path, the verdict and the route exactly as the library gives them', async () => {
+    const run = await journeyFinding({});
+    clear();
+    await expect(describeSecurityFinding({ ...run, json: true })).resolves.toBe(
+      true
+    );
+    const finding = JSON.parse(stdout());
+    expect(finding.evidence).toEqual({
+      path: PATH,
+      verdict: 'UNGATED_DEFINITE',
+      identitySource: true,
+      callers: 0,
+    });
+    expect(finding.mitigation[0].manual.console).toBe('Journeys > <journey>');
+  });
+
+  /** Another way of the same journey, as the library gives it beside `path`: the other outcome of the lookup. */
+  const OTHER_PATH = [
+    PATH[0],
+    PATH[1],
+    'Identify Existing User[IdentifyExistingUserNode]true',
+    'Found[MessageNode]true',
+  ];
+
+  const OTHER_AS_TABLE = AS_TABLE.replace(
+    '│ false                                  │',
+    '│ true                                   │'
+  ).replace('│ Not Found              │', '│ Found                  │');
+
+  /** The titles of the sections of a document that show a way, in the order they are printed. */
+  const pathTitles = (text) =>
+    text.split('\n').filter((line) => /^(Journey path|Path \d+)$/.test(line));
+
+  /** What a document says between its last table and the next section. */
+  const afterTables = (text) => {
+    const lines = text.split('\n');
+    const end = lines.findLastIndex((line) => line.startsWith('  └'));
+    const next = lines.findIndex(
+      (line, index) => index > end && /^Mitigation/.test(line)
+    );
+    return lines
+      .slice(end + 1, next)
+      .filter((line) => line !== '')
+      .map((line) => line.trim());
+  };
+
+  const evidenceLabels = (text) =>
+    sectionRows(text, 'Evidence').map(([label]) => label);
+
+  test('two ways are two tables, Path 1 and Path 2, and the evidence does not repeat them as rows', async () => {
+    const out = await described(
+      await journeyFinding({ otherPaths: [OTHER_PATH], morePaths: 0 }),
+      undefined
+    );
+    expect(pathTitles(out)).toEqual(['Path 1', 'Path 2']);
+    expect(sectionOf(out, 'Path 1')).toBe(AS_TABLE);
+    expect(sectionOf(out, 'Path 2')).toBe(OTHER_AS_TABLE);
+    expect(evidenceLabels(out)).toEqual([
+      'verdict',
+      'identitySource',
+      'callers',
+    ]);
+    expect(out).not.toContain('otherPaths');
+    expect(out).not.toContain('morePaths');
+    expect(afterTables(out)).toEqual([]);
+  });
+
+  test('the four other ways that the library lists are Path 2 to Path 5, in its order', async () => {
+    const others = ['b', 'c', 'd', 'e'].map((name) => [
+      PATH[0],
+      `${name}[MessageNode]true`,
+    ]);
+    const out = await described(
+      await journeyFinding({ otherPaths: others, morePaths: 0 }),
+      undefined
+    );
+    expect(pathTitles(out)).toEqual([
+      'Path 1',
+      'Path 2',
+      'Path 3',
+      'Path 4',
+      'Path 5',
+    ]);
+    expect(
+      pathTitles(out)
+        .slice(1)
+        .map((title) => tableRows(sectionOf(out, title))[2][2])
+    ).toEqual(['b', 'c', 'd', 'e']);
+  });
+
+  test.each([
+    ['further ways were found', { morePaths: 3 }, ['and 3 more']],
+    [
+      'the search did not follow every way',
+      { morePaths: 3, morePathsIsMinimum: true },
+      ['and at least 3 more'],
+    ],
+    [
+      'the search was cut with none counted beyond those shown',
+      { morePaths: 0, morePathsIsMinimum: true },
+      ['there may be more'],
+    ],
+    ['there is no further way', { morePaths: 0 }, []],
+  ])('after the last table, when %s', async (_name, evidence, lines) => {
+    const out = await described(
+      await journeyFinding({ otherPaths: [OTHER_PATH], ...evidence }),
+      undefined
+    );
+    expect(pathTitles(out)).toEqual(['Path 1', 'Path 2']);
+    expect(afterTables(out)).toEqual(lines);
+    expect(evidenceLabels(out)).toEqual([
+      'verdict',
+      'identitySource',
+      'callers',
+    ]);
+    expect(out).not.toMatch(/otherPaths|morePaths/);
+  });
+
+  test.each([
+    ['counted', { morePaths: 2 }, ['Path 1'], ['and 2 more']],
+    [
+      'only possible',
+      { morePaths: 0, morePathsIsMinimum: true },
+      ['Path 1'],
+      ['there may be more'],
+    ],
+    ['none', { morePaths: 0 }, ['Journey path'], []],
+  ])(
+    'a finding that lists no other way, with more ways %s',
+    async (_name, evidence, titles, lines) => {
+      const out = await described(
+        await journeyFinding({ otherPaths: [], ...evidence }),
+        undefined
+      );
+      expect(pathTitles(out)).toEqual(titles);
+      expect(sectionOf(out, titles[0])).toBe(AS_TABLE);
+      expect(afterTables(out)).toEqual(lines);
+      expect(out).not.toMatch(/otherPaths|morePaths/);
+    }
+  );
+
+  test('every way ends as the verdict of the finding says, and a long one is cut as the first is', async () => {
+    const out = await described(
+      await journeyFinding({
+        denyReachesSuccess: true,
+        otherPaths: [[PATH[0], '[12 steps not shown]', PATH[3]]],
+        morePaths: 0,
+      }),
+      undefined
+    );
+    for (const title of ['Path 1', 'Path 2'])
+      expect(successComment(sectionOf(out, title))).toBe(
+        'reached through an outcome of a proof step that should deny'
+      );
+    expect(tableRows(sectionOf(out, 'Path 2')).map((row) => row[0])).toEqual([
+      '1',
+      '2',
+      '',
+      '15',
+      '16',
+    ]);
+  });
+
+  test('on a narrow terminal every way is a numbered list, and the line about more ways follows the last', async () => {
+    const out = await described(
+      await journeyFinding({
+        otherPaths: [OTHER_PATH],
+        morePaths: 1000,
+        morePathsIsMinimum: true,
+      }),
+      50
+    );
+    expect(sectionOf(out, 'Path 2')).toBe(
+      [
+        '  1. Start',
+        '    EntryNode',
+        '  2. Platform Username',
+        '    ValidatedUsernameNode -> outcome',
+        '  3. Timer Start',
+        '    TimerStartNode -> outcome',
+        '  4. Identify Existing User',
+        '    IdentifyExistingUserNode -> true',
+        '  5. Found',
+        '    MessageNode -> true',
+        '  6. Success',
+        '    SuccessOutcomeNode -> reached with no proof',
+        '    of who is asking',
+      ].join('\n')
+    );
+    expect(out).toContain('\n\n  and at least 1000 more\n\n');
+  });
+
+  test('--json keeps the other ways and their count as the library gives them', async () => {
+    const evidence = {
+      otherPaths: [OTHER_PATH],
+      morePaths: 3,
+      morePathsIsMinimum: true,
+    };
+    const run = await journeyFinding(evidence);
+    clear();
+    await expect(describeSecurityFinding({ ...run, json: true })).resolves.toBe(
+      true
+    );
+    expect(JSON.parse(stdout()).evidence).toEqual({
+      path: PATH,
+      verdict: 'UNGATED_DEFINITE',
+      identitySource: true,
+      callers: 0,
+      ...evidence,
+    });
+  });
+
+  test.each([
+    ['ways that are no list', { otherPaths: 'none', morePaths: 1 }],
+    ['a way that is no list', { otherPaths: [OTHER_PATH, 'x'], morePaths: 1 }],
+    ['an empty way', { otherPaths: [[]], morePaths: 0 }],
+    ['a count that is no count', { otherPaths: [OTHER_PATH], morePaths: -1 }],
+    ['a count that is text', { otherPaths: [OTHER_PATH], morePaths: '3' }],
+    [
+      'a mark that is no yes or no',
+      { otherPaths: [OTHER_PATH], morePaths: 1, morePathsIsMinimum: 'yes' },
+    ],
+    ['a count and no ways', { morePaths: 2 }],
+    [
+      'a way that is missing',
+      {
+        otherPaths: Object.assign(new Array(2), { 1: OTHER_PATH }),
+        morePaths: 0,
+      },
+    ],
+  ])(
+    'evidence with %s is shown as it is, beside the one way',
+    async (_name, evidence) => {
+      const out = await described(await journeyFinding(evidence), undefined);
+      expect(pathTitles(out)).toEqual(['Journey path']);
+      expect(sectionOf(out, 'Journey path')).toBe(AS_TABLE);
+      for (const key of Object.keys(evidence))
+        expect(sectionOf(out, 'Evidence')).toContain(key);
+    }
+  );
+
+  test.each([
+    [
+      'PROBABLY_GATED',
+      'every way to Success that no known proof guards passes a custom step that seems to decide',
+      'reached past a custom step that seems to decide, and no known proof',
+    ],
+    [
+      'UNGATED_POSSIBLE',
+      'a way to Success that no known proof guards passes a step that the scan cannot judge, or the journey is too large to follow',
+      'reached past no step that is known to prove who is asking',
+    ],
+    ['UNGATED_DEFINITE', MEANING, 'reached with no proof of who is asking'],
+    [
+      'EMAIL_LINK_NOT_BOUND',
+      'the only proof on a way to Success is an emailed link that is not shown to belong to the account',
+      'reached with only an emailed link, not shown to belong to the account, as proof',
+    ],
+    [
+      'GATE_CONDITION',
+      'Success is reached through a side exit of a proof step, such as for an expired password',
+      'reached through a side exit of a proof step',
+    ],
+  ])(
+    'the verdict %s has its meaning, and its way ends as the verdict says',
+    async (verdict, meaning, ending) => {
+      const out = await described(await journeyFinding({ verdict }), undefined);
+      expect(valueOf(out, 'verdict')).toBe(`${verdict}: ${meaning}`);
+      expect(tableRows(pathOf(out)).pop().slice(1)).toEqual([
+        'SuccessOutcomeNode',
+        'Success',
+        ending,
+      ]);
+    }
+  );
+
+  test.each([
+    ['GATED', 'every way to Success passes a step that proves who is asking'],
+    ['NO_SUCCESS_PATH', 'the journey cannot reach Success'],
+  ])(
+    'the verdict %s has its meaning, and no way ends in Success',
+    async (verdict, meaning) => {
+      const out = await described(await journeyFinding({ verdict }), undefined);
+      expect(valueOf(out, 'verdict')).toBe(`${verdict}: ${meaning}`);
+      expect(pathOf(out)).not.toContain('Success');
+      expect(tableRows(pathOf(out))[0].slice(1)).toEqual([
+        'EntryNode',
+        'Start',
+        '',
+      ]);
+    }
+  );
+
+  test('docs/SECURITY_WORKFLOW.md lists the seven verdicts', () => {
+    const page = readFileSync(
+      new URL('../../docs/SECURITY_WORKFLOW.md', import.meta.url),
+      'utf8'
+    );
+    expect(
+      [...page.matchAll(/^\| `([A-Z_]+)` \|/gm)].map((match) => match[1])
+    ).toEqual([
+      'GATED',
+      'PROBABLY_GATED',
+      'UNGATED_POSSIBLE',
+      'UNGATED_DEFINITE',
+      'EMAIL_LINK_NOT_BOUND',
+      'GATE_CONDITION',
+      'NO_SUCCESS_PATH',
+    ]);
+  });
+
+  test('a way through an outcome that should deny ends by saying so', async () => {
+    const out = await described(
+      await journeyFinding({ denyReachesSuccess: true }),
+      undefined
+    );
+    // a key this long makes the evidence a list: the verdict and its meaning are one item, the path its own section
+    expect(out).toContain(`  verdict\n    UNGATED_DEFINITE: ${MEANING}\n`);
+    expect(successComment(pathOf(out))).toBe(
+      'reached through an outcome of a proof step that should deny'
+    );
+  });
+
+  test('a way that was cut in the middle is still whole, and the numbers after the cut are the positions on the way', async () => {
+    const run = await journeyFinding({
+      path: [PATH[0], '[12 steps not shown]', PATH[3]],
+    });
+    // the marker of the steps left out has no number of its own: the step after it is counted past the twelve
+    expect(tableRows(pathOf(await described(run, undefined)))).toEqual([
+      ['1', 'EntryNode', 'Start', ''],
+      ['2', 'ValidatedUsernameNode', 'Platform Username', 'outcome'],
+      ['', '', '[12 steps not shown]', ''],
+      ['15', 'MessageNode', 'Not Found', 'true'],
+      [
+        '16',
+        'SuccessOutcomeNode',
+        'Success',
+        'reached with no proof of who is asking',
+      ],
+    ]);
+    expect(pathOf(await described(run, 50))).toBe(
+      [
+        '  1. Start',
+        '    EntryNode',
+        '  2. Platform Username',
+        '    ValidatedUsernameNode -> outcome',
+        '  [12 steps not shown]',
+        '  15. Not Found',
+        '    MessageNode -> true',
+        '  16. Success',
+        '    SuccessOutcomeNode -> reached with no proof',
+        '    of who is asking',
+      ].join('\n')
+    );
+  });
+
+  test.each([
+    [
+      'a journey that was not verified',
+      ['[not verified: the journey has more than 200000 paths to follow]'],
+    ],
+    [
+      'a journey that was not analysed',
+      [
+        '[not analysed: the journey has 20001 nodes, more than the 20000 that are followed]',
+      ],
+    ],
+  ])(
+    'the marker of %s is written as it is, with no table, no Start and no Success',
+    async (_name, path) => {
+      const out = await described(
+        await journeyFinding({ verdict: 'UNGATED_POSSIBLE', path }),
+        undefined
+      );
+      expect(pathOf(out)).toBe(`  ${path[0]}`);
+    }
+  );
+
+  test('a label that is no step is a row of its own, and such a way does not end in Success', async () => {
+    const out = await described(
+      await journeyFinding({
+        path: [PATH[0], 'something else', { a: 1 }],
+      }),
+      undefined
+    );
+    expect(tableRows(pathOf(out))).toEqual([
+      ['1', 'EntryNode', 'Start', ''],
+      ['2', 'ValidatedUsernameNode', 'Platform Username', 'outcome'],
+      ['', '', 'something else', ''],
+      ['', '', '{"a": 1}', ''],
+    ]);
+  });
+
+  test('brackets in a name or an outcome stay in their column, and what a tenant says is written out', async () => {
+    const out = await described(
+      await journeyFinding({
+        path: [
+          'Ask [v2] again[PageNode]outcome',
+          'Menu[ChoiceCollectorNode]Sign up [email]',
+          `Say\u001b[31m\nit[MessageNode]tr\u202eue`,
+          '[TimerStartNode]outcome',
+          'Page[PageNode]1b52a7e0-4019-40fa-958a-15a49870e901-true',
+        ],
+      }),
+      undefined
+    );
+    expect(
+      tableRows(pathOf(out))
+        .slice(1, -1)
+        .map((row) => row.slice(1))
+    ).toEqual([
+      ['PageNode', 'Ask [v2] again', 'outcome'],
+      ['ChoiceCollectorNode', 'Menu', 'Sign up [email]'],
+      ['MessageNode', 'Say\\x1b[31m\\x0ait', 'tr\\u{202e}ue'],
+      ['TimerStartNode', '(no name)', 'outcome'],
+      // the outcome of a node in a page has the id of that node in front, which is left out
+      ['PageNode', 'Page', 'true'],
+    ]);
+    expect(out).not.toContain('\u001b');
+    expect(out).not.toContain('\u202e');
+  });
+
+  test('a path that is not there, or a subject that is no journey, leaves the evidence as it was', async () => {
+    const empty = await described(
+      await journeyFinding({ path: [], verdict: 'NO_SUCCESS_PATH' }),
+      undefined
+    );
+    expect(empty.split('\n')).not.toContain('Journey path');
+    expect(sectionRows(empty, 'Evidence').map(([label]) => label)).toContain(
+      'path'
+    );
+    const other = await described(
+      await journeyFinding({}, 'Realm > <settings>', {
+        type: 'authn-settings',
+        id: 'alpha',
+      }),
+      undefined
+    );
+    expect(other.split('\n')).not.toContain('Journey path');
+    expect(valueOf(other, 'verdict')).toBe('UNGATED_DEFINITE');
+    expect(sectionRows(other, 'Evidence')[0]).toEqual(['path', PATH]);
+    expect(valueOf(other, 'In the console')).toBe('Realm > alpha');
+  });
+
+  test.each([
+    ['Journeys > <journey>', 'Journeys > Sample'],
+    [
+      '<realm> > Journeys > <journey> > <journey>',
+      'alpha > Journeys > Sample > Sample',
+    ],
+    // a placeholder that names something else stays as it is
+    [
+      'Journeys > <journey> > <node> > <journeys> > <Journey>',
+      'Journeys > Sample > <node> > <journeys> > <Journey>',
+    ],
+  ])(
+    'the console route %s of a layer is filled in for the finding',
+    async (route, filled) => {
+      const out = await described(await journeyFinding({}, route), undefined);
+      expect(valueOf(out, 'In the console')).toBe(filled);
+    }
+  );
+
+  test('the last part of another subject type names its placeholder, and a name is never read as a pattern', async () => {
+    const out = await described(
+      await journeyFinding({}, 'Applications > <client> > <oauth2-client>', {
+        type: 'oauth2-client',
+        id: "my$&app$'",
+      }),
+      undefined
+    );
+    expect(valueOf(out, 'In the console')).toBe(
+      "Applications > my$&app$' > my$&app$'"
+    );
+  });
+
+  test('check describe has no finding, so it prints the route of the layer as it is', async () => {
+    clear();
+    await expect(
+      describeSecurityCheck('acme.lockout-levels', {
+        ...options(),
+        checks: ['acme.lockout-levels'],
+        catalogue: [layer('Journeys > <journey>')],
+        customLayerWarning: false,
+      })
+    ).resolves.toBe(true);
+    expect(valueOf(stdout(), 'In the console')).toBe('Journeys > <journey>');
+  });
+});
+
 describe('what describe prints', () => {
   const describeText = async () => {
     await scanSecurity({ ...options(), json: true });
@@ -3157,15 +3958,15 @@ describe('what describe prints', () => {
 describe('the local verbs', () => {
   test('check list shows the definitions that were not loaded only when it is asked to', async () => {
     const old = { config: missingConfig, versions: { lib: '5.0.0-70' } };
-    await expect(listSecurityChecks({ ...old, skipped: true })).resolves.toBe(
-      true
-    );
+    await expect(
+      listSecurityChecks({ ...old, skipped: true, long: true })
+    ).resolves.toBe(true);
     expect(stdout()).toContain('not loaded (check)');
     expect(stdout()).toContain('needs frodo-lib >= 5.0.0-71');
     clear();
-    await expect(listSecurityChecks({ ...old, skipped: false })).resolves.toBe(
-      true
-    );
+    await expect(
+      listSecurityChecks({ ...old, skipped: false, long: true })
+    ).resolves.toBe(true);
     expect(stdout()).not.toContain('not loaded (check)');
   });
 
@@ -3236,7 +4037,7 @@ describe('the local verbs', () => {
     ).resolves.toBe(true);
     expect(stdout()).toMatch(/Catalogue: /);
     expect(stdout()).toContain(`"lib":"${RUNTIME_LIB}"`);
-    expect(stdout()).toMatch(/\(frodo\): 23\/23 checks; sha256 [0-9a-f]{64}/);
+    expect(stdout()).toMatch(/\(frodo\): 40\/40 checks; sha256 [0-9a-f]{64}/);
   });
 
   test('a folder of layers holds only the files that end in .json', async () => {
@@ -3643,13 +4444,57 @@ describe('--json holds one JSON document, whatever happened', () => {
     expect(JSON.parse(stdout())).toEqual([]);
   });
 
-  test('a run for the one realm that is named prints that report, and nothing when the realm could not be scanned', async () => {
+  test('a run that stops at a local file prints [] too, with and without a named realm', async () => {
+    const notJson = options().baseline;
+    writeFileSync(notJson, 'not json');
+    for (const run of [scanSecurity, diffSecurityBaseline]) {
+      for (const extra of [{}, { realm: undefined }]) {
+        clear();
+        await expect(run({ ...options(), ...extra, ...json })).resolves.toBe(1);
+        expect(JSON.parse(stdout())).toEqual([]);
+        clear();
+        await expect(
+          run({ ...options(), ...extra, ...json, policy: notJson })
+        ).resolves.toBe(1);
+        expect(JSON.parse(stdout())).toEqual([]);
+      }
+    }
+    // a diff without a baseline
+    rmSync(notJson);
+    clear();
+    await expect(diffSecurityBaseline({ ...options(), ...json })).resolves.toBe(
+      1
+    );
+    expect(JSON.parse(stdout())).toEqual([]);
+  });
+
+  test('a run that refuses a baseline of another environment prints []', async () => {
+    // only a file that is found by its derived name is refused: a named one gets a warning
+    const derived = { ...options(), baseline: undefined };
+    state.setDirectory(work);
+    state.setAlias('');
+    state.setHost('https://openam-matrix.example.com/am');
+    await expect(createSecurityBaseline(derived)).resolves.toBe(true);
+    const folder = join(work, '.frodo', 'security-scan');
+    const [name] = readdirSync(folder);
+    const file = join(folder, name);
+    const baseline = JSON.parse(readFileSync(file, 'utf8'));
+    baseline.environment.host = 'https://openam-zion.example.com/am';
+    writeFileSync(file, JSON.stringify(baseline));
+    for (const run of [scanSecurity, diffSecurityBaseline]) {
+      clear();
+      await expect(run({ ...derived, ...json })).resolves.toBe(1);
+      expect(JSON.parse(stdout())).toEqual([]);
+    }
+  });
+
+  test('a run for the one realm that is named prints that report, and [] when the realm could not be scanned', async () => {
     await scanSecurity({ ...options(), ...json });
     expect(JSON.parse(stdout()).environment.realms).toEqual(['/alpha']);
     clear();
     scanThrowsOn([1]);
     await expect(scanSecurity({ ...options(), ...json })).resolves.toBe(1);
-    expect(stdout()).toBe('');
+    expect(JSON.parse(stdout())).toEqual([]);
   });
 });
 
@@ -3800,11 +4645,11 @@ describe('a --checks or --families value that no check has', () => {
   test('a runtime that lacks the newest checks leaves them not loaded, and the family name is then left to the library, realm by realm', async () => {
     const old = { lib: '5.0.0-71' };
     const loaded = frodo.security.checks.load({ versions: old });
-    expect(loaded.checks).toHaveLength(13);
-    expect(loaded.notLoaded).toHaveLength(10);
+    expect(loaded.checks).toHaveLength(14);
+    expect(loaded.notLoaded).toHaveLength(26);
     expect(
-      loaded.notLoaded.every(
-        (entry) => entry.reason === 'needs frodo-lib >= 5.0.0-72'
+      loaded.notLoaded.every((entry) =>
+        /^needs frodo-lib >= 5\.0\.0-(72|78|98)$/.test(entry.reason)
       )
     ).toBe(true);
     const asked = [];
@@ -3987,7 +4832,7 @@ describe('the verbs that read only local files say each thing once', () => {
         mitigation: [
           {
             level: 1,
-            strategy: 'automatic',
+            strategy: 'assisted',
             summary: 'Lower the count.',
             reversible: true,
             manual: { console: 'Realm > Authentication > Settings' },
@@ -4020,28 +4865,63 @@ describe('the verbs that read only local files say each thing once', () => {
   };
   const local = { config: undefined, versions: { lib: '5.0.0-71' } };
 
-  test('check validate accepts a layer that declares allowAutomatic, and refuses the same layer without it, naming the problem once', async () => {
+  /** The layer with another word for the strategy of its check. */
+  const writeStrategy = (strategy) => {
+    const layer = customLayer();
+    layer.checks[0].mitigation[0].strategy = strategy;
+    const file = join(work, 'strategy-layer.json');
+    writeFileSync(file, JSON.stringify(layer));
+    return file;
+  };
+
+  test('check validate accepts an assisted mitigation of a check of your own, with no opt-in', async () => {
     local.config = missingConfig;
-    await expect(
-      validateSecurityChecks([writeLayer({ allowAutomatic: true })], local)
-    ).resolves.toBe(0);
+    await expect(validateSecurityChecks([writeLayer()], local)).resolves.toBe(
+      0
+    );
     expect(stdout()).toMatch(
       /^(\d+)\/\1 inline tests passed; 0 definition problems$/m
     );
-    expect(stderr()).not.toContain('allowAutomatic');
-    clear();
-    await expect(
-      validateSecurityChecks([writeLayer({ allowAutomatic: false })], local)
-    ).resolves.toBe(1);
-    const problem =
-      'acme.lockout-count: custom automatic mitigations require allowAutomatic on the layer';
-    expect(count(stderr(), new RegExp(problem, 'g'))).toBe(1);
-    expect(stdout()).toContain('1 definition problems');
+  });
+
+  test.each([
+    ['guarded', 'the strategy "guarded" is now "assisted"'],
+    [
+      'automatic',
+      'the strategy "automatic" was removed, the strategies are "assisted" and "manual"',
+    ],
+  ])(
+    'check validate refuses the old strategy %s, naming the word to write, once',
+    async (strategy, reason) => {
+      local.config = missingConfig;
+      await expect(
+        validateSecurityChecks([writeStrategy(strategy)], local)
+      ).resolves.toBe(1);
+      expect(count(stderr(), new RegExp(reason, 'g'))).toBe(1);
+      expect(stdout()).toContain('1 definition problems');
+    }
+  );
+
+  test('the key allowCustomAutomatic of the configuration is not read', async () => {
+    const status = jest.spyOn(frodo.security.checks, 'status');
+    try {
+      const config = join(work, 'config.json');
+      writeFileSync(config, JSON.stringify({ allowCustomAutomatic: true }));
+      await expect(statusSecurityChecks({ ...local, config })).resolves.toBe(
+        true
+      );
+      expect(status).toHaveBeenCalledTimes(1);
+      expect(status.mock.calls[0][0]).not.toHaveProperty(
+        'allowCustomAutomatic'
+      );
+    } finally {
+      status.mockRestore();
+    }
   });
 
   test('check validate says a definition that was not loaded once', async () => {
     local.config = missingConfig;
-    const layer = writeLayer({ allowAutomatic: true });
+    const layer = writeLayer();
     await expect(
       validateSecurityChecks([layer], {
         ...local,
@@ -4052,7 +4932,7 @@ describe('the verbs that read only local files say each thing once', () => {
   });
 
   test('check status warns about a custom layer, unless the configuration silences the warning', async () => {
-    const layer = writeLayer({ allowAutomatic: true });
+    const layer = writeLayer();
     await expect(
       statusSecurityChecks({
         ...local,
@@ -4379,9 +5259,10 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
         })),
         manual: { ...plan.manual, console: text.console },
       })),
-      documentation: finding.documentation.map((guide, index) => ({
+      // as many guides as are kept above: the library may list more than it did
+      documentation: text.documentation.map((guide, index) => ({
+        ...finding.documentation[index],
         ...guide,
-        ...text.documentation[index],
       })),
     };
   };
@@ -4391,6 +5272,23 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
       ...options(),
       checks: [checkId],
       readSource: () => data,
+      // the list that the search by id reads (of the clients, the journeys and the other sources that have one), as
+      // the source has it
+      listers: Object.fromEntries(
+        [
+          'oauth2-clients',
+          'journeys',
+          'idm-access',
+          'env-certificates',
+          'oauth2-jwks',
+          'saml-entities',
+          'secret-mappings',
+          'secret-mapping-targets',
+        ].map((source) => [
+          source,
+          () => ({ ids: [data].flat().map((item) => item._id) }),
+        ])
+      ),
       customLayerWarning: false,
     };
     clear();
@@ -4757,7 +5655,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     const loaded = frodo.security.checks.load({
       versions: { lib: RUNTIME_LIB },
     });
-    expect(loaded.checks.length).toBeGreaterThanOrEqual(22);
+    expect(loaded.checks.length).toBeGreaterThanOrEqual(40);
     // each key longer than a label can be, once for the check it belongs to (not once for each width)
     const longKeys = new Set();
     for (const check of loaded.checks) {
@@ -4785,31 +5683,42 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
         }
       }
     }
-    // the real keys of the catalogue of the pinned library (5.0.0-80) that are longer than a label can be: 10 keys of 9
-    // checks, up to 50 characters. MIGRATION.md and the description of the pull request say "9 of the 22": when the
-    // library moves and these numbers change, they change with them.
+    // the real keys of the catalogue of the pinned library (5.0.0-98) that are longer than a label can be: 22 keys of
+    // 17 checks, up to 62 characters. When the library moves and these numbers change, they change with them.
     expect([...longKeys].sort()).toEqual([
       'authn.demo-key-alias security.keyAlias',
       'authn.lockout-disabled accountlockout.loginFailureCount',
       'authn.lockout-disabled accountlockout.loginFailureLockoutMode',
       'authn.tree-cookie-not-httponly trees.authenticationTreeCookieHttpOnly',
       'journey.gate-outcome-reaches-success denyReachesSuccess',
+      'oauth2.access-token-signing-quantum-vulnerable advancedOAuth2Config.tokenSigningAlgorithm',
+      'oauth2.client.encryption-quantum-vulnerable signEncOAuth2ClientConfig.idTokenEncryptionAlgorithm',
+      'oauth2.client.encryption-quantum-vulnerable signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
+      'oauth2.client.encryption-rsa1-5 signEncOAuth2ClientConfig.idTokenEncryptionAlgorithm',
+      'oauth2.client.encryption-rsa1-5 signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
       'oauth2.client.idtoken-not-encrypted signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
+      'oauth2.client.idtoken-signing-quantum-vulnerable signEncOAuth2ClientConfig.idTokenSignedResponseAlg',
       'oauth2.client.implicit-grant advancedOAuth2ClientConfig.grantTypes',
+      'oauth2.client.jwks-uri-not-https signEncOAuth2ClientConfig.jwksUri',
+      'oauth2.client.jwks-uri-not-https signEncOAuth2ClientConfig.publicKeyLocation',
       'oauth2.client.password-grant advancedOAuth2ClientConfig.grantTypes',
       'oauth2.pkce-not-enforced advancedOAuth2Config.codeVerifierEnforced',
       'password.min-length minPasswordLength',
+      'saml.encryption-quantum-vulnerable encryptionAlgorithms',
+      'saml.encryption-quantum-vulnerable encryptionKeyTypes',
+      'saml.signature-sha1 signingAlgorithms',
+      'saml.signing-quantum-vulnerable signingAlgorithms',
     ]);
     expect(
       new Set([...longKeys].map((entry) => entry.split(' ')[0])).size
-    ).toBe(9);
+    ).toBe(17);
   });
 });
 
 describe('the evidence, the steps, the guides and the check of a description', () => {
   const singleLevel = () =>
     writeDescribedLayer((check) => {
-      check.mitigation = [guardedLevel()];
+      check.mitigation = [assistedLevel()];
     });
 
   const describeWith = async (shape, columns) => {
@@ -5733,7 +6642,8 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
     ).resolves.toBe(1);
     expect(stdout()).toBe(
       [
-        'Security scan: /alpha',
+        'Security scan: /alpha, evaluated ' +
+          new Date().toISOString().slice(0, 10),
         '  Outcome: 1 finding(s), 1 new, 0 reopened, 0 resolved',
         '  Coverage: 3 checks run, 0 not loaded, 0 not applicable, 0 sources unreadable',
         'Journey issues a session without a gate or a subject (journey.session-not-gated-no-subject) — 1 finding',
@@ -5887,7 +6797,9 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
         scanJourneys([journey([`${'n'.repeat(70)}[PageNode]outcome`])])
       );
       const realm = '/al\\x0apha\\x1b[2K\\u{202e}';
-      expect(lines()[0]).toBe(`Security scan: ${realm}`);
+      expect(lines()[0]).toBe(
+        `Security scan: ${realm}, evaluated ${new Date().toISOString().slice(0, 10)}`
+      );
       expect(lines().filter((line) => line.includes('<connection> '))).toEqual([
         expect.stringMatching(/^ {4}Whole path: /),
         expect.stringMatching(/^ {2}Describe: /),

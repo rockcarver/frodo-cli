@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull connector-servers' should be expected english 1`] = `
 "Usage: frodo config pull connector-servers [options] [host] [realm] [username] [password]
 
-[Experimental] Export RCS server configurations. (formerly: remote-servers)
+Export RCS server configurations. (formerly: remote-servers)
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

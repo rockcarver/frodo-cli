@@ -2,8 +2,7 @@
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a backslash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha\\role': its name is not one name that a request can carry
+  "stderr": "managed objects 'alpha\\role': its name is not one name that a request can carry
 1 of 2 managed objects failed:
   - alpha\\role: its name is not one name that a request can carry",
   "stdout": "",
@@ -50,7 +49,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a bidirectional control and a line separator: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -112,8 +111,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a control character: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha\\u001b[2Krole': its id holds a control character or a character that is not text
+  "stderr": "managed objects 'alpha\\u001b[2Krole': its id holds a control character or a character that is not text
 1 of 2 managed objects failed:
   - alpha\\u001b[2Krole: its id holds a control character or a character that is not text",
   "stdout": "",
@@ -160,8 +158,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a hash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha#role': its name is not one name that a request can carry
+  "stderr": "managed objects 'alpha#role': its name is not one name that a request can carry
 1 of 2 managed objects failed:
   - alpha#role: its name is not one name that a request can carry",
   "stdout": "",
@@ -208,8 +205,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a percent sign and a space: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha 100%': its name is not one name that a request can carry
+  "stderr": "managed objects 'alpha 100%': its name is not one name that a request can carry
 1 of 2 managed objects failed:
   - alpha 100%: its name is not one name that a request can carry",
   "stdout": "",
@@ -256,8 +252,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a question mark: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha?role': its name is not one name that a request can carry
+  "stderr": "managed objects 'alpha?role': its name is not one name that a request can carry
 1 of 2 managed objects failed:
   - alpha?role: its name is not one name that a request can carry",
   "stdout": "",
@@ -304,7 +299,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a semicolon after other characters: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -366,8 +361,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha/role': its name is not one name that a request can carry
+  "stderr": "managed objects 'alpha/role': its name is not one name that a request can carry
 1 of 2 managed objects failed:
   - alpha/role: its name is not one name that a request can carry",
   "stdout": "",
@@ -414,8 +408,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects: the entry is not an object that holds an id that is a text
+  "stderr": "managed objects: the entry is not an object that holds an id that is a text
 1 of 2 managed objects failed:
   - (no id): the entry is not an object that holds an id that is a text",
   "stdout": "",
@@ -462,7 +455,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is longer than a name of a file may be: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -530,8 +523,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is one dot: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects '.': its name is not one name that a request can carry
+  "stderr": "managed objects '.': its name is not one name that a request can carry
 1 of 2 managed objects failed:
   - .: its name is not one name that a request can carry",
   "stdout": "",
@@ -578,8 +570,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is the start of the name of a type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Managed object alpha_ not found.",
+  "stderr": "Managed object alpha_ not found.",
   "stdout": "",
 }
 `;
@@ -599,8 +590,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is two dots: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects '..': its name is not one name that a request can carry
+  "stderr": "managed objects '..': its name is not one name that a request can carry
 1 of 2 managed objects failed:
   - ..: its name is not one name that a request can carry",
   "stdout": "",
@@ -647,8 +637,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that starts with a blank: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects ' alpha': its name is not one name that a request can carry
+  "stderr": "managed objects ' alpha': its name is not one name that a request can carry
 1 of 2 managed objects failed:
   -  alpha: its name is not one name that a request can carry",
   "stdout": "",
@@ -695,8 +684,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that starts with a semicolon: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects ';alpha': its name is not one name that a request can carry
+  "stderr": "managed objects ';alpha': its name is not one name that a request can carry
 1 of 2 managed objects failed:
   - ;alpha: its name is not one name that a request can carry",
   "stdout": "",
@@ -743,8 +731,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name with an escape character and a bell is asked for: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Managed object alpha\\u001b[2Krole\\u0007 not found.",
+  "stderr": "Managed object alpha\\u001b[2Krole\\u0007 not found.",
   "stdout": "",
 }
 `;
@@ -764,8 +751,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name with an escape character is asked for: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Managed object alpha\\u001b[31mrole not found.",
+  "stderr": "Managed object alpha\\u001b[31mrole not found.",
   "stdout": "",
 }
 `;
@@ -785,7 +771,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a property whose name is not a name of a file holds a hook: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -823,7 +809,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a script whose source is a list of lines: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -868,7 +854,7 @@ logger.info("two");
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a string that holds a placeholder and an escaped one: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -913,7 +899,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a string that holds an ESV placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -958,8 +944,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a type that holds no name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects: the entry is not an object that holds an id that is a text
+  "stderr": "managed objects: the entry is not an object that holds an id that is a text
 1 of 2 managed objects failed:
   - (no id): the entry is not an object that holds an id that is a text",
   "stdout": "",
@@ -1006,7 +991,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a type that holds no schema: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1032,8 +1017,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a type that no type has, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Managed object nothing not found.",
+  "stderr": "Managed object nothing not found.",
   "stdout": "",
 }
 `;
@@ -1053,8 +1037,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a type that no type has: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Managed object nothing not found.",
+  "stderr": "Managed object nothing not found.",
   "stdout": "",
 }
 `;
@@ -1074,7 +1057,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a working directory is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1119,7 +1102,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: an actions member that is not an object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1158,7 +1141,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: every type on ForgeOps: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1319,7 +1302,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: every type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1480,7 +1463,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: one type by -n: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1525,7 +1508,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: one type by its name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1627,7 +1610,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: one type on ForgeOps: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1672,8 +1655,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: scripts that are empty or not text: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha_role': a script of the managed object has a source that is not a text or a list of texts
+  "stderr": "managed objects 'alpha_role': a script of the managed object has a source that is not a text or a list of texts
 1 of 1 managed object failed:
   - alpha_role: a script of the managed object has a source that is not a text or a list of texts",
   "stdout": "",
@@ -1695,8 +1677,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the configuration cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Error exporting managed objects
+  "stderr": "Error exporting managed objects
 Error reading the managed objects
   Error reading config entity managed
     Network error:
@@ -1724,7 +1705,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the configuration holds members besides the types: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1769,8 +1750,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the configuration holds no list of types: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Error exporting managed objects
+  "stderr": "Error exporting managed objects
 Error reading the managed objects: the managed configuration holds no list of objects",
   "stdout": "",
 }
@@ -1791,7 +1771,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the file of a type is a link that leads out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1840,7 +1820,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the file of a type is read-only, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1902,7 +1882,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the file of a type is read-only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -1964,7 +1944,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the folder of a type exists already with a file that is not the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2011,8 +1991,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the folder of a type is a link that leads out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Error exporting managed objects
+  "stderr": "Error exporting managed objects
 Error writing managed-objects/alpha_role/alpha_role.json
   The link 'managed-objects/alpha_role' leads out of the folder of the file set.
 Error writing managed-objects/alpha_role/alpha_role.onDelete.js
@@ -2044,7 +2023,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the longest ending of the files of a type decides where its name is shortened, a hook of a property: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2081,7 +2060,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the longest ending of the files of a type decides where its name is shortened, an action: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2127,7 +2106,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the longest ending of the files of a type decides where its name is shortened, the key with more bytes and fewer characters: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2177,7 +2156,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the names of Object.prototype: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2249,7 +2228,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the system types: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2306,8 +2285,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the tenant holds no type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-No managed objects found to export.",
+  "stderr": "No managed objects found to export.",
   "stdout": "",
 }
 `;
@@ -2329,8 +2307,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: two types that hold one name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha_role': another object has the same folder name (the name is kept by 'alpha_role')
+  "stderr": "managed objects 'alpha_role': another object has the same folder name (the name is kept by 'alpha_role')
 1 of 2 managed objects failed:
   - alpha_role: another object has the same folder name",
   "stdout": "",
@@ -2371,7 +2348,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships on ForgeOps: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2605,8 +2582,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, a property whose name holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha_user': the schema of a custom relationship could not be read
+  "stderr": "managed objects 'alpha_user': the schema of a custom relationship could not be read
 1 of 1 managed object failed:
   - alpha_user: the schema of a custom relationship could not be read",
   "stdout": "",
@@ -2629,7 +2605,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, a type that has none: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2677,8 +2653,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, a type that no type has: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Managed object nothing not found.",
+  "stderr": "Managed object nothing not found.",
   "stdout": "",
 }
 `;
@@ -2701,7 +2676,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, a type with scripts and a long name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2776,7 +2751,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, no property is mapped: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -2938,7 +2913,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, one type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3113,7 +3088,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, the mapping has no resource mapping: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3275,8 +3250,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, the repository configuration cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Error exporting managed objects
+  "stderr": "Error exporting managed objects
 Error reading the mapping of the repository (repo.ds) of the managed objects
   Error reading config entity repo.ds
     Network error:
@@ -3304,8 +3278,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, the repository configuration is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-Error exporting managed objects
+  "stderr": "Error exporting managed objects
 Error reading the mapping of the repository (repo.ds) of the managed objects
   Error reading config entity repo.ds
     Network error:
@@ -3333,8 +3306,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, the schema of a property cannot be read, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha_user': the schema of a custom relationship could not be read (HTTP 500)
+  "stderr": "managed objects 'alpha_user': the schema of a custom relationship could not be read (HTTP 500)
 1 of 4 managed objects failed:
   - alpha_user: the schema of a custom relationship could not be read (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
@@ -3420,8 +3392,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, the schema of a property cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha_user': the schema of a custom relationship could not be read (HTTP 500)
+  "stderr": "managed objects 'alpha_user': the schema of a custom relationship could not be read (HTTP 500)
 1 of 4 managed objects failed:
   - alpha_user: the schema of a custom relationship could not be read (HTTP 500)",
   "stdout": "",
@@ -3506,8 +3477,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships, the tenant has no schema API: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
-managed objects 'alpha_user': the schema of a custom relationship could not be read (HTTP 404)
+  "stderr": "managed objects 'alpha_user': the schema of a custom relationship could not be read (HTTP 404)
 1 of 4 managed objects failed:
   - alpha_user: the schema of a custom relationship could not be read (HTTP 404)",
   "stdout": "",
@@ -3591,7 +3561,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: with custom relationships: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -3825,8 +3795,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a file of a type holds a list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   The file managed-objects/alpha_group/alpha_group.json does not hold an object.
 Error importing managed objects
@@ -3868,7 +3837,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a file of a type holds a name that the folder does not have: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4018,8 +3987,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a file of a type holds no name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   The file managed-objects/alpha_group/alpha_group.json holds no name that is a text.
 Error importing managed objects
@@ -4061,8 +4029,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a file of a type is not JSON, one other type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-The file managed-objects/alpha_group/alpha_group.json cannot be read as the JSON of a managed object, and the managed object that was named is in another file, so it was left alone.",
+  "stderr": "The file managed-objects/alpha_group/alpha_group.json cannot be read as the JSON of a managed object, and the managed object that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -4230,8 +4197,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a file of a type is not JSON, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error parsing JSON from managed-objects/alpha_group/alpha_group.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -4266,8 +4232,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a file of a type is not JSON, the whole folder, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error parsing JSON from managed-objects/alpha_group/alpha_group.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -4311,8 +4276,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a file of a type is not JSON, the whole folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error parsing JSON from managed-objects/alpha_group/alpha_group.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -4355,8 +4319,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a folder of the types that is a link that leads out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 The link 'managed-objects' leads out of the folder of the file set.",
   "stdout": "",
 }
@@ -4401,8 +4364,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a folder whose name holds a control character: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha\\u001b[2Kx/alpha\\u001b[2Kx.json
   The reader listed a folder of managed-objects whose name is not one name of a file: "alpha\\u001b[2Kx".
 Error importing managed objects
@@ -4444,8 +4406,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a name that holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
 Error importing managed objects
@@ -4487,8 +4448,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a name with a right-to-left override is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Managed object 'alpha\\u202erole' not found: 'managed-objects/alpha\\u202erole/alpha\\u202erole.json' does not exist.",
+  "stderr": "Managed object 'alpha\\u202erole' not found: 'managed-objects/alpha\\u202erole/alpha\\u202erole.json' does not exist.",
   "stdout": "",
 }
 `;
@@ -4517,8 +4477,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a name with an escape character is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Managed object 'alpha\\u001b[2Krole\\u0007' not found: 'managed-objects/alpha%1B[2Krole%07/alpha%1B[2Krole%07.json' does not exist.",
+  "stderr": "Managed object 'alpha\\u001b[2Krole\\u0007' not found: 'managed-objects/alpha%1B[2Krole%07/alpha%1B[2Krole%07.json' does not exist.",
   "stdout": "",
 }
 `;
@@ -4547,7 +4506,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a placeholder that a value fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -4704,8 +4663,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a placeholder that no value fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   No value found for placeholder "HOST"
 Error importing managed objects
@@ -4747,8 +4705,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a schema file holds a list: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every file of the schema of a custom relationship can be used too, and one cannot.
 Error importing managed objects
@@ -4795,14 +4752,12 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a schema file is not JSON, one type, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_user/schema/alpha_user.schema.manager.json
   Error parsing JSON from managed-objects/alpha_user/schema/alpha_user.schema.manager.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 managed objects failed:
-  - alpha_user/schema/alpha_user.schema.manager.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The exit code stays 0 because --allow-failures was given.",
+  - alpha_user/schema/alpha_user.schema.manager.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -4981,7 +4936,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/managed",
@@ -5008,8 +4963,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a schema file is not JSON, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every file of the schema of a custom relationship can be used too, and one cannot.
 Error importing managed objects
@@ -5058,8 +5012,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a schema file is not JSON: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every file of the schema of a custom relationship can be used too, and one cannot.
 Error importing managed objects
@@ -5107,7 +5060,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a schema file of a property that the type does not have: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5354,8 +5307,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a schema file of a property whose name holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every file of the schema of a custom relationship can be used too, and one cannot.
 Error importing managed objects
@@ -5407,7 +5359,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a schema folder next to a type that holds no schema: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5541,8 +5493,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script file that is not there, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
 Error importing managed objects
@@ -5579,8 +5530,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script file that is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
 Error importing managed objects
@@ -5616,13 +5566,11 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script in a list of the type names a file outside of the folder, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '../../outside.js' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -5656,8 +5604,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script in a list of the type names a file outside of the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference '../../outside.js' must stay inside the config folder.
@@ -5704,7 +5651,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that holds its source and a file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -5860,7 +5807,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that is a file of the folder, in a member, an action and a hook: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6027,13 +5974,11 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by a drive letter, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference 'C:\\outside.js' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference 'C:\\outside.js' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -6063,8 +6008,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by a drive letter: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference 'C:\\outside.js' must stay inside the config folder.
@@ -6107,13 +6051,11 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by an absolute path, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '/etc/hosts' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '/etc/hosts' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -6143,8 +6085,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by an absolute path: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference '/etc/hosts' must stay inside the config folder.
@@ -6187,7 +6128,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file of its own folder, with a dot and a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6342,13 +6283,11 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder by a backslash, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '..\\..\\outside.js' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '..\\..\\outside.js' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -6382,8 +6321,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder by a backslash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference '..\\..\\outside.js' must stay inside the config folder.
@@ -6430,7 +6368,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder, another type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6602,13 +6540,11 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '../../outside.js' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -6642,8 +6578,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference '../../outside.js' must stay inside the config folder.
@@ -6691,8 +6626,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference '../../outside.js' must stay inside the config folder.
@@ -6739,8 +6673,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file that holds a control character: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference 'create\\u001b[2K.js' must stay inside the config folder.
@@ -6783,7 +6716,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file with a path: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -6938,8 +6871,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names the file of another type by a path that goes up: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference '../alpha_role/alpha_role.onDelete.js' must stay inside the config folder.
@@ -6982,8 +6914,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its file is not JSON, the whole folder, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/schema/schema.json
   Error parsing JSON from managed-objects/schema/schema.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -7010,8 +6941,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its file is not JSON, the whole folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/schema/schema.json
   Error parsing JSON from managed-objects/schema/schema.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -7037,8 +6967,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its script file is not there, the whole folder, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/schema/schema.json
   The file of the script in "onCreate" does not exist.
 1 of 1 managed object failed:
@@ -7063,8 +6992,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its script file is not there, the whole folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/schema/schema.json
   The file of the script in "onCreate" does not exist.
 1 of 1 managed object failed:
@@ -7088,14 +7016,12 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, a schema file of it is not JSON, that type is named, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing schema/schema/schema.schema.manager.json
   Error parsing JSON from managed-objects/schema/schema/schema.schema.manager.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 2 managed objects failed:
-  - schema/schema/schema.schema.manager.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The exit code stays 0 because --allow-failures was given.",
+  - schema/schema/schema.schema.manager.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -7259,7 +7185,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/managed",
@@ -7286,8 +7212,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, another type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-The file managed-objects/schema/schema.json cannot be read as the JSON of a managed object, and the managed object that was named is in another file, so it was left alone.",
+  "stderr": "The file managed-objects/schema/schema.json cannot be read as the JSON of a managed object, and the managed object that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -7456,14 +7381,12 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, that type is named, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/schema/schema.json
   Error parsing JSON from managed-objects/schema/schema.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 1 managed object failed:
-  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -7494,8 +7417,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/schema/schema.json
   Error parsing JSON from managed-objects/schema/schema.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
@@ -7531,8 +7453,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, the whole folder, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
 Error importing managed objects
@@ -7577,8 +7498,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, the whole folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
 Error importing managed objects
@@ -7622,13 +7542,11 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, that type is named, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/schema/schema.json
   The file of the script in "onCreate" does not exist.
 1 of 1 managed object failed:
-  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.
-The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.",
   "stdout": "",
 }
 `;
@@ -7658,8 +7576,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/schema/schema.json
   The file of the script in "onCreate" does not exist.
 1 of 1 managed object failed:
@@ -7693,8 +7610,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, the whole folder, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
 Error importing managed objects
@@ -7737,8 +7653,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, the whole folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
 Error importing managed objects
@@ -7780,7 +7695,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -7970,7 +7885,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, the whole folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8126,8 +8041,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose name ends in schema is the only type, its script file is not there, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_schema/alpha_schema.json
   The file of the script in "onCreate" does not exist.
 1 of 1 managed object failed:
@@ -8152,7 +8066,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose name is longer than a name of a file may be, in a folder of a shortened name, the whole folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8340,7 +8254,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose name is longer than a name of a file may be, one type by its whole name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8524,7 +8438,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a working directory is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8691,8 +8605,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: an ESV placeholder in the text of a script and in a schema file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_group
   Configuration names an ESV that does not exist in this tenant: &{esv.group.script} (id esv-group-script).
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
@@ -8738,7 +8651,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: an ESV placeholder that the tenant does not have, the override is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -8889,8 +8802,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: an ESV placeholder that the tenant does not have, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_group
   Configuration names an ESV that does not exist in this tenant: &{esv.group.note} (id esv-group-note).
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
@@ -8937,8 +8849,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: an ESV placeholder that the tenant does not have: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_group
   Configuration names an ESV that does not exist in this tenant: &{esv.group.note} (id esv-group-note).
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
@@ -8984,7 +8895,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: an ESV placeholder that the tenant has: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9137,7 +9048,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: an escaped placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9288,7 +9199,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: files in the schema folder that are not schema files: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9501,8 +9412,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one system type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing teammember
   Error importing sub config managed
     teammember is a managed system object type, which the config entity managed is not used for. Read an object of the type with frodo.idm.managedSystem.readManagedSystemObject and its schema with frodo.idm.managedSystem.schema.readManagedSystemObjectSchema; the MCP capabilities of those names, idm.managedSystem.readManagedSystemObject and idm.managedSystem.schema.readManagedSystemObjectSchema, are offered by the admin policy only.
@@ -9530,7 +9440,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type by -n: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9697,7 +9607,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type on ForgeOps: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -9864,8 +9774,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type that the folder lacks, another folder of the types holds no file of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Managed object 'alpha_nothing' not found: 'managed-objects/alpha_nothing/alpha_nothing.json' does not exist.",
+  "stderr": "Managed object 'alpha_nothing' not found: 'managed-objects/alpha_nothing/alpha_nothing.json' does not exist.",
   "stdout": "",
 }
 `;
@@ -9895,7 +9804,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type that the tenant does not hold yet: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -10045,8 +9954,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, a folder of the types is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-The file managed-objects/alpha_empty/alpha_empty.json is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.",
+  "stderr": "The file managed-objects/alpha_empty/alpha_empty.json is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.",
   "stdout": "",
 }
 `;
@@ -10213,8 +10121,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, another folder of the types holds no file of the type, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-The file managed-objects/alpha_empty/alpha_empty.json is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.",
+  "stderr": "The file managed-objects/alpha_empty/alpha_empty.json is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.",
   "stdout": "",
 }
 `;
@@ -10382,8 +10289,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, another folder of the types holds no file of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-The file managed-objects/alpha_empty/alpha_empty.json is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.",
+  "stderr": "The file managed-objects/alpha_empty/alpha_empty.json is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.",
   "stdout": "",
 }
 `;
@@ -10551,8 +10457,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, its file holds a name that its folder does not have: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Managed object 'alpha_group' not found: 'managed-objects/alpha_group/alpha_group.json' does not exist.",
+  "stderr": "Managed object 'alpha_group' not found: 'managed-objects/alpha_group/alpha_group.json' does not exist.",
   "stdout": "",
 }
 `;
@@ -10582,8 +10487,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, the configuration holds members besides the types: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Error importing sub config managed
     Error importing sub config of managed
@@ -10619,8 +10523,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, the file of another type cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-The file managed-objects/alpha_group/alpha_group.json cannot be read as the JSON of a managed object, and the managed object that was named is in another file, so it was left alone.",
+  "stderr": "The file managed-objects/alpha_group/alpha_group.json cannot be read as the JSON of a managed object, and the managed object that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -10787,8 +10690,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, the folder lacks it, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Managed object 'alpha_group' not found: 'managed-objects/alpha_group/alpha_group.json' does not exist.",
+  "stderr": "Managed object 'alpha_group' not found: 'managed-objects/alpha_group/alpha_group.json' does not exist.",
   "stdout": "",
 }
 `;
@@ -10817,8 +10719,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, the folder lacks it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Managed object 'alpha_group' not found: 'managed-objects/alpha_group/alpha_group.json' does not exist.",
+  "stderr": "Managed object 'alpha_group' not found: 'managed-objects/alpha_group/alpha_group.json' does not exist.",
   "stdout": "",
 }
 `;
@@ -10847,8 +10748,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, the folder of the types is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Managed object 'alpha_user' not found: 'managed-objects/alpha_user/alpha_user.json' does not exist.",
+  "stderr": "Managed object 'alpha_user' not found: 'managed-objects/alpha_user/alpha_user.json' does not exist.",
   "stdout": "",
 }
 `;
@@ -10866,8 +10766,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, the folder of the types is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Managed object 'alpha_group' not found: 'managed-objects/alpha_group/alpha_group.json' does not exist.",
+  "stderr": "Managed object 'alpha_group' not found: 'managed-objects/alpha_group/alpha_group.json' does not exist.",
   "stdout": "",
 }
 `;
@@ -10885,7 +10784,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -11052,8 +10951,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the configuration cannot be read, one type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_user
   Error importing sub config managed
     Error getting config entity managed
@@ -11106,7 +11004,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the configuration of the tenant holds members besides the types: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -11239,7 +11137,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the custom relationship schemas of a type that is not named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -11408,7 +11306,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the custom relationship schemas of every type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -11617,7 +11515,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the custom relationship schemas of one type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -11860,8 +11758,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the folder of a type holds no file of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_empty/alpha_empty.json
   The file managed-objects/alpha_empty/alpha_empty.json does not exist.
 Error importing managed objects
@@ -11903,8 +11800,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the folder of a type is a link that leads out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The link 'managed-objects/alpha_group' leads out of the folder of the file set.
@@ -11954,8 +11850,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the folder of the types holds a file only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Nothing was sent: the file set holds no managed object, and replacing the managed configuration with an empty list would delete every managed object type.",
   "stdout": "",
 }
@@ -11976,8 +11871,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the folder of the types is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-The managed-objects folder holds no managed object: nothing was sent, because pushing it would write an empty list of managed objects to the tenant.",
+  "stderr": "The managed-objects folder holds no managed object: nothing was sent, because pushing it would write an empty list of managed objects to the tenant.",
   "stdout": "",
 }
 `;
@@ -11995,8 +11889,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the folder of the types is not there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-No managed objects to import: the folder 'managed-objects' does not exist.",
+  "stderr": "No managed objects to import: the folder 'managed-objects' does not exist.",
   "stdout": "",
 }
 `;
@@ -12014,13 +11907,11 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the hook of a property names a file outside of the folder, that type is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
-  Error reading file managed-objects/alpha_group/alpha_group.json
-    The file reference '../../../etc/passwd' must stay inside the config folder.
+  The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.
 1 of 1 managed object failed:
-  - managed-objects/alpha_group/alpha_group.json: The file reference '../../../etc/passwd' must stay inside the config folder.",
+  - managed-objects/alpha_group/alpha_group.json: The file managed-objects/alpha_group/alpha_group.json cannot be used: a script of the managed object refers to a file outside the folder of the managed object.",
   "stdout": "",
 }
 `;
@@ -12050,8 +11941,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the hook of a property names a file outside of the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference '../../../etc/passwd' must stay inside the config folder.
@@ -12094,7 +11984,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the names of Object.prototype: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -12174,8 +12064,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the script of an action names a file outside of the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The file reference '../../outside.js' must stay inside the config folder.
@@ -12222,7 +12111,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the system types: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -12311,8 +12200,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the tenant has no schema API: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_user/schema/alpha_user.schema.manager.json
   Error updating managed alpha_user schema property manager
     Network error:
@@ -12537,7 +12425,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the whole folder on ForgeOps: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -12670,8 +12558,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the whole folder, the file of a type cannot be read: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_group/alpha_group.json
   Error reading file managed-objects/alpha_group/alpha_group.json
     The path 'managed-objects/alpha_group/alpha_group.json' is a directory, not a file.
@@ -12713,7 +12600,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the whole folder, the tenant holds a type that the folder lacks: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -12846,7 +12733,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the whole folder, the tenant holds just these types: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -12979,7 +12866,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the whole folder, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -13112,8 +12999,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the write of a schema cannot be done, with --allow-failures, a file lies next to the folders of the types: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_user/schema/alpha_user.schema.manager.json
   Error updating managed alpha_user schema property manager
     Network error:
@@ -13334,8 +13220,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the write of a schema cannot be done, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_user/schema/alpha_user.schema.reports.json
   Error updating managed alpha_user schema property reports
     Network error:
@@ -13555,8 +13440,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the write of a schema cannot be done: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_user/schema/alpha_user.schema.reports.json
   Error updating managed alpha_user schema property reports
     Network error:
@@ -13775,8 +13659,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the write of the configuration cannot be done, one type, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_user
   Error importing sub config managed
     Error importing idm config entities
@@ -13797,8 +13680,7 @@ Error processing alpha_user/schema/alpha_user.schema.reports.json
 3 of 3 managed objects failed:
   - alpha_user: fake tenant operation failed
   - alpha_user/schema/alpha_user.schema.manager.json: Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.
-  - alpha_user/schema/alpha_user.schema.reports.json: Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.
-The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  - alpha_user/schema/alpha_user.schema.reports.json: Not attempted: the managed object that the file belongs to was not written, and a property can only be written to a type that exists.",
   "stdout": "",
 }
 `;
@@ -13967,8 +13849,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the write of the configuration cannot be done, one type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_user
   Error importing sub config managed
     Error importing idm config entities
@@ -14158,8 +14039,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the write of the configuration cannot be done, with --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Error replacing the managed objects
     Error importing idm config entities
@@ -14329,8 +14209,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the write of the configuration cannot be done: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing alpha_role
   Error replacing the managed objects
     Error importing idm config entities
@@ -14499,7 +14378,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: two folders hold one name, another name is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "",
   "stdout": "",
 }
 `;
@@ -14667,8 +14546,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: two folders hold one name, that name is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_copy/alpha_copy.json
   Error reading file managed-objects/alpha_copy/alpha_copy.json
     The file managed-objects/alpha_copy/alpha_copy.json holds the same name as the file managed-objects/alpha_role/alpha_role.json.
@@ -14708,8 +14586,7 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: two folders hold one name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
-Error importing managed objects
+  "stderr": "Error importing managed objects
 Error processing managed-objects/alpha_copy/alpha_copy.json
   Error reading file managed-objects/alpha_copy/alpha_copy.json
     The file managed-objects/alpha_copy/alpha_copy.json holds the same name as the file managed-objects/alpha_role/alpha_role.json.

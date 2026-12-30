@@ -2,8 +2,7 @@
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Classic tenant, a named realm and no config file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 • Exported 0 alpha realm journeys.
 ✔ Finished exporting scripts.
@@ -46,8 +45,8 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/realms/root/realms/alpha/realm-config/saml2?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/federation/circlesoftrust?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
@@ -80,8 +79,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Classic tenant, with the raw config file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 • Exported 0 / realm journeys.
 • Exported 0 alpha realm journeys.
@@ -178,12 +176,13 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
     "GET /json/global-config/realms/?_queryFilter=true",
-    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
     "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /json/realms/root/realm-config/saml2?_queryFilter=true",
     "GET /json/realms/root/realm-config/federation/circlesoftrust?_queryFilter=true",
@@ -242,8 +241,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, a named realm and no config file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 No internal roles with privileges found to export.
 • Exported 0 alpha realm journeys.
@@ -326,8 +324,8 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -531,8 +529,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, two steps fail: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 Error exporting IDM audit configuration
 Error reading config entity audit
   Network error:
@@ -561,7 +558,7 @@ Error reading config entity ui/configuration
 ✔ Successfully retrieved 0 variables
 • 0 variables exported
 Exported to <work>
-2 of 40 steps failed:
+2 of 41 steps failed:
   - audit
   - ui-config",
   "stdout": "",
@@ -674,10 +671,11 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
     "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
     "GET /json/global-config/realms/?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -907,8 +905,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a Cloud tenant, with the raw and the service objects config files: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 No internal roles with privileges found to export.
 • Exported 0 alpha realm journeys.
@@ -1031,10 +1028,11 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
     "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
     "GET /json/global-config/realms/?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/bravo_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -1274,8 +1272,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a C
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a ForgeOps tenant, a named realm and no config file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 No internal roles with privileges found to export.
 • Exported 0 alpha realm journeys.
@@ -1345,8 +1342,8 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a F
     "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -1532,8 +1529,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a F
 
 exports[`config pull all and pull all-static against a fake tenant pull all: a ForgeOps tenant, with the raw and the service objects config files: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all'. This feature may change without notice.
-Exporting to <work>
+  "stderr": "Exporting to <work>
 ✔ Finished exporting policy sets.
 No internal roles with privileges found to export.
 • Exported 0 / realm journeys.
@@ -1666,12 +1662,13 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a F
     "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
     "GET /json/global-config/realms/?_queryFilter=true",
-    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
     "POST /json/realms/root/realm-config/agents?_action=getAllTypes #44136fa355",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes #44136fa355",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes #44136fa355",
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true&_pageSize=100",
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
     "GET /openidm/managed/application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url",
@@ -1913,8 +1910,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all: a F
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Classic tenant, a named realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-✔ Finished exporting scripts.
+  "stderr": "✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 alpha realm journeys.",
   "stdout": "",
@@ -1965,8 +1961,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Classic tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-✔ Finished exporting scripts.
+  "stderr": "✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 / realm journeys.
 • Exported 0 alpha realm journeys.
@@ -2041,8 +2036,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant, a named realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+  "stderr": "remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 ✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 alpha realm journeys.",
@@ -2284,8 +2278,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant, two steps fail: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-Error exporting IDM audit configuration
+  "stderr": "Error exporting IDM audit configuration
 Error reading config entity audit
   Network error:
     URL: http://127.0.0.1:<port>/openidm/config/audit
@@ -2568,8 +2561,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a Cloud tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
+  "stderr": "remote proxies 'external.idm/zion': The host of instanceUrl is written out in the file, so the file goes to that host on every tenant that it is pushed to. A reference to an ESV in the place of the host, as in https://&{esv.<name>}/openidm/, lets each tenant supply its own.
 ✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 alpha realm journeys.
@@ -2843,8 +2835,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a ForgeOps tenant, a named realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-✔ Finished exporting scripts.
+  "stderr": "✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 alpha realm journeys.",
   "stdout": "",
@@ -3061,8 +3052,7 @@ exports[`config pull all and pull all-static against a fake tenant pull all-stat
 
 exports[`config pull all and pull all-static against a fake tenant pull all-static: a ForgeOps tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull all-static'. This feature may change without notice.
-✔ Finished exporting scripts.
+  "stderr": "✔ Finished exporting scripts.
 No services found to export.
 • Exported 0 / realm journeys.
 • Exported 0 alpha realm journeys.

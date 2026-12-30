@@ -522,7 +522,7 @@ describe('the layout of the tree decides', () => {
 
 describe('the step of pull all', () => {
   const source = fs.readFileSync(
-    src('configManagerOps/FrConfigAllOps.ts'),
+    src('ops/configManager/FrConfigAllOps.ts'),
     'utf8'
   );
   // the entry of the applications among the steps of the types of the library

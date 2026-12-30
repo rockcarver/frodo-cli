@@ -67,6 +67,10 @@ const LIBRARY_REFUSAL =
 const LIBRARY_REFUSAL_OF_A_SCRIPT =
   'the script refers to a file that is not inside the folder of the scripts.';
 
+/** What the library says when a script of a mapping that a push names leaves the folder of the mapping. */
+const LIBRARY_REFUSAL_OF_A_MAPPING =
+  'a script of the mapping refers to a file outside the folder of the mapping';
+
 const COMMANDS = [
   {
     command: 'connector-mappings',
@@ -82,10 +86,12 @@ const COMMANDS = [
       },
     }),
     control: { ref: 'm1.onCreate.js', file: 'sync/mappings/m1/m1.onCreate.js' },
-    // the library keeps a reference with a path as a file of the IDM server and reads none; the CLI refuses one that leaves the folder
+    // the library keeps a reference with a path as a file of the IDM server and reads none; it refuses one that leaves the folder
     keepsPaths: true,
     // the push names the mapping, so the folder above is not listed
     hostile: ['../decoy-one.txt', ...up2, ...colon(1)],
+    // the push names the mapping, so the library selects it and refuses the reference, in its own words
+    refusal: LIBRARY_REFUSAL_OF_A_MAPPING,
   },
   {
     command: 'connector-mappings (the file of the mapping)',

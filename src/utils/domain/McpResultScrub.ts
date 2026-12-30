@@ -60,6 +60,9 @@
  * 5. A value of {@link MIN_NAMED_VALUE_LENGTH} characters or more after
  *    `access_token=`, `assertion=` and the other names of an authorization
  *    exchange (also as `"name": "value"`).
+ *
+ * Data that the person who started the server asked to see (`--show-secrets`) takes rule 1 only (`knownValuesOnly`): a
+ * value that the other rules replaced would be stored as `<redacted>` by a write that sends the object back.
  */
 
 /** The text that takes the place of a value that must not be sent. */
@@ -83,12 +86,25 @@ export const MIN_NAMED_VALUE_LENGTH = 40;
 /** A value to look for, with the shortest length at which it is looked for. */
 export type KnownValue = string | { value: string; minLength: number };
 
-/** The members of a JSON web key that are secret. */
-const PRIVATE_KEY_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'];
+/**
+ * The members of a JSON web key that are secret. `oth` holds the further primes of an RSA key, as objects, and `priv` is
+ * the private part of a post-quantum key (`kty` `AKP`).
+ */
+const PRIVATE_KEY_MEMBERS = [
+  'd',
+  'p',
+  'q',
+  'dp',
+  'dq',
+  'qi',
+  'oth',
+  'k',
+  'priv',
+];
 
 /**
  * The header names whose value is a secret, in lower case. This is a deliberate
- * copy of `SENSITIVE_HEADER_NAMES` of frodo-lib (`src/utils/SensitiveDataUtils.ts`),
+ * copy of `SENSITIVE_HEADER_NAMES` of frodo-lib (`src/utils/secrets/SecretNames.ts`),
  * like `EXCHANGE_NAMES` below and the rules for bearer values, JSON web tokens and
  * the user info of URLs: a change to one of them there is made here too.
  */
@@ -117,6 +133,11 @@ export const EXCHANGE_NAMES = [
   'assertion',
   'client_secret',
   'code_verifier',
+  // the other credentials of a sign-in that the library names
+  'client_assertion',
+  'device_code',
+  'id_token_hint',
+  'sso_token',
 ];
 
 /**
@@ -144,9 +165,13 @@ const EXCHANGE_VALUE = new RegExp(
 /** The schemes of an `Authorization` value, kept when the value after them is replaced. */
 const SCHEME = /^(bearer|basic|digest|negotiate|ntlm|dpop|token)\s+/i;
 
-/** A value that has been replaced already: the scheme, if any, and the placeholder. */
+/**
+ * A value that holds nothing to replace: the scheme, if any, and a placeholder. It is `<redacted>`, or the mask of the
+ * library (`<frodo:masked>`), which a write gives back to keep the stored value: turned into another text it would be
+ * stored in the place of the secret.
+ */
 const REPLACED =
-  /^(?:(?:bearer|basic|digest|negotiate|ntlm|dpop|token)\s+)?<redacted>$/i;
+  /^(?:(?:bearer|basic|digest|negotiate|ntlm|dpop|token)\s+)?(?:<redacted>|<frodo:masked>)$/i;
 
 /** The names of the getters of the state that hold a secret as text. */
 export const STATE_TEXT_GETTERS = [
@@ -226,10 +251,16 @@ function flatten(value: unknown, into: KnownValue[]): void {
       // a value that cannot be written is not in a result either
     }
     for (const [key, member] of Object.entries(value)) {
-      if (typeof member === 'string' && PRIVATE_KEY_MEMBERS.includes(key)) {
-        into.push(member);
-      }
+      if (PRIVATE_KEY_MEMBERS.includes(key)) textsOf(member, into);
     }
+  }
+}
+
+/** The texts of a private member of a key: its own, or those of the objects that it lists (`oth`). */
+function textsOf(member: unknown, into: KnownValue[]): void {
+  if (typeof member === 'string') into.push(member);
+  else if (isObject(member)) {
+    for (const inner of Object.values(member)) textsOf(inner, into);
   }
 }
 
@@ -731,23 +762,45 @@ export function replaceUrlPasswords(text: string): string {
  * @param {string} text the text that is about to be sent
  * @param {readonly unknown[]} secrets the values to look for (see {@link liveSecrets}); a value that is not text, or is shorter than its minimum, is ignored
  * @param {readonly string[]} names the names of the headers whose lines are replaced besides the shared list (see {@link sensitiveNames})
- * @param {{errorText?: boolean}} options `errorText`: the text is the text of an error, so a user info without a scheme is replaced too (see {@link replaceBareUserInfo})
+ * @param {{errorText?: boolean, knownValuesOnly?: boolean}} options `errorText`: the text is the text of an error, so a user info without a scheme is replaced too (see {@link replaceBareUserInfo}); `knownValuesOnly`: the text is data of a server that shows secrets, so only the known values are replaced
  * @returns {string} the text with the values replaced by `<redacted>`
  */
 export function scrubKnownValues(
   text: string,
   secrets: readonly unknown[] = [],
   names: readonly string[] = [],
-  options: { errorText?: boolean } = {}
+  options: { errorText?: boolean; knownValuesOnly?: boolean } = {}
 ): string {
   if (typeof text !== 'string' || text === '') return text;
   // a step that fails (an expression that runs out of its stack on a text of many
   // megabytes, a value that cannot be read) never passes the text on as it is
   try {
-    return scrubSteps(text, secrets, names, options.errorText === true);
+    return options.knownValuesOnly === true
+      ? replaceKnownValues(text, secrets)
+      : scrubSteps(text, secrets, names, options.errorText === true);
   } catch {
     return WITHHELD;
   }
+}
+
+/** Rule 1: every known value of the length it is looked for from, in each way it is written. */
+function replaceKnownValues(text: string, secrets: readonly unknown[]): string {
+  const wanted = new Set<string>();
+  for (const secret of secrets) {
+    const value = isObject(secret) ? secret.value : secret;
+    const minLength =
+      isObject(secret) && typeof secret.minLength === 'number'
+        ? secret.minLength
+        : MIN_SECRET_LENGTH;
+    if (typeof value !== 'string' || value.length < minLength) continue;
+    for (const variant of variantsOf(value)) wanted.add(variant);
+  }
+  // the longest first: a value that contains another is replaced as a whole
+  let result = text;
+  for (const secret of [...wanted].sort((a, b) => b.length - a.length)) {
+    result = result.split(secret).join(REDACTED);
+  }
+  return result;
 }
 
 function scrubSteps(
@@ -760,20 +813,7 @@ function scrubSteps(
   // next, and a rule that ran after it would stop at what that wrote (`http://<redacted>:pw@host`)
   let result = replaceUrlPasswords(text);
   if (errorText) result = replaceBareUserInfo(result);
-  const wanted = new Set<string>();
-  for (const secret of secrets) {
-    const value = isObject(secret) ? secret.value : secret;
-    const minLength =
-      isObject(secret) && typeof secret.minLength === 'number'
-        ? secret.minLength
-        : MIN_SECRET_LENGTH;
-    if (typeof value !== 'string' || value.length < minLength) continue;
-    for (const variant of variantsOf(value)) wanted.add(variant);
-  }
-  // the longest first: a value that contains another is replaced as a whole
-  for (const secret of [...wanted].sort((a, b) => b.length - a.length)) {
-    result = result.split(secret).join(REDACTED);
-  }
+  result = replaceKnownValues(result, secrets);
   const headers = headerLinesOf(names);
   result = replaceHeaderLines(result, headers.keyed, true);
   result = replaceHeaderLines(result, headers.atLineStart, false);

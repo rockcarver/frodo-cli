@@ -43,7 +43,9 @@ const ops = {
     'exportOAuth2ClientsToFiles',
     'exportOAuth2ClientToFile',
     'deleteOauth2ClientById',
-    'deleteOauth2Clients'
+    'deleteOauth2Clients',
+    'previewDeleteOauth2Client',
+    'previewDeleteOauth2Clients'
   ),
   realm: fns(
     'exportRealmById',
@@ -61,7 +63,9 @@ const ops = {
     'exportSaml2ProvidersToFiles',
     'exportSaml2ProviderToFile',
     'exportSaml2MetadataToFile',
-    'deleteSaml2Providers'
+    'deleteSaml2Providers',
+    'previewDeleteSaml2Provider',
+    'previewDeleteSaml2Providers'
   ),
   cot: fns(
     'exportCircleOfTrustToFile',

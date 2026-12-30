@@ -6,8 +6,10 @@ import {
   type ServiceExportInterface,
   type ServiceImportOptions,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteServices } from '../configManagerOps/FrConfigServiceOps';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import {
   createProgressIndicator,
   createTable,
@@ -16,13 +18,14 @@ import {
   printMessage,
   stopProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteServices } from './configManager/FrConfigServiceOps';
+import { createFileEncrypter } from './ExportSecretsOps';
 
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 const {
   getRealmName,
   getTypedFilename,
   titleCase,
-  saveJsonToFile,
   getFilePath,
   getWorkingDirectory,
 } = frodo.utils;
@@ -73,18 +76,40 @@ export async function listServices(
 }
 
 /**
+ * What a service that could not be read is called in the summary: the library names it in the message of
+ * the error ("Unable to retrieve data for service 'email'").
+ * @param {FrodoError} error the error of one service
+ * @returns {string | undefined} the service id, or undefined if the message has another shape
+ */
+function unreadServiceNameOf(error: FrodoError): string | undefined {
+  const id = error.message.match(
+    /^Unable to retrieve data for service '(.*)'$/s
+  )?.[1];
+  return id === undefined ? undefined : printable(id);
+}
+
+/**
  * Export all services to file
+ * A service that cannot be read is left out and named in the summary ({@link OperationRun}); the others are
+ * written. A failure to list the services ends the command whatever `--allow-failures` says.
  * @param {string} file file name
+ * @param {boolean} globalConfig true if the global services are the target of the operation, false otherwise. Default: false
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
+ * @param {boolean} allowFailures true to report services that could not be exported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function exportServicesToFile(
   file: string,
   globalConfig: boolean = false,
-  includeMeta: boolean = true
+  includeMeta: boolean = true,
+  allowFailures: boolean = false
 ): Promise<boolean> {
+  const run = new OperationRun({ unit: 'service', allowFailures });
   try {
-    const exportData = await exportServices(globalConfig);
+    const exportData = await exportServices(
+      globalConfig,
+      run.resultCallback(unreadServiceNameOf)
+    );
     let fileName = getTypedFilename(
       `all${
         globalConfig ? 'Global' : titleCase(getRealmName(state.getRealm()))
@@ -95,9 +120,11 @@ export async function exportServicesToFile(
       fileName = file;
     }
     saveJsonToFile(exportData, getFilePath(fileName, true), includeMeta);
-    return true;
+    return run.finish();
   } catch (error) {
+    // not an item failure: the services could not be listed or the file not written
     printError(error);
+    if (run.hasFailures) run.finish();
   }
   return false;
 }
@@ -132,7 +159,8 @@ export async function exportServiceToFile(
 /**
  * Export all services to separate files
  * Every service is exported to its own file even after another failed; one summary names the services that
- * could not be exported. A failure to read the services ends the command whatever `--allow-failures` says.
+ * could not be read or written. A failure to list the services ends the command whatever `--allow-failures`
+ * says.
  * @param {boolean} globalConfig true if the global services are the target of the operation, false otherwise. Default: false
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} allowFailures true to report services that could not be exported but still succeed. Default: false
@@ -144,9 +172,15 @@ export async function exportServicesToFiles(
   allowFailures: boolean = false
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'service', allowFailures });
+  const report = run.resultCallback(unreadServiceNameOf);
   try {
     debugMessage(`cli.ServiceOps.exportServicesToFiles: start`);
-    const services = await getFullServices(globalConfig);
+    // a service that was read is counted when its file is saved below, so only the failures are counted here
+    const services = await getFullServices(globalConfig, (error) => {
+      if (error) report(error);
+    });
+    // a read, not an export of the library: the secrets of a service are encrypted here
+    const encrypter = createFileEncrypter();
     for (const service of services) {
       await run.run(service._type._id, () => {
         const fileName = getTypedFilename(service._type._id, `service`);
@@ -156,9 +190,10 @@ export async function exportServicesToFiles(
         debugMessage(
           `cli.ServiceOps.exportServicesToFiles: exporting ${service._type._id} to ${filePath}`
         );
-        saveJsonToFile(exportData, filePath, includeMeta);
+        saveJsonToFile(encrypter.encrypt(exportData), filePath, includeMeta);
       });
     }
+    encrypter.report();
     debugMessage(`cli.ServiceOps.exportServicesToFiles: end.`);
     return run.finish();
   } catch (error) {
@@ -369,6 +404,7 @@ export async function importServicesFromFiles(
     for (const file of serviceFiles) {
       let importData: ServiceExportInterface;
       try {
+        refuseImportLinkOut(getFilePath(file));
         importData = JSON.parse(
           fs.readFileSync(getFilePath(file), 'utf8')
         ) as ServiceExportInterface;
@@ -441,35 +477,47 @@ function realmOfConnection(): string | undefined {
  * error, and an empty id never means all.
  * @param {string} serviceId id of the service. If omitted, all services of the realm are deleted.
  * @param {boolean} allowFailures true to report services that could not be deleted but still succeed. Default: false
+ * @param {Function} [keep] for a delete of all services, why a service is kept (a preset)
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function deleteRealmServices(
   serviceId?: string,
-  allowFailures = false
+  allowFailures = false,
+  keep?: (serviceId: string) => string | undefined
 ): Promise<boolean> {
   const realm = realmOfConnection();
   if (!realm) return false;
-  return configManagerDeleteServices(serviceId, realm, false, allowFailures);
+  return keep === undefined
+    ? configManagerDeleteServices(serviceId, realm, false, allowFailures)
+    : configManagerDeleteServices(serviceId, realm, false, allowFailures, {
+        keep,
+      });
 }
 
 /**
  * Show which services a delete would delete, deleting nothing: the service
  * with the given id (one that is not there is an error), or all services of
  * the realm of the connection, or the global services with `globalConfig`.
- * The result never depends on `--allow-failures`.
+ * A dry run ends as the delete would (record 0069), so it is handed
+ * `--allow-failures`; a plan before a question is never handed it.
  * @param {string} serviceId id of the service. If omitted, the plan of the delete of all of them is shown.
  * @param {boolean} globalConfig true for the global services, false for the services of the realm. Default: false
+ * @param {boolean} allowFailures true if a service of a realm that could not be read does not fail the preview. Default: false
+ * @param {Function} [keep] for a delete of all services of a realm, why a service is kept (a preset)
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function previewServiceDelete(
   serviceId?: string,
-  globalConfig = false
+  globalConfig = false,
+  allowFailures = false,
+  keep?: (serviceId: string) => string | undefined
 ): Promise<boolean> {
   if (globalConfig) return printGlobalServicesDeletePlan(serviceId);
   const realm = realmOfConnection();
   if (!realm) return false;
-  return configManagerDeleteServices(serviceId, realm, true, false, {
+  return configManagerDeleteServices(serviceId, realm, true, allowFailures, {
     plan: serviceId === undefined,
+    ...(keep === undefined ? {} : { keep }),
   });
 }
 

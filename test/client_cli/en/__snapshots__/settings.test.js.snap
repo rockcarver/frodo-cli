@@ -6,10 +6,10 @@ exports[`CLI help interface for 'settings' should be expected english 1`] = `
 Manage CLI settings.
 
 Run without a sub-command to open the interactive settings menu.
-Use update-check show|enable|disable to persist the automatic update-check
+Use update-check describe|enable|disable to persist the automatic update-check
 preference; FRODO_NO_UPDATE_CHECK also disables it.
-Use airgap show|enable|disable to persist air-gapped mode, in which frodo makes
-no request to a host you did not name; FRODO_AIRGAPPED also enables it.
+Use airgap describe|enable|disable to persist air-gapped mode, in which frodo
+makes no request to a host you did not name; FRODO_AIRGAPPED also enables it.
 
 Options:
   -h, --help             Help
@@ -30,13 +30,14 @@ Commands:
   defaults               Show or clear per-command defaults saved with --prompt
                          --save-defaults (~/.frodo/Defaults.json). Values apply
                          to future runs whenever the option isn't given
-                         explicitly, except the options that answer a
+                         explicitly, except secrets, the options that answer a
                          confirmation in advance (-y, --yes, --force and -I,
                          --ignore-encrypted-secrets) and the options that change
-                         what a run does to a tenant or its connection (-k,
-                         --insecure, --allow-insecure, --allow-failures,
-                         --allow-unauthenticated, --llt, --clean and --deep):
-                         they are never saved and never applied.
+                         what a run does to a tenant or its connection, or what
+                         it shows of a secret (such as -k, --insecure,
+                         --allow-failures, --clean, --deep, --prune, --re-uuid
+                         and -E, --env): those are never saved and never
+                         applied.
   guided                 Show or set guided mode: run the full interactive flow
                          (connection page, options editor) by default on every
                          interactive command.

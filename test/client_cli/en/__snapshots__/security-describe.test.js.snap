@@ -7,13 +7,15 @@ exports[`CLI help interface for 'security describe' should be expected english 1
 one for each level of its check. Without a realm, every realm is searched for
 the finding; with a realm, only that one.
 
-Reads the tenant, and the baseline file if there is one, because it scans again;
-writes no result and no file in your project.
+Reads the tenant, and the baseline file if there is one: it looks the finding up
+again by its id and reads only what that finding needs; writes no result and no
+file in your project.
 
 Where this fits: run it after frodo security scan, for one finding at a time, to
 decide whether to fix the finding in the tenant or to accept the risk with frodo
 security baseline accept, once the baseline holds the finding (frodo security
-baseline create the first time, frodo security baseline update later). Do not
+baseline create the first time, frodo security baseline update later). frodo
+security mitigate makes the change for the findings that it can fix. Do not
 confuse it with frodo security check describe, which describes a check.
 
 Arguments:
@@ -33,8 +35,9 @@ Arguments:
   password                   Password.
 
 Options:
-  --allow-custom-automatic   Enable explicitly declared custom automatic
-                             mitigation plans. (default: false)
+  --as-of <date>             Preview a later day, YYYY-MM-DD (UTC), today or
+                             later: risks, the end of acceptances and the exit
+                             code are those of that day.
   -b, --baseline <file>      Baseline file to compare. Default:
                              .frodo/security-scan/<connection alias or
                              host>.baseline.json, which is refused when it was
@@ -44,7 +47,16 @@ Options:
   -i, --finding-id <id>      Security finding id. (prompts if missing)
   --json                     Output in JSON format.
   --no-custom-layer-warning  Silence only run-level custom-layer warnings.
-  --policy <file>            Policy override JSON file.
+  --policy <file>            Policy override JSON file with only the values that
+                             differ, in the sections session, password and
+                             crypto. Order: defaults, profile, this file.
+                             Default: .frodo/security-scan/policy.json, if it
+                             exists.
+  --profile <name|file>      Security profile: the id of a bundled profile
+                             (nist, pqc-strict), the id of a profile in
+                             .frodo/security-scan/profiles, or a profile file.
+                             Default: the profile of
+                             .frodo/security-scan/config.json, else nist.
   -h, --help                 Help
   -hh, --help-more           Help with all options.
   -hhh, --help-all           Help with all options, environment variables, and

@@ -33,8 +33,9 @@ const {
  * nodes of a journey, does not send them in one order; without it the snapshot holds the requests in the order in which they arrived),
  * `inOrder` (a regular expression, written as text: the requests of `requests` that match it are listed once more, in the order in which
  * they arrived, as `inOrder`, when two or more match: this is how a table that sorts the requests still pins the order of the ones that a
- * command sends one after the other), `color` (the command colours its messages as in a terminal, so that the snapshot holds the
- * control sequences that tell an error from a warning from plain text; without it `NO_COLOR` is set and the levels of messages read alike;
+ * command sends one after the other), `color` (the command
+ * colours its messages as in a terminal, so that the snapshot holds the control sequences that tell an error from a warning from
+ * plain text; without it `NO_COLOR` is set and the levels of messages read alike;
  * the `NO_COLOR` and `FORCE_COLOR` that the test itself runs with never reach the command), `never` (patterns of requests that must not
  * be among the requests, whatever the snapshot says), `exit` (the exit code that the run must have, whatever the snapshot says: a
  * rule that a decision binds) and `focus`, for a command that runs many steps of which a table pins one

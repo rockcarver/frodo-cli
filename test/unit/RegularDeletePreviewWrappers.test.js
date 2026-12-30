@@ -14,20 +14,20 @@ import * as frodoLib from '@rockcarver/frodo-lib';
 const ROWS = [
   {
     ops: '../../src/ops/cloud/SecretsOps',
-    leaf: '../../src/configManagerOps/FrConfigSecretOps',
+    leaf: '../../src/ops/configManager/FrConfigSecretOps',
     leafFn: 'configManagerDeleteSecrets',
     alsoUsed: ['showSecretDeletePlan'],
     preview: 'previewSecretDelete',
   },
   {
     ops: '../../src/ops/cloud/VariablesOps',
-    leaf: '../../src/configManagerOps/FrConfigVariableOps',
+    leaf: '../../src/ops/configManager/FrConfigVariableOps',
     leafFn: 'configManagerDeleteVariables',
     preview: 'previewVariableDelete',
   },
   {
     ops: '../../src/ops/EmailTemplateOps',
-    leaf: '../../src/configManagerOps/FrConfigEmailTemplatesOps',
+    leaf: '../../src/ops/configManager/FrConfigEmailTemplatesOps',
     leafFn: 'configManagerDeleteEmailTemplates',
     preview: 'previewEmailTemplateDelete',
     real: 'deleteEmailTemplates',
@@ -38,7 +38,7 @@ const ROWS = [
 const PLANS = [
   {
     ops: '../../src/ops/NodeOps',
-    leaf: '../../src/configManagerOps/FrConfigCustomNodesOps',
+    leaf: '../../src/ops/configManager/FrConfigCustomNodesOps',
     leafFn: 'configManagerDeleteCustomNodes',
     plan: 'printCustomNodesDeletePlan',
   },
@@ -73,13 +73,13 @@ for (const row of ENGINE_PLANS) {
   leafMocks[row.leaf] = { [row.leafFn]: jest.fn() };
   jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
 }
-const SERVICE_LEAF = '../../src/configManagerOps/FrConfigServiceOps';
+const SERVICE_LEAF = '../../src/ops/configManager/FrConfigServiceOps';
 leafMocks[SERVICE_LEAF] = { configManagerDeleteServices: jest.fn() };
 jest.unstable_mockModule(SERVICE_LEAF, () => leafMocks[SERVICE_LEAF]);
-const SCRIPT_LEAF = '../../src/configManagerOps/FrConfigScriptOps';
+const SCRIPT_LEAF = '../../src/ops/configManager/FrConfigScriptOps';
 leafMocks[SCRIPT_LEAF] = { configManagerDeleteScripts: jest.fn() };
 jest.unstable_mockModule(SCRIPT_LEAF, () => leafMocks[SCRIPT_LEAF]);
-const THEME_LEAF = '../../src/configManagerOps/FrConfigThemeOps';
+const THEME_LEAF = '../../src/ops/configManager/FrConfigThemeOps';
 leafMocks[THEME_LEAF] = { configManagerDeleteThemes: jest.fn() };
 jest.unstable_mockModule(THEME_LEAF, () => leafMocks[THEME_LEAF]);
 for (const row of PLANS) {

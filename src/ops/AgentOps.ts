@@ -6,6 +6,12 @@ import {
   type AgentExportInterface,
 } from '@rockcarver/frodo-lib';
 import { causeOf, isNotFoundError } from '../utils/advice/ErrorCause';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -16,11 +22,11 @@ import {
   printMessage,
   stopProgressIndicator,
 } from '../utils/terminal/Console';
+import { createFileEncrypter } from './ExportSecretsOps';
 
 const {
   getRealmName,
   getTypedFilename,
-  saveJsonToFile,
   titleCase,
   getFilePath,
   getWorkingDirectory,
@@ -66,6 +72,7 @@ const agentTypeToFileIdMap = {
   RemoteConsentAgent: 'remote.agent',
   SharedAgent: 'shared.agent',
   SoapSTSAgent: 'soap.agent',
+  // only the global configuration of the type: a publisher of a realm is not an agent of these commands
   SoftwarePublisher: 'publisher.agent',
   WebAgent: 'web.agent',
 };
@@ -210,6 +217,7 @@ async function importAgentsFromSeparateFiles({
     for (const file of files) {
       let importData: AgentExportInterface;
       try {
+        refuseImportLinkOut(getFilePath(file));
         importData = readAgentImportFile(file);
       } catch (error) {
         printError(error, `Error importing ${what} from ${file}`);
@@ -640,6 +648,8 @@ async function exportEachAgentToFile({
   try {
     const agents = await read();
     debugMessage(`exportEachAgentToFile: ${agents.length} ${what}`);
+    // a read, not an export of the library: the secrets of an agent are encrypted here
+    const encrypter = createFileEncrypter();
     for (const agent of agents) {
       try {
         const type = agentTypeToFileIdMap[agent._type._id];
@@ -650,13 +660,14 @@ async function exportEachAgentToFile({
         debugMessage(
           `exportEachAgentToFile: exporting ${agent._id} to ${filePath}`
         );
-        saveJsonToFile(exportData, filePath, includeMeta);
+        saveJsonToFile(encrypter.encrypt(exportData), filePath, includeMeta);
         run.recordSuccess();
       } catch (error) {
         printError(error, `Error exporting agent ${agent._id} to file`);
         run.recordFailure(agent._id, causeOf(error));
       }
     }
+    encrypter.report();
     debugMessage(`exportEachAgentToFile: done.`);
     return run.finish();
   } catch (error) {
@@ -1506,47 +1517,77 @@ async function deleteAllAgentsWith(
   return false;
 }
 
-/** The agent type of an OAuth2 software publisher. */
-const SOFTWARE_PUBLISHER_AGENT_TYPE = 'SoftwarePublisher';
-/** What a delete of all agents says about the software publishers that it leaves alone. */
-const SOFTWARE_PUBLISHERS_ARE_NOT_DELETED =
-  'delete them with frodo oauth publisher delete.';
+/** What the delete of one kind of agent reads: all of them, and one of them. */
+const AGENTS_TO_DELETE = {
+  agent: {
+    readAll: () => readAgents(false),
+    readOne: (agentId: string) => frodo.agent.readAgent(agentId),
+  },
+  'identity gateway agent': {
+    readAll: () => readIdentityGatewayAgents(),
+    readOne: (agentId: string) => frodo.agent.readIdentityGatewayAgent(agentId),
+  },
+  'java agent': {
+    readAll: () => readJavaAgents(),
+    readOne: (agentId: string) => frodo.agent.readJavaAgent(agentId),
+  },
+  'web agent': {
+    readAll: () => readWebAgents(),
+    readOne: (agentId: string) => frodo.agent.readWebAgent(agentId),
+  },
+  'AI agent': {
+    readAll: () => readAIAgents(false),
+    readOne: (agentId: string) => readAIAgent(agentId, false),
+  },
+};
+
+export type AgentKindToDelete = keyof typeof AGENTS_TO_DELETE;
 
 /**
- * Delete all agents of the realm except the software publishers. The library
- * still lists a publisher with the other agents, but a software publisher is a
- * trust anchor that has a command of its own, so a delete of all agents leaves it
- * alone and says so. The agents are read once and deleted one by one, each with
- * the delete of one agent, so that an agent that cannot be deleted is named and
- * does not stop the others; the library reports a failed delete as an error that
- * names the agent. A realm whose agents cannot be read fails the command whatever
- * `allowFailures` says.
+ * Preview the delete of all agents of a kind.
+ * @param {AgentKindToDelete} kind which agents
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteAgents(
+  kind: AgentKindToDelete,
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll<AgentSkeleton>({
+    kind,
+    plural: `${kind}s`,
+    read: AGENTS_TO_DELETE[kind].readAll,
+    nameOf: (agent) => agent._id,
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one agent of a kind.
+ * @param {AgentKindToDelete} kind which agents
+ * @param {string} agentId agent id
+ * @returns {Promise<boolean>} true if the agent is there, false otherwise
+ */
+export async function previewDeleteAgent(
+  kind: AgentKindToDelete,
+  agentId: string
+): Promise<boolean> {
+  return previewDeleteOne(kind, agentId, () =>
+    AGENTS_TO_DELETE[kind].readOne(agentId)
+  );
+}
+
+/**
+ * Delete all agents of the realm. The library deletes no agent of a type that has
+ * a command of its own (OAuth2 clients, trusted JWT issuers, software publishers,
+ * CIMD profiles, AI agents).
  * @param {boolean} allowFailures true to report agents that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function deleteAgents(allowFailures = false): Promise<boolean> {
   return deleteAllAgentsWith(
     'agents',
-    async (resultCallback) => {
-      const agents = await readAgents(false);
-      const isPublisher = (agent: { _type?: { _id?: string } }) =>
-        agent._type?._id === SOFTWARE_PUBLISHER_AGENT_TYPE;
-      const publishers = agents.filter(isPublisher);
-      if (publishers.length > 0) {
-        printMessage(
-          `Not deleting ${publishers.length === 1 ? 'the software publisher' : `the ${publishers.length} software publishers`} ${publishers.map((agent) => agent._id).join(', ')}: ${SOFTWARE_PUBLISHERS_ARE_NOT_DELETED}`
-        );
-      }
-      for (const agent of agents.filter((agent) => !isPublisher(agent))) {
-        try {
-          await frodo.agent.deleteAgent(agent._id as string);
-        } catch (error) {
-          resultCallback(error as FrodoError);
-          continue;
-        }
-        resultCallback(undefined, agent);
-      }
-    },
+    (resultCallback) => frodo.agent.deleteAgents(resultCallback),
     allowFailures
   );
 }

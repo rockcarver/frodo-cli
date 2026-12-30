@@ -28,7 +28,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
 }));
 
 const { configFileStep, existingConfigFile } =
-  await import('../../src/configManagerOps/ConfigFileStep');
+  await import('../../src/ops/configManager/ConfigFileStep');
 
 describe('configFileStep', () => {
   let folder;

@@ -8,11 +8,14 @@ import {
   describeJourneyMd,
   describeJourneys,
 } from '../../ops/JourneyOps';
+import {
+  assertNoLinkAtOutput,
+  saveTextToFile,
+} from '../../utils/configtree/ExportFiles';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
-const { saveTextToFile } = frodo.utils;
 const { createFileParamTreeExportResolver } = frodo.authn.journey;
 
 export default function setup() {
@@ -23,7 +26,10 @@ export default function setup() {
       'If -h is supplied, describe the journey/tree indicated by -i, or all journeys/trees in the realm if no -i is supplied, otherwise describe the journey/tree export file indicated by -f.'
     )
     .addOption(
-      new Option('-i, --journey-id <journey>', 'Name of a journey/tree.')
+      new Option(
+        '-i, --journey-id <journey>',
+        'Name of a journey/tree. Without it all journeys are described.'
+      )
     )
     .addOption(
       new Option(
@@ -77,7 +83,17 @@ export default function setup() {
           command
         );
         host = host ? host : state.getHost();
-        if (options.outputFile) state.setOutputFile(options.outputFile);
+        if (options.outputFile) {
+          // what is described is appended to the file, which follows a link: its place is looked at before anything
+          try {
+            assertNoLinkAtOutput(options.outputFile);
+          } catch (error) {
+            printMessage(error.message, 'error');
+            process.exitCode = 1;
+            return;
+          }
+          state.setOutputFile(options.outputFile);
+        }
         // TODO: review checks for arguments
         if (
           typeof host === 'undefined' ||

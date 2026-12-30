@@ -3,8 +3,8 @@
 exports[`CLI help interface for 'config promote lock' should be expected english 1`] = `
 "Usage: frodo config promote lock [options] [host] [realm] [username] [password]
 
-[Experimental] [Cloud-only] Lock tenants and wait until they are locked.
-(formerly: lock-tenants)
+[Cloud-only] Lock tenants and wait until they are locked. (formerly:
+lock-tenants)
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

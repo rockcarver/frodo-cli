@@ -17,14 +17,14 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --cot-id <cot-id>',
-        'Circle of trust id/name. If specified, -a or -A cannot be used.'
+        'Circle of trust id/name. Cannot be used with -a or -A.'
       ).conflicts(['all', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-f, --file [file]',
         'Name of the export file. Cannot be used with -A. Defaults to <cot-id>.cot.saml.json.'
-      )
+      ).conflicts(['allSeparate'])
     )
     .addOption(
       new Option(
@@ -35,8 +35,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all the circles of trust in a realm as separate files <cot-id>.cot.saml.json. Cannot be used with -i or -a.'
-      ).conflicts(['cotId', 'all'])
+        'Export all the circles of trust in a realm as separate files <cot-id>.cot.saml.json. Cannot be used with -i, -a or -f.'
+      ).conflicts(['cotId', 'all', 'file'])
     )
     .addOption(
       new Option(

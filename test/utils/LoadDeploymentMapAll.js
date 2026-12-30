@@ -5,7 +5,7 @@ import { configOfStub } from './SupportedConfigTypes.js';
 
 const sourceFile = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../src/configManagerOps/FrConfigAllOps.ts'
+  '../../src/ops/configManager/FrConfigAllOps.ts'
 );
 
 /**
@@ -54,6 +54,6 @@ export async function loadDeploymentMapAll(jest) {
       () => exports
     );
   }
-  return (await import('../../src/configManagerOps/FrConfigAllOps.ts'))
+  return (await import('../../src/ops/configManager/FrConfigAllOps.ts'))
     .deploymentMapAll;
 }

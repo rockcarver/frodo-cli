@@ -143,12 +143,9 @@ export const SETTINGS = [
   {
     type: 'idm-authentication',
     scope: 'global',
+    // no export source: `config export` moves the script of the object into a file of its own and leaves the name of
+    // that file in its place, so its form is not the object that the tenant holds
     sources: [
-      {
-        layout: 'export',
-        file: 'global/idm/authentication.idm.json',
-        select: ['idm', 'authentication'],
-      },
       {
         layout: 'pull',
         file: 'idm-authentication-config/authentication.json',

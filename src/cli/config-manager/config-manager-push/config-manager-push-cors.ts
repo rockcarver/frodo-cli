@@ -1,6 +1,6 @@
-import { configManagerImportCors } from '../../../configManagerOps/FrConfigCorsOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportCors } from '../../../ops/configManager/FrConfigCorsOps';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';

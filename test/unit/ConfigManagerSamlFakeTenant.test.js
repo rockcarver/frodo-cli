@@ -229,7 +229,61 @@ add(
   },
   {
     // unchanged by the move: a config file is still read realm by realm, a provider at a time
-    id: 'saml pull: --config-file picks providers and circles, names files and replaces values; the realm argument is not used',
+    id: 'saml pull: --config-file picks providers and circles, names files and replaces values',
+    args: ['pull', 'saml', '--config-file', 'saml.json'],
+    realms: ['alpha', 'bravo'],
+    files: {
+      'saml.json': json({
+        alpha: {
+          samlProviders: [
+            {
+              entityId: 'urn:zion:idp',
+              fileName: 'zionIdp',
+              replacements: [
+                {
+                  search: 'https://openam-matrix.example.com/am',
+                  replacement: '${ZION_URL}',
+                },
+              ],
+            },
+            {
+              entityId: 'urn:zion:sp',
+              replacements: [
+                {
+                  search: 'https://openam-matrix.example.com/am',
+                  replacement: '${ZION_URL}',
+                },
+              ],
+            },
+          ],
+          circlesOfTrust: ['zion-cot'],
+        },
+        bravo: { samlProviders: [{ entityId: 'urn:zion:bravo' }] },
+      }),
+    },
+    world: {
+      alpha: {
+        providers: [
+          hosted('urn:zion:idp', {
+            identityProvider: {
+              url: 'https://openam-matrix.example.com/am/idp',
+            },
+          }),
+          remote('urn:zion:sp', {
+            serviceProvider: {
+              url: 'https://openam-matrix.example.com/am/sp',
+              text: '${literal}',
+            },
+          }),
+        ],
+        circles: [cot('zion-cot', ['urn:zion:idp', 'urn:zion:sp'])],
+      },
+      bravo: { providers: [hosted('urn:zion:bravo')] },
+    },
+  },
+  {
+    // a realm that is given limits the providers and circles of the file (they were pulled for every realm of the file)
+    id: 'saml pull: a realm argument limits the providers and circles of a --config-file to that realm',
     args: ['pull', 'saml', 'bravo', '--config-file', 'saml.json'],
     realms: ['alpha', 'bravo'],
     files: {
@@ -471,9 +525,10 @@ add(
     },
   },
   {
-    // changed by the move: the query for the entity id fails instead of the list, and a named provider that cannot be read is a
-    // failure that --allow-failures forgives (a list that failed was not forgiven)
-    id: 'saml pull: -i of a provider that cannot be read is a failure that --allow-failures forgives',
+    // changed by the move: the query for the entity id fails instead of the list; a named provider that cannot be read is a
+    // failure that --allow-failures does not forgive
+    id: 'saml pull: -i of a provider that cannot be read fails although --allow-failures is given',
+    exit: 1,
     args: ['pull', 'saml', 'alpha', '-i', 'urn:zion:idp', '--allow-failures'],
     world: small(),
     fake: {
@@ -487,7 +542,8 @@ add(
     fake: { failRequests: [{ method: 'GET', path: '/saml2/hosted/' }] },
   },
   {
-    id: 'saml pull: --cot-id of a circle that cannot be read is a failure that --allow-failures forgives',
+    id: 'saml pull: --cot-id of a circle that cannot be read fails although --allow-failures is given',
+    exit: 1,
     args: ['pull', 'saml', 'alpha', '--cot-id', 'zion-cot', '--allow-failures'],
     world: small(),
     fake: {
@@ -708,19 +764,57 @@ add(
     ),
   },
   {
-    // unchanged by the move: -i pushes the named provider and every circle of trust of the realm (https://github.com/rockcarver/frodo-cli/issues/1776)
-    id: 'saml push: -i pushes the named provider and every circle of trust of the realm, the unrelated one too',
+    // https://github.com/rockcarver/frodo-cli/issues/1776: -i used to push every circle of trust of the realm
+    id: 'saml push: -i pushes the named provider and the circles of trust that list it, no other',
     args: ['push', 'saml', 'alpha', '-i', 'urn:zion:sp'],
-    world: { alpha: { providers: [hosted('urn:zion:idp')] } },
+    world: {
+      alpha: {
+        providers: [hosted('urn:zion:idp')],
+        circles: [cot('kept-cot', ['urn:zion:idp'])],
+      },
+    },
     files: {
       ...providerFile('alpha', 'hosted', 'idp', 'urn:zion:idp'),
       ...providerFile('alpha', 'remote', 'sp', 'urn:zion:sp'),
       ...cotFile('alpha', 'sp-cot', cot('sp-cot', ['urn:zion:sp'])),
       ...cotFile(
         'alpha',
-        'unrelated-cot',
-        cot('unrelated-cot', ['urn:zion:idp'])
+        'both-cot',
+        cot('both-cot', ['urn:zion:idp', 'urn:zion:sp'])
       ),
+      ...cotFile(
+        'alpha',
+        'kept-cot',
+        cot('kept-cot', ['urn:zion:idp', 'urn:zion:nobody'])
+      ),
+      ...cotFile('alpha', 'empty-cot', cot('empty-cot', [])),
+      // a member of another protocol, or one that only holds the id, is not the provider
+      ...cotFile('alpha', 'near-cot', {
+        _id: 'near-cot',
+        trustedProviders: ['urn:zion:sp|wsfed', 'urn:zion:sp2|saml2'],
+      }),
+    },
+  },
+  {
+    // the entity id that a placeholder makes is the one that the circles of trust are matched with
+    id: 'saml push: -i of a provider whose entity id is a placeholder pushes the circles that list it',
+    args: [
+      'push',
+      'saml',
+      'alpha',
+      '-i',
+      'urn:zion:filled',
+      '-E',
+      'SP_ID=urn:zion:filled',
+    ],
+    world: {},
+    files: {
+      'realms/alpha/realm-config/saml/hosted/sp.json': json({
+        config: { entityId: '${SP_ID}', identityProvider: {} },
+        metadata: metadataOf('${SP_ID}'),
+      }),
+      ...cotFile('alpha', 'filled-cot', cot('filled-cot', ['${SP_ID}'])),
+      ...cotFile('alpha', 'other-cot', cot('other-cot', ['urn:zion:idp'])),
     },
   },
   {
@@ -733,27 +827,71 @@ add(
       ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp', {
         top: { _id: 'zion-sp-file' },
       }),
+      ...cotFile('alpha', 'sp-cot', cot('sp-cot', ['urn:zion:sp'])),
+      ...cotFile('alpha', 'idp-cot', cot('idp-cot', ['urn:zion:idp'])),
     },
   },
   {
     // unchanged by the move: as the row before
-    id: 'saml push: -i with the base64 id of a provider finds nothing and every circle of trust is pushed all the same',
+    id: 'saml push: -i with the base64 id of a provider finds nothing and no circle of trust is pushed',
     args: ['push', 'saml', 'alpha', '-i', id64('urn:zion:sp')],
     world: {},
     files: {
       ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp'),
-      ...cotFile('alpha', 'zion-cot', cot('zion-cot', [])),
+      ...cotFile('alpha', 'zion-cot', cot('zion-cot', ['urn:zion:sp'])),
     },
   },
   {
-    // unchanged by the move: the circles of trust are not selected by -i
-    id: 'saml push: -i that no file holds fails after the circles of trust were pushed',
+    id: 'saml push: -i that no file holds fails and writes nothing, no circle of trust either',
     args: ['push', 'saml', 'alpha', '-i', 'urn:zion:nobody'],
     world: {},
     files: {
       ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp'),
-      ...cotFile('alpha', 'zion-cot', cot('zion-cot', [])),
+      ...cotFile('alpha', 'zion-cot', cot('zion-cot', ['urn:zion:nobody'])),
     },
+  },
+  {
+    // a circle of trust whose members cannot be told fails, as it does in a push of every provider
+    id: 'saml push: -i fails for a circle of trust file that cannot be read, whose members cannot be told',
+    args: ['push', 'saml', 'alpha', '-i', 'urn:zion:sp'],
+    world: {},
+    files: {
+      ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp'),
+      ...cotFile('alpha', 'broken-cot', 'not json'),
+      ...cotFile('alpha', 'text-cot', {
+        _id: 'text-cot',
+        trustedProviders: 'urn:zion:sp|saml2',
+      }),
+      ...cotFile('alpha', 'number-cot', {
+        _id: 'number-cot',
+        trustedProviders: [7],
+      }),
+      ...cotFile('alpha', 'sp-cot', cot('sp-cot', ['urn:zion:sp'])),
+    },
+    exit: 1,
+  },
+  {
+    // a member that a placeholder without a value hides cannot be told either: a forgotten -E must not end in success
+    id: 'saml push: -i fails for a circle of trust with a placeholder without a value, as a push of every provider does',
+    args: ['push', 'saml', 'alpha', '-i', 'urn:zion:sp'],
+    world: {},
+    files: {
+      ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp'),
+      ...cotFile('alpha', 'ph-cot', cot('ph-cot', ['${NO_VALUE}'])),
+      ...cotFile('alpha', 'sp-cot', cot('sp-cot', ['urn:zion:sp'])),
+    },
+    exit: 1,
+  },
+  {
+    // nothing is named, so no circle file is read, not even one that would fail
+    id: 'saml push: -i that no file holds does not read the circle of trust files',
+    args: ['push', 'saml', 'alpha', '-i', 'urn:zion:nobody'],
+    world: {},
+    files: {
+      ...providerFile('alpha', 'hosted', 'sp', 'urn:zion:sp'),
+      ...cotFile('alpha', 'broken-cot', 'not json'),
+    },
+    exit: 1,
   },
   {
     id: 'saml push: -i without a realm fails before any SAML request when the tree has two realm folders, the root one too',
@@ -857,8 +995,8 @@ add(
     }),
   },
   {
-    // unchanged by the move in its requests: the entity id of the metadata is not compared (https://github.com/rockcarver/frodo-lib/issues/1418); the words are the library's
-    id: 'saml push: a remote provider whose metadata names another entity id creates that one and fails',
+    // the library refuses it before anything is written (https://github.com/rockcarver/frodo-lib/issues/1418)
+    id: 'saml push: a remote provider whose metadata names another entity id is refused and nothing is written',
     args: ['push', 'saml', 'alpha'],
     world: {},
     files: providerFile('alpha', 'remote', 'sp', 'urn:zion:sp', {

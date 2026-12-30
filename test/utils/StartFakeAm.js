@@ -47,14 +47,15 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {string[]} [options.realms] realm names the realm list answers with (default: it answers 404)
  * @param {{method: string, path: string, nth?: number, echo?: {text: string, padding?: number}}[]} [options.failRequests] requests that answer with HTTP 500 (path is a URL fragment); `nth` makes only the n-th matching request fail (without it every matching request fails); `echo` adds a `detail.echo` of that text, `@PADDING@` in it replaced by `padding` characters
  * @param {boolean} [options.acceptWrites] answers every `PUT`, `POST` and `PATCH` that no route serves with `200` and the body it was sent, so a command that pushes many configurations runs through on a tenant that holds none of them (default: they answer 404); a read that nothing serves still answers 404, so combine it with `emptyCollections` for the lists
- * @param {{method: string, path: string, status?: number, body?: unknown, text?: string, nth?: number}[]} [options.answerRequests] requests (path is a URL fragment) that are answered with the `status` (default 200) and the JSON value `body` (`null` and `[]` included) or the raw `text` (`''` is an answer with no body) instead of what the fake serves; `nth` makes only the n-th matching request get it; `failRequests` is checked first (default: none)
+ * @param {{method: string, path: string, status?: number, body?: unknown, text?: string, headers?: Record<string, string>, nth?: number}[]} [options.answerRequests] requests (path is a URL fragment) that are answered with the `status` (default 200) and the JSON value `body` (`null` and `[]` included) or the raw `text` (`''` is an answer with no body, `headers` adds response headers to it) instead of what the fake serves; `nth` makes only the n-th matching request get it; `failRequests` is checked first (default: none)
  * @param {object[]} [options.logApiKeys] keys returned by the log API key list
  * @param {{ source: string, timestamp: string, payload: object }[]} [options.logEvents] log events the Log API tail serves (`GET /monitoring/logs/tail`): the first call gets the events of the sources it names, later calls none (default: the route answers 404)
  * @param {string[]} [options.agentTypes] ids the agent type list of the realm answers with; an empty array is a realm that offers no type (default: it answers 404)
  * @param {object[]} [options.cimdProfiles] CIMD profiles in the plain shape the fake serves, stores and deletes (default: the type's endpoints answer 404)
  * @param {boolean} [options.cimdCompleteOnCreate] makes a create of a CIMD profile answer with it completed by defaults, as the server does, while an update stores exactly what it is sent
  * @param {object[]} [options.features] IDM features the registry serves (`_id`, `installedVersion`, `availableVersions`, `validate`: the body the validate action answers with), reads and validate only (default: the registry answers 404)
- * @param {{ managed?: object, 'repo.ds'?: object }} [options.idmConfig] the IDM configuration `config/managed` and `config/repo.ds` answer with on a read; a write to them answers 500 (default: they answer 404)
+ * @param {{ managed?: object, 'repo.ds'?: object }} [options.idmConfig] the IDM configuration `config/managed` and `config/repo.ds` answer with on a read; a write to them answers 500, unless `idmConfigWrites` is set (default: they answer 404)
+ * @param {boolean} [options.idmConfigWrites] a `PUT` of `config/managed` or `config/repo.ds` replaces what `idmConfig` holds and answers with its body
  * @param {object} [options.cookieDomains] the cookie domains of a Cloud tenant (`{ domains: [...] }`), which the fake serves as `GET /environment/cookie-domains`, replaces with the body of a `PUT` to it and answers with that body; the request log holds the body (default: the route answers 404, and a write only with `acceptWrites`)
  * @param {{ enforced?: object, 'report-only'?: object }} [options.contentSecurityPolicy] the content security policies of a Cloud tenant (each a JSON object), which the fake serves as `GET /environment/content-security-policy/enforced` and `.../report-only` (a policy that the object does not hold answers 404), replaces with the body of a `PUT` to the same path (a `PUT` creates a policy that is not held yet, so `{}` is a tenant that holds none and takes both writes) and answers with that body; the request log holds the body (default: the routes answer 404)
  * @param {string[]} [options.recordHeaders] names of request headers (`content-type`, `accept-api-version`, `if-match`, ...) whose values the request log adds to each line as `headers`, for the requests that carried them (default: the lines hold `method`, `url` and `body` only)
@@ -65,11 +66,13 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {Record<string, Record<string, string>>} [options.journeys] journeys the fake serves, reads and deletes, as `{ <journey>: { <node id>: <node type> } }` (default: the routes answer 404)
  * @param {{ location: 'hosted' | 'remote', entityId: string, config: object }[]} [options.samlProviders] SAML entity providers served as AM serves them: stubs with the location, reads without a location, a PUT that replaces the config; a path with a wrong location answers 404 (default: the routes answer as they do without the option)
  * @param {boolean} [options.enforceJourneyReferences] makes the delete of a journey answer 400 while an OAuth2 client of `agents` or a SAML provider of `samlProviders` still names it, as Access Management refuses it (default: the delete goes through)
+ * @param {boolean} [options.journeyNodeReads] a `GET` of a node of `journeys` by id answers its type (a scripted node with no script), as an export of a journey reads it (default: 404, a tenant whose journeys name nodes that it does not have)
  * @param {Record<string, string>} [options.nodes] nodes that no journey holds (orphaned nodes), as `{ <node id>: <node type> }`, served by node type together with the nodes of `journeys`, and removed by a delete of the node (default: none)
  * @param {string} [options.accessToken] the `access_token` that the service-account journey answers a token request with (default: `fake-service-account-token`)
  * @param {string} [options.sessionToken] the `tokenId` that a plain login ends with (default: `fake-token`)
+ * @param {string} [options.tokenScope] the `scope` that the service-account journey answers a token request with, so that the library refuses a request that needs another, as it does with a real token (default: none, and every request is sent)
  * @param {boolean} [options.emptyCollections] answers every collection query the fake has no route for as an empty collection (`GET` with a `_queryFilter`, `POST` with `_action=nextdescendents`: `200` with no result), so a command that reads many kinds of configuration runs through on an empty tenant (default: they answer 404)
- * @param {{ apply?: object, states?: object[] }} [options.directConfiguration] makes the fake serve the direct configuration session of a Cloud tenant (init, apply, abort and state, and the service account scopes a login reads): `apply` is what the apply call answers (default `{ editable: false }`), `states` what the state reads answer one after the other, the last one again after that (default `[{ editable: false }]`); the request log shows every call (default: the session API answers 404)
+ * @param {{ init?: object, apply?: object, abort?: object, states?: object[], info?: object, features?: object[], accountScopes?: string[] }} [options.directConfiguration] makes the fake serve the direct configuration session of a Cloud tenant (init, apply, abort and state, and the service account scopes a login reads): `init`, `apply` and `abort` are what those calls answer (default the status `SESSION_INITIALISING`, `SESSION_APPLYING` and `SESSION_ABORTING`), `states` what the state reads answer one after the other, the last one again after that (default the status `NO_SESSION`), `info` what `GET /environment/info` answers and `features` the entries of `GET /environment/feature` (default: both answer 404), `accountScopes` the scopes of the service account, which makes the token request refuse what the account lacks as the platform does; the request log shows every call (default: the session API answers 404)
  * @param {{ lock?: { result: string, promotionId?: string }, lockId?: string, lockRequest?: 'refuse' | 'refuse-but-lock' | 'conflict', foreignLockId?: string, lockPolls?: number, unlockPolls?: number, onLockRead?: Record<string, { result: string, promotionId?: string }>, unlockRequest?: 'refuse', status?: object | object[], promote?: object[], rollback?: object[] }} [options.promotion] makes the fake serve the environment promotion API of a Cloud tenant as a small state machine (the lock, the promotion status, the promote and rollback requests, and the service account scopes a login reads): the lock before the first request, the id a lock request gets, requests that are refused or that conflict with a lock of somebody else, state polls that answer `locking` or `unlocking` first (they wait for real), a hook that changes the lock just before the n-th state read, the status before any request (one answer, or a list with one per read), and one scripted run (`{ request: 'refuse' }` or `{ statuses: [...] }`) per promote and per rollback request; the request log shows every call and its body (default: the API answers 404). See the header of FakeAm.mjs for the details
  * @param {{ otlp?: object[], splunk?: object[] }} [options.telemetry] the log exporters of a Cloud tenant by category (each `{ id, ...settings }`), which the fake serves as `GET /environment/telemetry` and changes: `DELETE /environment/telemetry/<category>/<id>` removes one and answers it, `404` for one it does not hold; `PUT /environment/telemetry/<category>/<id>` replaces the exporter of that id or adds it and answers it, `404` for a category that the object does not hold (default: the routes answer as any other that nothing serves does)
  * @param {number} [options.telemetryLimit] how many exporters the tenant holds at most, in all categories: a `PUT` of an exporter that it does not hold yet, when it holds that many, answers `409` with the message `maximum number of exporters reached` (default: no limit)
@@ -122,6 +125,7 @@ export async function startFakeAm({
   cimdRootDenied,
   features,
   idmConfig,
+  idmConfigWrites,
   idmEntities,
   cookieDomains,
   telemetry,
@@ -137,10 +141,12 @@ export async function startFakeAm({
   acceptWrites,
   journeys,
   enforceJourneyReferences,
+  journeyNodeReads,
   nodes,
   samlProviders,
   accessToken,
   sessionToken,
+  tokenScope,
   directConfiguration,
   promotion,
 } = {}) {
@@ -356,6 +362,7 @@ export async function startFakeAm({
       ...(managedObjectsStore ? { FAKE_AM_MANAGED_OBJECTS_STORE: '1' } : {}),
       ...(emptyCollections ? { FAKE_AM_EMPTY_COLLECTIONS: '1' } : {}),
       ...(acceptWrites ? { FAKE_AM_ACCEPT_WRITES: '1' } : {}),
+      ...(idmConfigWrites ? { FAKE_AM_IDM_CONFIG_WRITES: '1' } : {}),
       ...(nodes ? { FAKE_AM_NODES_FILE: written('nodes.json', nodes) } : {}),
       ...(samlProviders
         ? { FAKE_AM_SAML_FILE: written('saml.json', samlProviders) }
@@ -366,8 +373,10 @@ export async function startFakeAm({
       ...(enforceJourneyReferences
         ? { FAKE_AM_ENFORCE_JOURNEY_REFERENCES: '1' }
         : {}),
+      ...(journeyNodeReads ? { FAKE_AM_JOURNEY_NODE_READS: '1' } : {}),
       ...(accessToken ? { FAKE_AM_ACCESS_TOKEN: accessToken } : {}),
       ...(sessionToken ? { FAKE_AM_SESSION_TOKEN: sessionToken } : {}),
+      ...(tokenScope ? { FAKE_AM_TOKEN_SCOPE: tokenScope } : {}),
       ...(directConfiguration
         ? {
             FAKE_AM_DIRECT_CONFIGURATION_FILE: written(

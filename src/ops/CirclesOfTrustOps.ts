@@ -7,6 +7,8 @@ import {
   type CirclesOfTrustExportInterface,
 } from '@rockcarver/frodo-lib';
 import { causeOf } from '../utils/advice/ErrorCause';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
 import { ALLOW_FAILURES_OPTION, OperationRun } from '../utils/OperationRun';
@@ -25,7 +27,6 @@ import {
 const {
   getRealmName,
   getTypedFilename,
-  saveJsonToFile,
   titleCase,
   getFilePath,
   getWorkingDirectory,
@@ -410,6 +411,7 @@ export async function importCirclesOfTrustFromFiles(
   for (const file of files) {
     let fileData: CirclesOfTrustExportInterface;
     try {
+      refuseImportLinkOut(file);
       fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (error) {
       printError(error);

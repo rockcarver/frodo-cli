@@ -76,7 +76,7 @@ jest.unstable_mockModule('../../src/ops/ApplicationOwnedObjects', () => ({
 }));
 
 const { configManagerExportMappings } =
-  await import('../../src/configManagerOps/FrConfigConnectorMappingOps');
+  await import('../../src/ops/configManager/FrConfigConnectorMappingOps');
 
 /** What the library throws for a read that the server answered with `status`. */
 const readError = (status) =>
@@ -136,7 +136,7 @@ describe('a tenant without a sync configuration (no file in the file set)', () =
   test('has nothing to export, which is success', async () => {
     expect(await configManagerExportMappings()).toBe(true);
 
-    expect(pullConnectorMappingsConfig).toHaveBeenCalledWith(true);
+    expect(pullConnectorMappingsConfig).toHaveBeenCalledWith(true, undefined);
     expect(messages('info')).toEqual([
       'No connector mappings found to export.',
     ]);

@@ -50,24 +50,24 @@ describe('which types a place reaches, and in which order', () => {
   const typesAt = (phase, when, scope = everything) =>
     resetEntriesAt('cloud', scope, phase, when).map((entry) => entry.type);
 
-  test('the realm types: authn runs first, the others last, the safe one before the guarded one', () => {
+  test('the realm types: authn runs first, the others last, in the order of the table', () => {
     expect(typesAt('realm', 'first')).toEqual(['authn']);
     expect(typesAt('realm', 'last')).toEqual([
-      'password-policy',
       'org-privileges',
+      'password-policy',
     ]);
   });
 
   test('the tenant types run last, the safe ones before the guarded ones, each in the order of the table; cors is left to its step', () => {
     expect(typesAt('global', 'first')).toEqual([]);
     expect(typesAt('global', 'last')).toEqual([
-      'csp',
       'kba',
       'ui-config',
       'config-metadata',
       'access-config',
       'audit',
       'cookie-domains',
+      'csp',
       'email-provider',
       'idm-authentication',
     ]);
@@ -367,7 +367,7 @@ describe('what is done with each type', () => {
     const last = actions(resetItemsAt(facts(), rows, 'global', 'last'));
 
     expect(last).toMatchObject({
-      csp: 'call',
+      csp: 'spared',
       kba: 'call',
       'ui-config': 'call',
       audit: 'spared',
@@ -390,7 +390,8 @@ describe('what is done with each type', () => {
       )
     );
 
-    expect(last.csp).toBe('call');
+    expect(last.kba).toBe('call');
+    expect(last.csp).toBe('spared');
     expect(last.audit).toBe('spared');
   });
 
@@ -422,9 +423,10 @@ describe('what is done with each type', () => {
       TODAY
     );
 
-    const items = allResetItems(facts(), perRealm).filter(
-      (item) => item.entry.type === 'password-policy'
-    );
+    const items = allResetItems(
+      facts({ include: new Set(['password-policy']) }),
+      perRealm
+    ).filter((item) => item.entry.type === 'password-policy');
 
     expect(items.map((item) => [item.realm, item.action])).toEqual([
       ['alpha', 'call'],
@@ -439,18 +441,18 @@ describe('what is done with each type', () => {
       items.map((item) => `${item.entry.type}@${item.realm ?? '-'}`)
     ).toEqual([
       'authn@alpha',
-      'password-policy@alpha',
       'org-privileges@alpha',
+      'password-policy@alpha',
       'authn@bravo',
-      'password-policy@bravo',
       'org-privileges@bravo',
-      'csp@-',
+      'password-policy@bravo',
       'kba@-',
       'ui-config@-',
       'config-metadata@-',
       'access-config@-',
       'audit@-',
       'cookie-domains@-',
+      'csp@-',
       'email-provider@-',
       'idm-authentication@-',
     ]);
@@ -477,7 +479,7 @@ describe('the lines of a run, from the answer of a writer', () => {
         deployment: 'cloud',
         scope: everything,
         realms: ['alpha'],
-        include: new Set(['audit', 'authn']),
+        include: new Set(['audit', 'authn', 'csp', 'password-policy']),
       },
       rows,
       REALM_ROW_TYPES.includes(type) ? 'realm' : 'global',
@@ -835,7 +837,12 @@ describe('the lines of a run, from the answer of a writer', () => {
 describe('what a writer answers is data from outside', () => {
   const rows = rowsOf(baselineOf(), TODAY);
   const csp = resetItemsAt(
-    { deployment: 'cloud', scope: everything, realms: [], include: new Set() },
+    {
+      deployment: 'cloud',
+      scope: everything,
+      realms: [],
+      include: new Set(['csp']),
+    },
     rows,
     'global',
     'last'

@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportSchedules } from '../../../configManagerOps/FrConfigSchedulesOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportSchedules } from '../../../ops/configManager/FrConfigSchedulesOps';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';

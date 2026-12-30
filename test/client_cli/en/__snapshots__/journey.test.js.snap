@@ -27,8 +27,8 @@ Commands:
   import            Import journey/tree.
   list              List journeys/trees.
   prune             Prune orphaned configuration artifacts left behind after
-                    deleting authentication trees. You will be prompted before
-                    any destructive operations are performed.
+                    deleting authentication trees. A terminal is asked before
+                    anything is deleted.
   validate          Validate journey references and report each finding.
 
 Utilities:

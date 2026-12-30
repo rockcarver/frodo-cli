@@ -6,6 +6,11 @@ import {
   importServicesFromFile,
   importServicesFromFiles,
 } from '../../ops/ServiceOps.js';
+import {
+  checkCleanImport,
+  confirmCleanImport,
+  SERVICE_CLEAN_HELP,
+} from '../../utils/operation/CleanImport';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -20,6 +25,7 @@ export default function setup() {
     type?: string;
     insecure?: boolean;
     clean?: boolean;
+    yes?: boolean;
     directory?: string;
     verbose?: boolean;
     debug?: boolean;
@@ -40,7 +46,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-f, --file <file>',
-        'Name of the file to import SAML Entity(s) from. Cannot be used with -A.'
+        'Name of the file to import services from. Cannot be used with -A.'
       ).conflicts(['allSeparate'])
     )
     .addOption(
@@ -49,8 +55,12 @@ export default function setup() {
         'Import all services from a single file. Cannot be used with -i or -A.'
       ).conflicts(['serviceId', 'allSeparate'])
     )
+    .addOption(new Option('--clean', SERVICE_CLEAN_HELP))
     .addOption(
-      new Option('--clean', 'Remove existing service(s) before importing.')
+      new Option(
+        '-y, --yes',
+        'Do not ask for confirmation before --clean deletes the services of -a or -A. Required with them when there is no terminal. An import of one service never asks.'
+      )
     )
     .addOption(
       new Option(
@@ -101,6 +111,19 @@ export default function setup() {
           ? false
           : (options.currentRealm ?? false);
 
+        // --clean with -a or -A deletes several services, so it asks first
+        // (cli record 0037: one named service never asks); a run that nobody
+        // can be asked about is refused before the login
+        const cleansMany =
+          clean &&
+          Boolean((options.all && options.file) || options.allSeparate);
+        if (cleansMany && !checkCleanImport(options.yes)) {
+          process.exitCode = 1;
+          return;
+        }
+        const agreed = async () =>
+          !cleansMany || (await confirmCleanImport(options.yes));
+
         // import by id
         if (options.serviceId && options.file && (await login())) {
           verboseMessage('Importing service...');
@@ -117,6 +140,10 @@ export default function setup() {
         }
         // -a / --all
         else if (options.all && options.file && (await login())) {
+          if (!(await agreed())) {
+            process.exitCode = 1;
+            return;
+          }
           verboseMessage('Importing all services from a single file...');
           const outcome = await importServicesFromFile(
             options.file,
@@ -131,6 +158,10 @@ export default function setup() {
         }
         // -A / --all-separate
         else if (options.allSeparate && (await login())) {
+          if (!(await agreed())) {
+            process.exitCode = 1;
+            return;
+          }
           verboseMessage('Importing all services from separate files...');
           const outcome = await importServicesFromFiles(
             {

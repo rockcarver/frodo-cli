@@ -9,8 +9,8 @@ import type { DeleteScope } from './ConfigDeleteScope';
  * The steps of `frodo config delete`, in the order they run: what names an
  * object is deleted before that object (holders before targets), the realms
  * first and then the configuration of the tenant, and the environment variables
- * and secrets last (the secrets only when they are included). The table says
- * nothing about HOW a step deletes: that is
+ * and secrets last (the secrets, like the log exporters, only when they are
+ * included). The table says nothing about HOW a step deletes: that is
  * `ConfigDeleteStepRuns.ts`, which composes the regular delete command of the
  * type. This file imports no library code, so a test can read the whole table.
  */
@@ -44,6 +44,8 @@ export type DeleteStep = {
   never: string[];
   /** What the step leaves alone only without `--reset`: with it the run returns that to its default, so the line does not list it. */
   neverUnlessReset?: string[];
+  /** What the step leaves alone only where the tenant has or may have Identity Governance, so that the line lists it only there. */
+  neverWithIga?: string[];
   /**
    * True if the step can spare the objects of the baseline of platform defaults.
    * A step that deletes through the regular `-a` of its type cannot, so it is
@@ -55,6 +57,10 @@ export type DeleteStep = {
 const ALL: Deployment[] = ['cloud', 'forgeops', 'classic'];
 const CLOUD_FORGEOPS: Deployment[] = ['cloud', 'forgeops'];
 const CLOUD: Deployment[] = ['cloud'];
+
+/** What the steps of schedules, email templates and endpoints leave of Identity Governance: the line says it once for the three. */
+const IGA_BUILT_INS =
+  'the endpoints, schedules and email templates of Identity Governance';
 
 /** The steps of this version, in the order they run. */
 export const DELETE_STEPS: readonly DeleteStep[] = [
@@ -81,7 +87,6 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
   },
   {
     name: 'oauth-clients',
-    pulledAs: 'oauth2-agents',
     label: 'OAuth2 clients',
     phase: 'realm',
     category: 'dynamic',
@@ -92,7 +97,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
   },
   {
     name: 'agents',
-    pulledAs: ['oauth2-agents', 'aiagents'],
+    pulledAs: ['agents', 'aiagents'],
     label: 'agents and AI agents',
     phase: 'realm',
     category: 'dynamic',
@@ -210,6 +215,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     deployments: CLOUD_FORGEOPS,
     composes: 'idm schedule delete -a',
     never: ['the settings of the scheduler'],
+    neverWithIga: [IGA_BUILT_INS],
     sparesBaseline: false,
   },
   {
@@ -270,6 +276,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     deployments: CLOUD_FORGEOPS,
     composes: 'email template delete -a',
     never: [],
+    neverWithIga: [IGA_BUILT_INS],
     sparesBaseline: false,
   },
   {
@@ -280,6 +287,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     deployments: CLOUD_FORGEOPS,
     composes: 'idm endpoint delete -a',
     never: ['endpoints that run a script file'],
+    neverWithIga: [IGA_BUILT_INS],
     sparesBaseline: false,
   },
   {
@@ -392,12 +400,12 @@ export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
   authn: SETTINGS_GUARDED,
   'config-metadata': SETTINGS_WITHOUT_DEFAULT,
   'cookie-domains': SETTINGS_GUARDED,
-  csp: SETTINGS_SAFE,
+  csp: SETTINGS_GUARDED,
   'email-provider': SETTINGS_GUARDED,
   'idm-authentication': SETTINGS_GUARDED,
   kba: SETTINGS_SAFE,
   'org-privileges': SETTINGS_GUARDED,
-  'password-policy': SETTINGS_SAFE,
+  'password-policy': SETTINGS_GUARDED,
   'ui-config': SETTINGS_SAFE,
   'service-objects': 'data, not configuration',
   raw: 'any API path as it is: data and paths, not a type',
@@ -407,22 +415,35 @@ export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
 
 /**
  * The steps that run only when their name is included (`--include <name>`): the
- * values of the ESV secrets are deleted by the step `secrets`, and by it alone.
- * A step that is not named here runs whenever the scope covers it.
+ * values of the ESV secrets are deleted by the step `secrets`, and by it alone,
+ * because they cannot be restored; the log exporters by the step `telemetry`,
+ * because a tenant that is emptied to be used again stays connected to where its
+ * logs are kept. A step that is not named here runs whenever the scope covers it.
  */
-const STEPS_THAT_NEED_THEIR_NAME: ReadonlySet<string> = new Set(['secrets']);
+export const STEPS_THAT_NEED_THEIR_NAME: ReadonlySet<string> = new Set([
+  'secrets',
+  'telemetry',
+]);
+
+/**
+ * The steps that delete environment variables and secrets (ESVs): they run after everything else, the reset of the
+ * settings types included, because they keep what is still used by then.
+ */
+export const ESV_STEPS: ReadonlySet<string> = new Set(['variables', 'secrets']);
 
 /**
  * The steps that a run covers, in the order they run.
  * @param {Deployment} deployment the deployment type
  * @param {DeleteScope} scope what the scope words select
  * @param {ReadonlySet<string>} include the names that were included (`--include`); without it the run leaves out every step that needs its name, which deletes less
+ * @param {ReadonlySet<string>} exclude the types that a preset leaves alone: their steps are not run
  * @returns {DeleteStep[]} the steps
  */
 export function stepsFor(
   deployment: Deployment,
   scope: DeleteScope,
-  include: ReadonlySet<string> = new Set<string>()
+  include: ReadonlySet<string> = new Set<string>(),
+  exclude: ReadonlySet<string> = new Set<string>()
 ): DeleteStep[] {
   const steps = Object.hasOwn(deploymentMapDelete, deployment)
     ? deploymentMapDelete[deployment]
@@ -433,7 +454,8 @@ export function stepsFor(
         ? scope.includeStatic
         : scope.includeDynamic) &&
       (step.phase === 'realm' ? scope.includeRealms : scope.includeGlobal) &&
-      (!STEPS_THAT_NEED_THEIR_NAME.has(step.name) || include.has(step.name))
+      (!STEPS_THAT_NEED_THEIR_NAME.has(step.name) || include.has(step.name)) &&
+      !exclude.has(step.name)
   );
 }
 

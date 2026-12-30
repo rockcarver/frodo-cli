@@ -8,6 +8,8 @@ import {
   type EventImportOptions,
   type EventSkeleton,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../../utils/configtree/TreeLinks';
 import { sameOnAnyFileSystem } from '../../../utils/ConfigTreePath';
 import { OperationRun } from '../../../utils/OperationRun';
 import { printable } from '../../../utils/PlainName';
@@ -23,15 +25,15 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../../../utils/terminal/Console';
+import { readWithoutEncryptionNotice } from '../../../utils/terminal/ExportNotice';
 import * as EmailTemplate from '../../EmailTemplateOps';
+import {
+  ENCRYPTED_SECRET_TEXT,
+  isEncryptedSecret,
+} from '../../ExportSecretsOps';
 
-const {
-  getTypedFilename,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-  readJsonFile,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory, readJsonFile } =
+  frodo.utils;
 const {
   importEvents,
   readEvent,
@@ -141,9 +143,9 @@ export async function describeEvent(
   eventName?: string
 ): Promise<boolean> {
   try {
-    const eventExport = eventId
-      ? await exportEvent(eventId)
-      : await exportEventByName(eventName);
+    const eventExport = await readWithoutEncryptionNotice(() =>
+      eventId ? exportEvent(eventId) : exportEventByName(eventName)
+    );
     const event = Object.values(eventExport.event)[0];
     const propTable = createKeyValueTable();
     propTable.push([c.heading('Id'), event.id]);
@@ -155,7 +157,10 @@ export async function describeEvent(
     if (event.action?.type === 'orchestration') {
       const variableMappings = Object.entries(
         event.action.parameters || {}
-      ).map(([variable, value]) => `${variable}=${value}`);
+      ).map(
+        ([variable, value]) =>
+          `${variable}=${isEncryptedSecret(value) ? ENCRYPTED_SECRET_TEXT : value}`
+      );
       getTableRowsFromArray(
         propTable,
         `Workflow Variables (${variableMappings.length})`,
@@ -462,7 +467,7 @@ function selectedEvents(
  * @param {string} file import file name
  * @param {string} eventId The event ID
  * @param {string} eventName The event name
- * @param {boolean} allowFailures true to report an event that could not be imported but still succeed. Default: false
+ * @param {boolean} allowFailures the value of `--allow-failures`, which does not apply to the one event that is named by its id or name. Default: false
  * @param {EventImportOptions} options import options
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
@@ -473,8 +478,12 @@ export async function importEventFromFile(
   allowFailures: boolean = false,
   options: EventImportOptions = { deps: true }
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'event', allowFailures });
   const identifier = eventId || eventName;
+  // one event that is asked for is not forgiven
+  const run = new OperationRun({
+    unit: 'event',
+    allowFailures: allowFailures && !identifier,
+  });
   let indicatorId: string;
   try {
     const importData = readImportFile(file);
@@ -632,6 +641,7 @@ export async function importEventsFromFiles(
     );
     for (const file of eventFiles) {
       try {
+        refuseImportLinkOut(getFilePath(file));
         const importData = readImportFile(file);
         await importEvents(
           importData,

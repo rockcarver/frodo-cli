@@ -1,7 +1,8 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerImportThemes } from '../../../configManagerOps/FrConfigThemeOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportThemes } from '../../../ops/configManager/FrConfigThemeOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
@@ -77,6 +78,10 @@ export default function setup() {
       );
 
       if (await getTokens(false, true, deploymentTypes)) {
+        if (refusesRootRealmOfCloud(realmOfRun(command, realm), 'themes')) {
+          process.exitCode = 1;
+          return;
+        }
         const selected = options.themeId ?? options.themeName;
         verboseMessage(
           selected ? `Importing theme "${selected}"` : 'Importing themes'

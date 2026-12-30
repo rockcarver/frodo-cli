@@ -12,6 +12,7 @@ import Table, { Table as TableType } from 'cli-table3';
 import { stderr as logUpdateStderr } from 'log-update';
 import { accessAdviceFor } from '../AccessErrorAdvice';
 import { airGappedHintFor } from '../advice/AirGapHint';
+import { dccHintOnce } from '../advice/DccHint';
 import { esvPlaceholderHintOnce } from '../advice/EsvPlaceholderHint';
 import { clearTransientFrame } from '../interactive/TransientFrame';
 import c from './ColorTheme';
@@ -20,6 +21,7 @@ import {
   type DocumentPart,
   type LayoutOptions,
 } from './PropertyLayout';
+import { terminalSafe, terminalSafeCell } from './TerminalSafe';
 
 const arcSpinner = {
   frames: ['◜', '◠', '◝', '◞', '◡', '◟'],
@@ -35,7 +37,23 @@ function writeObjectToStderr(
   depth: number,
   color: (value: string) => string = (value) => value
 ): void {
-  console.error(color(inspect(message, { depth, colors: false })));
+  console.error(
+    terminalSafe(color(inspect(message, { depth, colors: false })))
+  );
+}
+
+/**
+ * Writes what a person reads to stderr. It can hold values of the tenant, so no
+ * control sequence but a color gets through (see `terminalSafe`).
+ * @param {string} message the message
+ * @param {boolean} newline whether to end the line
+ */
+function writeTextToStderr(message: string, newline: boolean): void {
+  if (newline) {
+    console.error(terminalSafe(message));
+  } else {
+    process.stderr.write(terminalSafe(message));
+  }
 }
 
 /**
@@ -58,10 +76,18 @@ function data(message: string | object, newline = true) {
       maxArrayLength: null,
       colors: process.env.NO_COLOR === undefined,
     });
-  } else if (newline) {
-    console.log(message);
   } else {
-    process.stdout.write(message);
+    // data that goes into a pipe or a file is what it is; a terminal gets it
+    // without control sequences
+    const shown =
+      process.stdout.isTTY && typeof message === 'string'
+        ? terminalSafe(message)
+        : message;
+    if (newline) {
+      console.log(shown);
+    } else {
+      process.stdout.write(shown);
+    }
   }
 }
 
@@ -73,10 +99,8 @@ function text(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3);
-  } else if (newline) {
-    console.error(message);
   } else {
-    process.stderr.write(message);
+    writeTextToStderr(message, newline);
   }
 }
 
@@ -88,10 +112,8 @@ function success(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3, c.positive);
-  } else if (newline) {
-    console.error(c.positive(message));
   } else {
-    process.stderr.write(c.positive(message));
+    writeTextToStderr(c.positive(message), newline);
   }
 }
 
@@ -103,10 +125,8 @@ function info(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3, c.command);
-  } else if (newline) {
-    console.error(c.command(message));
   } else {
-    process.stderr.write(c.command(message));
+    writeTextToStderr(c.command(message), newline);
   }
 }
 
@@ -118,10 +138,8 @@ function warn(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3, c.warning);
-  } else if (newline) {
-    console.error(c.warning(message));
   } else {
-    process.stderr.write(c.warning(message));
+    writeTextToStderr(c.warning(message), newline);
   }
 }
 
@@ -133,10 +151,8 @@ function error(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 3, c.error);
-  } else if (newline) {
-    console.error(c.error(message));
   } else {
-    process.stderr.write(c.error(message));
+    writeTextToStderr(c.error(message), newline);
   }
 }
 
@@ -148,10 +164,8 @@ function debug(message: string | object, newline = true) {
   if (!message) return;
   if (typeof message === 'object') {
     writeObjectToStderr(message, 6, c.debug);
-  } else if (newline) {
-    console.error(c.debug(message));
   } else {
-    process.stderr.write(c.debug(message));
+    writeTextToStderr(c.debug(message), newline);
   }
 }
 
@@ -178,6 +192,35 @@ export function verboseMessage(message) {
 }
 
 /**
+ * What takes the values of the connection out of a debug line of text. The
+ * program sets it (`app.ts`): the rules it uses are not the terminal's.
+ */
+let scrubDebugText: (text: string) => string = (text) => text;
+
+/**
+ * Sets what takes the values of the connection out of a debug line of text.
+ * @param scrub the text without them
+ */
+export function setDebugScrub(scrub: (text: string) => string): void {
+  scrubDebugText = scrub;
+}
+
+/**
+ * A debug message as it may be written. This is the one place debug output
+ * passes: the values of sensitive names and what is a credential by its shape
+ * are replaced by the rules of the library, and a text is then read for the
+ * values of the connection.
+ * @param {string | object} message the message
+ * @returns {string | object} what may be written
+ */
+function printableDebug(message: string | object): string | object {
+  const named = frodo.utils.getPrintableResponseData({
+    response: { data: message },
+  }) as string | object;
+  return typeof named === 'string' ? scrubDebugText(named) : named;
+}
+
+/**
  * Output a debug message
  * @param {Object} message the message
  */
@@ -185,7 +228,7 @@ export function debugMessage(message) {
   if (!message) return;
   if (state.getDebug()) {
     clearTransientFrame();
-    debug(message);
+    debug(printableDebug(message));
   }
 }
 
@@ -368,6 +411,13 @@ export function printError(
       printMessage(write(error.message), 'error');
       break;
   }
+  // A write of static configuration that the tenant refused as not editable:
+  // the answer of the platform says what is wrong, the way on is ours.
+  const dccHint = dccHintOnce(
+    error,
+    state.getDirectConfigurationControl?.() === true
+  );
+  if (dccHint) printMessage(dccHint, 'info');
 }
 
 /**
@@ -401,7 +451,7 @@ function renderProgressIndicators() {
     }
   }
 
-  logUpdateStderr(lines.join('\n'));
+  logUpdateStderr(terminalSafe(lines.join('\n')));
 }
 
 /**
@@ -569,7 +619,7 @@ export function stopProgressIndicator(
     }
     const finalMsg = message || ind.message;
     if (finalMsg) {
-      console.error(colorFn(`${statusIcon} ${finalMsg}`));
+      console.error(terminalSafe(colorFn(`${statusIcon} ${finalMsg}`)));
     }
   }
   indicators.delete(id);
@@ -596,12 +646,38 @@ export function cleanupProgressIndicators() {
 }
 
 /**
+ * A table whose cells hold no control sequence but colors, wherever it is
+ * written: a cell is often a value of the tenant. What was put into the table
+ * stays as it is; only what is drawn is made safe.
+ */
+class TerminalTable extends Table {
+  override toString(): string {
+    const table = this as unknown as { options: { head: unknown } };
+    const rows = Array.from({ length: this.length }, (_, at) => this[at]);
+    const { head } = table.options;
+    // by index: `map` and `splice` would build further tables
+    rows.forEach((row, at) => {
+      this[at] = terminalSafeCell(row);
+    });
+    table.options.head = terminalSafeCell(head);
+    try {
+      return super.toString();
+    } finally {
+      rows.forEach((row, at) => {
+        this[at] = row;
+      });
+      table.options.head = head;
+    }
+  }
+}
+
+/**
  * Create an empty table
  * @param {string[]} head header row as an array of strings
  * @returns {any} an empty table
  */
 export function createTable(head) {
-  const table = new Table({
+  const table = new TerminalTable({
     head: head.map((h) => (typeof h === 'string' ? c.heading(h) : h)),
     chars: {
       top: '',
@@ -631,7 +707,7 @@ export function createTable(head) {
  * @deprecated Use `printDocument`.
  */
 export function createKeyValueTable() {
-  const table = new Table({
+  const table = new TerminalTable({
     chars: {
       top: '',
       'top-mid': '',
@@ -746,7 +822,7 @@ export function createObjectTable(object, keyMap = {}) {
 
   const level = 0;
 
-  const table = new Table({
+  const table = new TerminalTable({
     chars: {
       top: '',
       'top-mid': '',
@@ -792,8 +868,9 @@ export function getTableRowsFromArray(
  * The width to wrap a printed document at: the columns of the terminal when
  * stdout is a terminal, and nothing (no wrapping at all) for a pipe, a file or
  * `--output-file`, so that `| grep` and a saved file keep one line per value.
+ * A document that chooses between two forms by the width reads it here.
  */
-function documentWidth(): number | undefined {
+export function documentWidth(): number | undefined {
   if (state.getOutputFile()) return undefined;
   const columns = process.stdout.isTTY ? process.stdout.columns : undefined;
   return typeof columns === 'number' && columns > 0 ? columns : undefined;

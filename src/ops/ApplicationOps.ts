@@ -7,6 +7,8 @@ import {
   type ApplicationExportOptions,
   type ApplicationImportOptions,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
 import { secondsToMilliseconds } from '../utils/operation/SecondsOption';
@@ -23,13 +25,8 @@ import {
 } from '../utils/terminal/Console';
 import wordwrap from './utils/Wordwrap';
 
-const {
-  getTypedFilename,
-  titleCase,
-  getFilePath,
-  getWorkingDirectory,
-  saveJsonToFile,
-} = frodo.utils;
+const { getTypedFilename, titleCase, getFilePath, getWorkingDirectory } =
+  frodo.utils;
 const {
   readApplications: _readApplications,
   deleteApplication: _deleteApplication,
@@ -664,6 +661,7 @@ export async function importApplicationsFromFiles(
   for (const file of files) {
     let fileData: ApplicationExportInterface;
     try {
+      refuseImportLinkOut(file);
       fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (error) {
       printError(error);

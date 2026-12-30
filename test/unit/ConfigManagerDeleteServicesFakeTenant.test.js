@@ -761,7 +761,7 @@ suite('service delete (fake tenant)', () => {
         expect(code).toBe(1);
         if (refusedFirst) {
           expect(output).toContain(
-            "error: option '-i, --id <id>' argument is invalid."
+            "error: option '-i, --service-id <service-id>' argument is invalid."
           );
           expect(requests()).toEqual([]);
         } else {
@@ -920,7 +920,7 @@ suite('service delete (fake tenant)', () => {
     );
 
     test(
-      'a named service that cannot be read is a failure, which --allow-failures keeps at exit 0',
+      'a named service that cannot be read is a failure, also with --allow-failures',
       async () => {
         await startTenant({
           failRequests: [
@@ -933,7 +933,7 @@ suite('service delete (fake tenant)', () => {
         expect(failed.output).toContain('1 of 1 service failed:');
         expect(failed.output).toContain('- alpha/custom');
         const allowed = await runCli(['-i', 'custom', '--allow-failures']);
-        expect(allowed.code).toBe(0);
+        expect(allowed.code).toBe(1);
         expect(deletes()).toEqual([]);
       },
       TIMEOUT
@@ -961,7 +961,7 @@ suite('service delete (fake tenant)', () => {
     );
 
     test(
-      'a delete that the tenant refuses exits 1, names the service, and --allow-failures keeps the exit at 0',
+      'a delete that the tenant refuses exits 1 and names the service, also with --allow-failures',
       async () => {
         await startTenant({
           failRequests: [
@@ -977,7 +977,7 @@ suite('service delete (fake tenant)', () => {
         );
 
         const allowed = await runCli(['-i', 'custom', '--allow-failures']);
-        expect(allowed.code).toBe(0);
+        expect(allowed.code).toBe(1);
       },
       TIMEOUT
     );
@@ -1017,7 +1017,7 @@ suite('service delete (fake tenant)', () => {
         expect(code).toBe(1);
         // the check of the selectors of every command refuses a blank value, and says so
         expect(output).toContain(
-          "error: option '-i, --id <id>' argument is invalid. The value must not be empty or blank"
+          "error: option '-i, --service-id <service-id>' argument is invalid. The value must not be empty or blank"
         );
         expect(serviceRequests()).toEqual([]);
         expect(changes()).toEqual([]);

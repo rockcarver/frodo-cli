@@ -3,16 +3,16 @@ import { generateKeyPairSync } from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
-import { tenantData } from '../utils/ConfigDeleteTenant.js';
+import { SETTINGS_ADDRESSES, tenantData } from '../utils/ConfigDeleteTenant.js';
 import { readRequests } from '../utils/FakeAmLog.js';
 import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
- * `frodo config delete --all --reset`, the real CLI against the fake Cloud tenant, with no terminal. The shipped baseline of
- * platform defaults holds no row, and the writers of the settings types are not in this step: the one type that a run resets
- * today is the one that the CORS step resets itself, the IDM CORS filter (`servletfilter/cors`). Every other type says that
- * no default is verified for it and is left as it is. The commands run `dist/`: build with `npx tsdown` first.
+ * `frodo config delete --all --reset`, the real CLI against the fake Cloud tenant, with no terminal. The defaults of the
+ * settings types ship with the CLI, so a run returns the safe types and spares the guarded ones; the IDM CORS filter
+ * (`servletfilter/cors`) is reset by the CORS step. A tenant that holds none of the objects is told so for each. The
+ * commands run `dist/`: build with `npx tsdown` first.
  */
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -20,7 +20,7 @@ const ROOT = path.resolve(
 );
 const launch = path.join(ROOT, 'dist/launch.cjs');
 const { IDM_CORS_FILTER_DEFAULTS } =
-  await import('../../src/configManagerOps/FrConfigCorsOps.ts');
+  await import('../../src/ops/configManager/FrConfigCorsOps.ts');
 
 let jwk;
 beforeAll(() => {
@@ -114,32 +114,46 @@ const filterWith =
   };
 const isFilter = (write) =>
   write.url.endsWith('/openidm/config/servletfilter/cors');
-const NO_DEFAULT =
-  /^Settings (\S+)(?: \(realm (\S+)\))?: no verified default: kept$/gm;
-const typesThatSayNoDefault = (output) => [
-  ...new Set([...output.matchAll(NO_DEFAULT)].map((match) => match[1])),
-];
-const OTHERS = [
+/** The types whose line matches, once each, in the order of the alphabet. */
+const typesOfLine = (output, line) =>
+  [
+    ...new Set(
+      [
+        ...output.matchAll(
+          new RegExp(`^Settings (\\S+)(?: \\(realm \\S+\\))?: ${line}`, 'gm')
+        ),
+      ].map((match) => match[1])
+    ),
+  ].sort();
+const GUARDED = [
   'access-config',
   'audit',
   'authn',
-  'config-metadata',
   'cookie-domains',
   'csp',
   'email-provider',
   'idm-authentication',
-  'kba',
   'org-privileges',
   'password-policy',
-  'ui-config',
 ];
+/** The safe types that are written from a row; the CORS filter is written by its step. */
+const SAFE = ['kba', 'ui-config'];
 
 describe('--reset on a Cloud tenant whose CORS filter is not at its default', () => {
   const tenant = useTenant(
     filterWith({ allowedOrigins: 'https://synthetic.example.test' })
   );
+  /** The paths of the settings objects that the run wrote, in the order of the alphabet. */
+  const settingsWrites = () =>
+    tenant
+      .writes()
+      .filter((write) =>
+        SETTINGS_ADDRESSES.some((address) => address.test(write.url))
+      )
+      .map((write) => write.url.replace(/^.*?\/(?=openidm|environment)/, ''))
+      .sort();
 
-  test('-y writes the filter once with the defaults and keeps its class; the other twelve types say that no default is verified; exit 0', () => {
+  test('-y writes the filter once with the defaults and keeps its class, writes the safe types once each, spares the guarded ones; exit 0', () => {
     const result = tenant.run('config delete --all -y --reset');
 
     expect(result.status).toBe(0);
@@ -152,8 +166,32 @@ describe('--reset on a Cloud tenant whose CORS filter is not at its default', ()
       initParams: IDM_CORS_FILTER_DEFAULTS.initParams,
       urlPatterns: IDM_CORS_FILTER_DEFAULTS.urlPatterns,
     });
-    expect(typesThatSayNoDefault(result.output).sort()).toEqual(OTHERS);
+    expect(typesOfLine(result.output, 'reset: ')).toEqual(SAFE);
+    expect(typesOfLine(result.output, 'spared: guarded')).toEqual(GUARDED);
+    expect(typesOfLine(result.output, 'no verified default')).toEqual([
+      'config-metadata',
+    ]);
+    // one write for each safe object of the tenant: the CSP and the password policy are guarded
+    expect(settingsWrites()).toEqual([
+      'openidm/config/selfservice.kba',
+      'openidm/config/ui/configuration',
+    ]);
     expect(result.output).toContain('Reset IDM CORS filter');
+  });
+
+  test('--include csp and --include password-policy write those too: two policies of the CSP, and the policy of the realm', () => {
+    const result = tenant.run(
+      'config delete --all -y --reset --include csp --include password-policy'
+    );
+
+    expect(result.status).toBe(0);
+    expect(settingsWrites()).toEqual([
+      'environment/content-security-policy/enforced',
+      'environment/content-security-policy/report-only',
+      'openidm/config/fieldPolicy/alpha_user',
+      'openidm/config/selfservice.kba',
+      'openidm/config/ui/configuration',
+    ]);
   });
 
   test('-d reads the filter, says what would be reset, and sends no request that changes the tenant', () => {
@@ -164,7 +202,8 @@ describe('--reset on a Cloud tenant whose CORS filter is not at its default', ()
     expect(result.output).toMatch(
       /Resetting IDM CORS filter: initParams \(.*allowedOrigins.*\) would be set to the default values, the filter class is kept/
     );
-    expect(typesThatSayNoDefault(result.output).sort()).toEqual(OTHERS);
+    expect(typesOfLine(result.output, 'would reset: ')).toEqual(SAFE);
+    expect(typesOfLine(result.output, 'spared: guarded')).toEqual(GUARDED);
   });
 
   test('without --reset the filter is not touched: the run is the run of before', () => {
@@ -274,8 +313,13 @@ describe('--include is refused before the login: zero requests', () => {
     ['an unknown name', '--reset --include bogus', 'does not take that name'],
     [
       'the name of a safe type',
-      '--reset --include csp',
+      '--reset --include ui-config',
       '--reset alone resets it',
+    ],
+    [
+      'the content security policy without --reset',
+      '--include csp',
+      '--include csp needs --reset',
     ],
     [
       'the name of a safe type without --reset',
@@ -306,7 +350,7 @@ describe('--include is refused before the login: zero requests', () => {
     expect(tenant.requests()).toEqual([]);
   });
 
-  test('a guarded type with --reset is accepted: the login happens, its line says that no default is verified, and the question of the run has it', () => {
+  test('a guarded type with --reset is accepted: the login happens, and its line says what the reset would do', () => {
     const result = tenant.run(
       'config delete --all -d --reset --include audit --include secrets'
     );
@@ -314,9 +358,7 @@ describe('--include is refused before the login: zero requests', () => {
     expect(result.status).toBe(0);
     expect(tenant.requests().length).toBeGreaterThan(0);
     expect(tenant.writes()).toEqual([]);
-    expect(result.output).toContain(
-      'Settings audit: no verified default: kept'
-    );
+    expect(result.output).toContain('Settings audit: would reset: ');
   });
 });
 

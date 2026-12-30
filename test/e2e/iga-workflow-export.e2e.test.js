@@ -41,10 +41,11 @@ describe(`frodo iga workflow export`, () => {
     await testExport(CMD, igaEnv, type, exportFile, undefined, true, true);
   });
 
-  // The stderr snapshots of the four bulk tests below were edited by hand (not re-recorded): the recordings
-  // contain a workflow that cannot be exported ("Workflow 'testWorkflow1' not found."), which the command
-  // already printed and counted in the exit code; it now also ends with one summary of the workflows that
-  // failed (cli record 0040, bulk exports).
+  // The stderr snapshots of the two bulk tests below that include the read-only workflows were edited by hand
+  // (not re-recorded): their recordings contain a workflow that cannot be exported ("Workflow 'testWorkflow1'
+  // not found."), which the command already printed and counted in the exit code; it now also ends with one
+  // summary of the workflows that failed (cli record 0040, bulk exports). The recordings of the two other bulk
+  // tests export every workflow.
   test(`"frodo iga workflow export --no-metadata -a --directory testWorkflowExportDir2": should export all workflows with no metadata`, async () => {
     const exportFile = 'allWorkflows.workflow.json';
     const exportDirectory = "testWorkflowExportDir2";

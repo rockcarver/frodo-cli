@@ -8,7 +8,7 @@ import ListCmd from './authz-policy-list.js';
 export default function setup() {
   const program = new FrodoStubCommand('frodo authz policy');
 
-  program.description('Manages authorization policies.');
+  program.description('Manage authorization policies.');
 
   program.addCommand(DeleteCmd().name('delete'));
 

@@ -5,6 +5,11 @@ import {
   type ScopeExportInterface,
   type ScopeSkeleton,
 } from '@rockcarver/frodo-lib';
+import {
+  saveJsonToFile,
+  saveToFile,
+} from '../../../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../../../utils/configtree/TreeLinks';
 import { sameOnAnyFileSystem } from '../../../utils/ConfigTreePath';
 import { OperationRun } from '../../../utils/OperationRun';
 import { printable } from '../../../utils/PlainName';
@@ -21,14 +26,8 @@ import {
   updateProgressIndicator,
 } from '../../../utils/terminal/Console';
 
-const {
-  getTypedFilename,
-  saveToFile,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-  readJsonFile,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory, readJsonFile } =
+  frodo.utils;
 const {
   importScopes,
   readScope,
@@ -548,6 +547,7 @@ export async function importScopesFromFiles(
     );
     for (const file of scopeFiles) {
       try {
+        refuseImportLinkOut(getFilePath(file));
         const importData = readImportFile(file);
         await importScopes(
           importData,

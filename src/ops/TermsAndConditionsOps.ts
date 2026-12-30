@@ -1,4 +1,5 @@
-import { configManagerDeleteTermsAndConditions } from '../configManagerOps/FrConfigTermsAndConditionsOps';
+import type { KeepRule } from '../utils/operation/KeptItems';
+import { configManagerDeleteTermsAndConditions } from './configManager/FrConfigTermsAndConditionsOps';
 
 /**
  * Delete versions of the IDM terms and conditions: the one with the given
@@ -16,7 +17,13 @@ import { configManagerDeleteTermsAndConditions } from '../configManagerOps/FrCon
 export async function deleteTermsAndConditions(
   version?: string,
   dryRun = false,
-  allowFailures = false
+  allowFailures = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  return configManagerDeleteTermsAndConditions(version, dryRun, allowFailures);
+  return configManagerDeleteTermsAndConditions(
+    version,
+    dryRun,
+    allowFailures,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }

@@ -14,8 +14,9 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
 /**
  * Proxy support of the BUILT CLI (frodo-lib#982). The library tests its agents
  * from source; what only the CLI can show is that the bundle it ships still
- * has them: proxy-agent and the agents it loads on demand are inlined into the
- * bundle, and a bundling change can drop one without any source test noticing.
+ * has them: the proxy agents that the library loads on demand are inlined into
+ * the bundle, and a bundling change can drop one without any source test
+ * noticing.
  *
  * `frodo realm list` runs against a fake tenant (loopback, no credentials of
  * any kind) with a forward proxy in this process between them, and the test
@@ -275,6 +276,17 @@ for (const artifact of ARTIFACTS) {
           listsTheRealms(result);
           expect([...proxy.forwarded()].sort()).toEqual(tenantReceived());
           expect(proxy.forwarded().length).toBeGreaterThan(0);
+        });
+
+        test('a setting that names a PAC script is refused and nothing is sent', async () => {
+          const result = await realmList({
+            env: { HTTP_PROXY: 'pac+http://127.0.0.1:9/proxy.pac' },
+          });
+          expect(result.status).not.toBe(0);
+          expect(result.output).toContain(
+            'Proxy auto-config (PAC) scripts are not supported'
+          );
+          expect(tenantReceived()).toEqual([]);
         });
 
         // With keep-alive (the default) the agent addresses the proxy in

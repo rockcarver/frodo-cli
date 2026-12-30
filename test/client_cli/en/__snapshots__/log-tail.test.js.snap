@@ -22,9 +22,9 @@ Arguments:
 Deployment: Cloud-only
 
 Options:
-  -c, --sources <sources>      Comma separated list of log sources (default: Log
-                               everything) (prompts if missing)
-  -d, --defaults               Use default logging noise filters (default: Use
+  -c, --sources <sources>      Comma separated list of log sources. (default:
+                               Log everything) (prompts if missing)
+  -d, --defaults               Use default logging noise filters. (default: Use
                                custom logging noise filters defined in
                                $HOME/LoggingNoiseFilter.json)
   --keep-trying                Keep following through outages until Ctrl-C
@@ -43,7 +43,7 @@ Options:
                                2, INFO or INFORMATION
                                3, DEBUG, FINE, FINER or FINEST
                                4 or ALL (default: ALL)
-  -t, --transaction-id <txid>  Filter by transactionId
+  -t, --transaction-id <txid>  Filter by transactionId.
   -h, --help                   Help
   -hh, --help-more             Help with all options.
   -hhh, --help-all             Help with all options, environment variables, and

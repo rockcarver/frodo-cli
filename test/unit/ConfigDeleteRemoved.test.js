@@ -152,7 +152,17 @@ describe('frodo config delete is the delete of the whole configuration and nothi
       ['frodo config delete']
     );
     expect(config.commands.map((command) => command.name()).sort()).toEqual(
-      ['delete', 'export', 'import', 'migrate', 'promote', 'pull', 'push']
+      [
+        'delete',
+        'export',
+        'import',
+        'migrate',
+        'preset',
+        'promote',
+        'pull',
+        'push',
+        'reset',
+      ]
     );
     // the old group word reaches no delete either
     expect(
@@ -165,7 +175,15 @@ describe('frodo config delete is the delete of the whole configuration and nothi
 
     expect(status).toBe(0);
     expect(stdout).not.toMatch(/^\s+delete\s/m);
-    for (const verb of ['export', 'import', 'migrate', 'promote', 'pull', 'push']) {
+    for (const verb of [
+      'export',
+      'import',
+      'migrate',
+      'promote',
+      'pull',
+      'push',
+      'reset',
+    ]) {
       expect(stdout).toMatch(new RegExp(`^\\s+${verb}\\s`, 'm'));
     }
     expect(stdout).not.toMatch(/pull, push, delete/);

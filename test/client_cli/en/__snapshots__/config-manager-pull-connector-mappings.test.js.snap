@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config pull connector-mappings' should be expected english 1`] = `
 "Usage: frodo config pull connector-mappings [options] [host] [realm] [username] [password]
 
-[Experimental] Export connector mappings.
+Export connector mappings.
 
 Arguments:
   host                             AM base URL, e.g.:

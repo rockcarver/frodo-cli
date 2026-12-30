@@ -1,0 +1,17 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo idm authentication reset "frodo idm authentication reset -d": should say what a reset of the IDM authentication configuration would change 1`] = `""`;
+
+exports[`frodo idm authentication reset "frodo idm authentication reset -d": should say what a reset of the IDM authentication configuration would change 2`] = `
+"Experimental feature in use: 'frodo idm authentication reset'. This feature may change without notice.
+Settings idm-authentication: would reset: rsFilter.staticUserMapping
+"
+`;
+
+exports[`frodo idm authentication reset "frodo idm authentication reset": should return the IDM authentication configuration to the default 1`] = `""`;
+
+exports[`frodo idm authentication reset "frodo idm authentication reset": should return the IDM authentication configuration to the default 2`] = `
+"Experimental feature in use: 'frodo idm authentication reset'. This feature may change without notice.
+Settings idm-authentication: reset: rsFilter.staticUserMapping
+"
+`;

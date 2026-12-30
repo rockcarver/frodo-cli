@@ -13,13 +13,16 @@ import { ALL_RENAMES } from '../utils/ConfigManagerRenames.js';
 
 /**
  * The commands outside the config tree that also read "no realm" as "every realm" and declare it with
- * `.usesRealm()`: the read-only security scan and the commands that compare with it.
+ * `.usesRealm()`: the security scan, the commands that compare with it, `security mitigate`, which changes what a
+ * scan of the same realms finds, and `security revert`, which puts those changes back.
  */
 const USES_REALM_OUTSIDE_THE_CONFIG_TREE = [
   'frodo security baseline create',
   'frodo security baseline diff',
   'frodo security baseline update',
   'frodo security describe',
+  'frodo security mitigate',
+  'frodo security revert',
   'frodo security scan',
 ];
 
@@ -62,9 +65,16 @@ const USES_REALM = [
   'frodo config pull oauth2-agents',
   'frodo config pull oauth-clients',
   'frodo config pull agents',
+  'frodo config pull raw',
+  'frodo config push agents',
   'frodo config push all-static',
   'frodo config push apps',
   'frodo config push authn',
+  'frodo config push authz-policies',
+  'frodo config push oauth-clients',
+  'frodo config push oauth2-agents',
+  'frodo config push org-privileges',
+  'frodo config push raw',
   'frodo config push oauth-cimd-profiles',
   'frodo config push journeys',
   'frodo config push password-policy',

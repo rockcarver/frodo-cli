@@ -71,7 +71,7 @@
  * (`/` is the root realm) of the agents and OAuth2 clients of each realm, which the fake serves the way
  * AM does and keeps in memory: the agent type list of the realm (`POST .../realm-config/agents?_action=getAllTypes`
  * answers the types the realm holds, and `AIAgent` too when FAKE_AM_AI_AGENTS_FILE is set), the list of one type (`GET .../agents/<AgentType>?_queryFilter=true`, the
- * objects as they are), a read of one (`GET .../agents/<AgentType>/<id>`, every property wrapped in
+ * objects as they are; `_pageSize=<n>` with `_pagedResultsCookie`, the offset of the next page, for one page of it), a read of one (`GET .../agents/<AgentType>/<id>`, every property wrapped in
  * `{ inherited, value }`, `404` for a missing id), a `PUT` (the body is stored without `_rev`; `201` for a
  * new id, `200` otherwise) and a `DELETE` of one (it removes the object and answers it, `404` for a missing id).
  * A realm or a type that the object does not name is answered by the routes after
@@ -161,7 +161,8 @@
  * (`GET /environment/variables/<id>`, `404` for an id that it does not hold), a `PUT` (the body is `{ valueBase64, description,
  * expressionType }`; it answers `200` with the variable, `loaded: false` as a tenant does for a value that is not applied yet, the
  * `expressionType` of the body only when the variable is new, as the tenant takes it on create only) and the action `POST /environment/variables/<id>?_action=setDescription` (the body
- * is `{ description }`; it answers `200` with an empty text). It wins over FAKE_AM_VARIABLES when both are set. The request log holds every
+ * is `{ description }`; it answers `200` with an empty text). A `DELETE` removes a variable and answers it (`404` for an id it
+ * does not hold). It wins over FAKE_AM_VARIABLES when both are set. The request log holds every
  * body, so a test sees what a command sent and in which order. A failing request is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_SERVICE_ACCOUNTS=<id,id,...> makes the read of one service account of
  * a cloud tenant (`GET /openidm/managed/svcacct/<id>`, what saving a connection
@@ -208,7 +209,8 @@
  * the fake serves as journeys that can be read and deleted: a read of one
  * (`.../authenticationtrees/trees/<journey>`) answers it with its nodes (`404` once it was
  * deleted), `DELETE` of it removes it and answers it as AM does (`200`, with its nodes),
- * and `DELETE .../authenticationtrees/nodes/<type>/<id>` answers `200`. The journeys are
+ * and `DELETE .../authenticationtrees/nodes/<type>/<id>` answers `200`; with FAKE_AM_JOURNEY_NODE_READS=1 a `GET` of
+ * a node by id answers its type (a scripted node with no script). The journeys are
  * listed too (`GET .../authenticationtrees/trees`, unless FAKE_AM_TREES answers the list).
  * FAKE_AM_NODES_FILE=<path> names a JSON object `{ "<node id>": "<node type>" }` of nodes that
  * no journey holds (orphaned nodes), served with the nodes of the journeys by node type
@@ -244,6 +246,9 @@
  * (it answers it with `200`; the provider is then gone for every realm, as the fake does not tell them apart).
  * The providers are kept in memory.
  * The failing answers come from FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_TOKEN_SCOPE=<scopes> is the `scope` that the token endpoint of the service-account journey answers with, as AM
+ * does: the library then refuses, without sending it, a request that needs a scope that is not in the list (without the
+ * option the answer names none, and every request is sent).
  * FAKE_AM_ACCESS_TOKEN=<text> is the `access_token` that the token endpoint of the service-account
  * journey answers with (default: `fake-service-account-token`). FAKE_AM_SESSION_TOKEN=<text> is
  * the `tokenId` that a plain login ends with (default: `fake-token`).
@@ -331,14 +336,22 @@
  * tenant without the endpoint. A write that must fail is made to fail by FAKE_AM_FAIL_REQUESTS: `{ "method": "PUT",
  * "path": "/properties/<property>" }` fails that one property and no other. The managed configuration itself is served,
  * stored and changed by FAKE_AM_IDM_ENTITIES_FILE above (`managed`, and `repo.ds` for a pull).
- * FAKE_AM_DIRECT_CONFIGURATION_FILE=<path> names a JSON object `{ apply?, states? }` that makes the
+ * FAKE_AM_DIRECT_CONFIGURATION_FILE=<path> names a JSON object `{ init?, apply?, abort?, states?, info?, features?, accountScopes? }` that makes the
  * fake serve the direct configuration session of a Cloud tenant, and the list of service account
  * scopes that a service account login reads (`GET /environment/scopes/service-accounts`, which
- * names the scopes of the session API). `PUT /environment/direct-configuration/session/init`
- * answers `{ editable: true }` and `.../abort` answers `{ editable: false }`; `.../apply` answers
- * `apply` (default `{ editable: false }`, as the real tenant does); `GET .../state` answers the next
- * entry of `states` (default `[{ editable: false }]`) and then the last one again, so a test scripts
- * the statuses a wait polls through. The request log holds every call. Without the option the whole
+ * names the scopes of the session API). The answers have the shape of the tenant,
+ * `{ percentComplete, status }`, with no `editable`: `PUT /environment/direct-configuration/session/init`
+ * answers `init` (default `SESSION_INITIALISING`), `.../apply` answers `apply` (default
+ * `SESSION_APPLYING`) and `.../abort` answers `abort` (default `SESSION_ABORTING`); `GET .../state`
+ * answers the next entry of `states` (default `[{ percentComplete: 100, status: 'NO_SESSION' }]`)
+ * and then the last one again, so a test scripts the statuses a wait polls through. `GET /environment/info` answers `info` and
+ * `GET /environment/feature` answers `{ result: features }` when they are given (a tenant without
+ * them answers 404). `accountScopes` is the list of scopes of the service account: the token
+ * request of a service account is then answered as the platform answers it, `400 invalid_scope`
+ * with the scopes that the account lacks, or the token with the scopes that were asked for (a
+ * token that was asked for with `fr:idc:feature:read` ends with `.feature-read`, so a test sees
+ * which request used which; one without `fr:am:*` ends with `.no-am`, and the server version,
+ * which needs a session, is refused to it with `403`). The request log holds every call. Without the option the whole
  * session API answers 404.
  * FAKE_AM_PROMOTION_FILE=<path> names a JSON object that makes the fake serve the environment promotion API of
  * a Cloud tenant (`/environment/promotion/...`, and the service account scopes that a service account login
@@ -387,7 +400,7 @@
  * FAKE_AM_ANSWER_REQUESTS=<JSON> names an array `[{ "method": "GET", "path": "<URL fragment>", "status": 200, "body": <any JSON>,
  * "text": "<raw text>", "nth": 2 }]` of requests that the fake answers with what the entry says instead of what it serves: the
  * status (default `200`) and either the JSON value `body` (`null` and `[]` included) or the raw `text` as it is (`""` is an answer
- * with no body at all). `nth` makes only the n-th matching request get that answer, as in FAKE_AM_FAIL_REQUESTS, which is checked
+ * with no body at all). `headers` adds response headers to a `text` answer (a redirect needs its `location`). `nth` makes only the n-th matching request get that answer, as in FAKE_AM_FAIL_REQUESTS, which is checked
  * before it. It is for the answers a real tenant should not give and that a command must still survive: an empty answer, one that
  * is not an object, a `403` with the text of the platform.
  * FAKE_AM_CSP_FILE=<path> names a JSON object `{ "enforced": { ... }, "report-only": { ... } }` (the content security policies of a Cloud
@@ -525,6 +538,7 @@ const promotion = promotionScript && {
 };
 const emptyCollections = process.env.FAKE_AM_EMPTY_COLLECTIONS === '1';
 const acceptWrites = process.env.FAKE_AM_ACCEPT_WRITES === '1';
+const idmConfigWrites = process.env.FAKE_AM_IDM_CONFIG_WRITES === '1';
 const logApiKeys = readJson(process.env.FAKE_AM_LOG_API_KEYS_FILE);
 const logEvents = readJson(process.env.FAKE_AM_LOG_EVENTS_FILE);
 const oauth2Clients = (process.env.FAKE_AM_OAUTH2_CLIENTS ?? '')
@@ -676,6 +690,8 @@ function wrapCimdProfile(profile) {
   }
   return wrapped;
 }
+// a GET of a node of FAKE_AM_JOURNEYS_FILE answers it, else it is a node that the tenant does not have
+const journeyNodeReads = process.env.FAKE_AM_JOURNEY_NODE_READS === '1';
 const enforceJourneyReferences =
   process.env.FAKE_AM_ENFORCE_JOURNEY_REFERENCES === '1';
 /** The value of a setting that is plain or wrapped as `{ inherited, value }`. */
@@ -1122,10 +1138,18 @@ function serveAgentCollections(req, body, send) {
   if (!objects) return false;
   const index = id ? objects.findIndex(({ _id }) => _id === id) : -1;
   if (!id && req.method === 'GET' && searchParams.get('_queryFilter')) {
-    send(
-      200,
-      page(objects.map((object) => ({ ...object, _type: typeOf(type) })))
-    );
+    // with `_pageSize` one page, and the offset of the next one as its cookie
+    const size = Number(searchParams.get('_pageSize')) || objects.length;
+    const start = Number(searchParams.get('_pagedResultsCookie')) || 0;
+    const end = start + size;
+    send(200, {
+      ...page(
+        objects
+          .slice(start, end)
+          .map((object) => ({ ...object, _type: typeOf(type) }))
+      ),
+      pagedResultsCookie: end < objects.length ? String(end) : null,
+    });
   } else if (id && req.method === 'GET') {
     send(
       index < 0 ? 404 : 200,
@@ -1878,6 +1902,7 @@ const server = http.createServer((req, res) => {
       if (answering.text !== undefined) {
         res.writeHead(answering.status ?? 200, {
           'content-type': 'application/json',
+          ...answering.headers,
         });
         return res.end(answering.text);
       }
@@ -1924,10 +1949,41 @@ const server = http.createServer((req, res) => {
           error_description: process.env.FAKE_AM_GRANT_ERROR,
         });
       }
+      const accountScopes = directConfiguration?.accountScopes;
+      if (accountScopes && body.includes('client_id=service-account')) {
+        const asked = (new URLSearchParams(body).get('scope') ?? '')
+          .split(' ')
+          .filter(Boolean);
+        const unsupported = asked.filter(
+          (scope) => !accountScopes.includes(scope)
+        );
+        if (unsupported.length > 0 || asked.length === 0) {
+          return send(400, {
+            error: 'invalid_scope',
+            error_description: asked.length
+              ? `Unsupported scope for service account: ${unsupported.join(',')}`
+              : 'Unknown/invalid scope(s)',
+          });
+        }
+        return send(200, {
+          access_token: [
+            accessToken,
+            ...(asked.includes('fr:idc:feature:read') ? ['feature-read'] : []),
+            ...(asked.includes('fr:am:*') ? [] : ['no-am']),
+          ].join('.'),
+          token_type: 'Bearer',
+          expires_in: 3600,
+          scope: asked.join(' '),
+        });
+      }
       return send(200, {
         access_token: accessToken,
         token_type: 'Bearer',
         expires_in: 3600,
+        // a real token names its scopes, and the library refuses, before it sends it, a request that needs another
+        ...(process.env.FAKE_AM_TOKEN_SCOPE
+          ? { scope: process.env.FAKE_AM_TOKEN_SCOPE }
+          : {}),
       });
     }
     if (serveAiAgents(req, body, send)) return;
@@ -1957,17 +2013,43 @@ const server = http.createServer((req, res) => {
           },
         ]);
       }
+      if (
+        req.method === 'GET' &&
+        route === '/environment/info' &&
+        directConfiguration.info
+      ) {
+        return send(200, directConfiguration.info);
+      }
+      if (
+        req.method === 'GET' &&
+        route === '/environment/feature' &&
+        directConfiguration.features
+      ) {
+        return send(200, { result: directConfiguration.features });
+      }
+      const starting = (status) => ({ percentComplete: 0, status });
       if (req.method === 'PUT' && route === `${session}init`) {
-        return send(200, { editable: true });
+        return send(
+          200,
+          directConfiguration.init ?? starting('SESSION_INITIALISING')
+        );
       }
       if (req.method === 'PUT' && route === `${session}apply`) {
-        return send(200, directConfiguration.apply ?? { editable: false });
+        return send(
+          200,
+          directConfiguration.apply ?? starting('SESSION_APPLYING')
+        );
       }
       if (req.method === 'PUT' && route === `${session}abort`) {
-        return send(200, { editable: false });
+        return send(
+          200,
+          directConfiguration.abort ?? starting('SESSION_ABORTING')
+        );
       }
       if (req.method === 'GET' && route === `${session}state`) {
-        const states = directConfiguration.states ?? [{ editable: false }];
+        const states = directConfiguration.states ?? [
+          { percentComplete: 100, status: 'NO_SESSION' },
+        ];
         const answer =
           states[Math.min(directConfigurationStateReads, states.length - 1)];
         directConfigurationStateReads += 1;
@@ -2371,6 +2453,11 @@ const server = http.createServer((req, res) => {
             ? send(200, held)
             : send(404, { code: 404, message: 'not found' });
         }
+        if (req.method === 'DELETE') {
+          if (!held) return send(404, { code: 404, message: 'not found' });
+          variableStore.splice(variableStore.indexOf(held), 1);
+          return send(200, held);
+        }
         if (req.method === 'PUT') {
           let posted;
           try {
@@ -2678,8 +2765,22 @@ const server = http.createServer((req, res) => {
             });
           }
           journeys.delete(id);
+          // a journey that the store holds too is gone from it, so that a read back finds none
+          journeyStore?.get(realmOfRequest)?.trees.delete(id);
         }
         return send(200, treeOf(id, nodes));
+      }
+      if (journeyNodeReads && nodeRoute && req.method === 'GET') {
+        const id = decodeURIComponent(nodeRoute[1]);
+        const [, type] = allNodes().find(([nodeId]) => nodeId === id) ?? [];
+        return type
+          ? send(200, {
+              _id: id,
+              _type: { _id: type, name: type, collection: true },
+              // a scripted node names a script; this one names none
+              ...(type === 'ScriptedDecisionNode' ? { script: '[Empty]' } : {}),
+            })
+          : send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
       }
       if (nodeRoute && req.method === 'DELETE') {
         orphanNodes?.delete(decodeURIComponent(nodeRoute[1]));
@@ -2878,6 +2979,10 @@ const server = http.createServer((req, res) => {
       if (req.method === 'GET' && idmConfig[name] !== undefined) {
         return send(200, idmConfig[name]);
       }
+      if (req.method === 'PUT' && idmConfigWrites) {
+        idmConfig[name] = JSON.parse(body);
+        return send(200, idmConfig[name]);
+      }
       return send(500, {
         code: 500,
         reason: 'Internal Server Error',
@@ -3046,6 +3151,17 @@ const server = http.createServer((req, res) => {
       });
     }
     if (req.url.includes('/json/serverinfo')) {
+      if (
+        directConfiguration?.accountScopes &&
+        req.url.includes('/serverinfo/version') &&
+        req.headers.authorization?.endsWith('.no-am')
+      ) {
+        return send(403, {
+          code: 403,
+          reason: 'Forbidden',
+          message: 'No session for request',
+        });
+      }
       return send(200, {
         cookieName: 'iPlanetDirectoryPro',
         realm: '/',

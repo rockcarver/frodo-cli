@@ -26,8 +26,10 @@ Options:
   --allow-failures   Report operations that fail, but still exit with code 0.
                      Without this option the command runs every operation,
                      prints a summary of what failed and exits with code 1.
-  -i, --app-id <id>  OAuth2 client id/name. If specified, -a cannot be used.
-                     (pick from OAuth2 client)
+  -d, --dry-run      Show which OAuth2 clients would be deleted and delete
+                     nothing.
+  -i, --app-id <id>  OAuth2 client id/name. Cannot be used with -a. (pick from
+                     OAuth2 client)
   -y, --yes          Do not ask for confirmation before deleting all OAuth2
                      clients. Required with -a when there is no terminal.
   -h, --help         Help

@@ -8,7 +8,13 @@ import {
   type OAuth2ClientImportOptions,
   type Readable,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
+import {
+  previewDeleteAll,
+  previewDeleteOne,
+} from '../utils/operation/DeletePreview';
 import { importItemsOfFile } from '../utils/operation/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
@@ -27,13 +33,8 @@ import {
 } from '../utils/terminal/Console';
 import { formatOptionalStringArray } from './utils/ArrayFormat.js';
 
-const {
-  getTypedFilename,
-  titleCase,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-} = frodo.utils;
+const { getTypedFilename, titleCase, getFilePath, getWorkingDirectory } =
+  frodo.utils;
 const {
   readOAuth2Clients,
   exportOAuth2Client,
@@ -383,6 +384,7 @@ export async function importOAuth2ClientsFromFiles(
   for (const file of files) {
     let fileData: OAuth2ClientExportInterface;
     try {
+      refuseImportLinkOut(file);
       fileData = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (error) {
       printError(error);
@@ -436,6 +438,48 @@ export async function deleteOauth2ClientById(
   return false;
 }
 
+/** Whether a listed client is refused, for the delete and for its preview. */
+function refuseListedClient(run: OperationRun, clientId: string): boolean {
+  return refuseListedId({
+    run,
+    subject: 'OAuth2 client',
+    listedId: clientId,
+    label: printable(clientId),
+    where: ` in realm '${printable(state.getRealm())}'`,
+  });
+}
+
+/**
+ * Preview the delete of all oauth2 clients
+ * @param {boolean} allowFailures the value of `--allow-failures`. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewDeleteOauth2Clients(
+  allowFailures = false
+): Promise<boolean> {
+  return previewDeleteAll({
+    kind: 'OAuth2 client',
+    plural: 'OAuth2 clients',
+    read: () => readOAuth2Clients(),
+    nameOf: (client) => client._id,
+    refuse: (run, client) => refuseListedClient(run, client._id),
+    allowFailures,
+  });
+}
+
+/**
+ * Preview the delete of one oauth2 client
+ * @param {string} clientId client id
+ * @returns {Promise<boolean>} true if the client is there, false otherwise
+ */
+export async function previewDeleteOauth2Client(
+  clientId: string
+): Promise<boolean> {
+  return previewDeleteOne('OAuth2 client', clientId, () =>
+    frodo.oauth2oidc.client.readOAuth2Client(clientId)
+  );
+}
+
 /**
  * Delete all oauth2 clients. A client whose listed id is not a plain name is refused and no request is sent for it; the
  * others are deleted, and one summary names the clients that failed.
@@ -457,17 +501,7 @@ export async function deleteOauth2Clients(
       // the id is put into the path of the delete as the tenant listed it (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
       // an id selector is a plain name in every command): a client whose id is not a plain name is a failed item, and no
       // request is sent for it
-      if (
-        refuseListedId({
-          run,
-          subject: 'OAuth2 client',
-          listedId: client._id,
-          label: printable(client._id),
-          where: ` in realm '${printable(state.getRealm())}'`,
-        })
-      ) {
-        continue;
-      }
+      if (refuseListedClient(run, client._id)) continue;
       await run.run(printable(client._id), async () => {
         await deleteOAuth2Client(client._id);
       });

@@ -1,0 +1,8 @@
+{
+  "default": {
+    "domains": []
+  },
+  "keep": [],
+  "scope": "global",
+  "type": "cookie-domains"
+}

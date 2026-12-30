@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportEmailTemplates } from '../../../configManagerOps/FrConfigEmailTemplatesOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerExportEmailTemplates } from '../../../ops/configManager/FrConfigEmailTemplatesOps';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';

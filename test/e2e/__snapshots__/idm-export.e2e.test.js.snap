@@ -4237,7 +4237,14 @@ exports[`frodo idm export "frodo idm export --no-extract --all-separate --no-met
       },
       "security": {
         "fileBasedTrustManagerFile": "&{openidm.truststore.location}",
-        "fileBasedTrustManagerPassword": "changeit",
+        "fileBasedTrustManagerPassword": {
+          "$frodoSecret": {
+            "algorithm": "scrypt-aes-256-gcm",
+            "keyId": "<key id>",
+            "value": "<encrypted>",
+            "version": 2,
+          },
+        },
         "fileBasedTrustManagerType": "JKS",
         "keyManager": "none",
         "trustManager": "file",
@@ -30835,7 +30842,14 @@ exports[`frodo idm export "frodo idm export -AD idmTestDir5 -m forgeops": should
       },
       "security": {
         "fileBasedTrustManagerFile": "&{openidm.truststore.location}",
-        "fileBasedTrustManagerPassword": "changeit",
+        "fileBasedTrustManagerPassword": {
+          "$frodoSecret": {
+            "algorithm": "scrypt-aes-256-gcm",
+            "keyId": "<key id>",
+            "value": "<encrypted>",
+            "version": 2,
+          },
+        },
         "fileBasedTrustManagerType": "JKS",
         "keyManager": "none",
         "trustManager": "file",
@@ -30893,11 +30907,25 @@ exports[`frodo idm export "frodo idm export -AD idmTestDir5 -m forgeops": should
         "internal/user": [
           {
             "id": "openidm-admin",
-            "password": "&{openidm.admin.password|openidm-admin}",
+            "password": {
+              "$frodoSecret": {
+                "algorithm": "scrypt-aes-256-gcm",
+                "keyId": "<key id>",
+                "value": "<encrypted>",
+                "version": 2,
+              },
+            },
           },
           {
             "id": "anonymous",
-            "password": "anonymous",
+            "password": {
+              "$frodoSecret": {
+                "algorithm": "scrypt-aes-256-gcm",
+                "keyId": "<key id>",
+                "value": "<encrypted>",
+                "version": 2,
+              },
+            },
           },
           {
             "id": "idm-provisioning",
@@ -59845,7 +59873,14 @@ exports[`frodo idm export "frodo idm export -xAD idmTestDir6 -m forgeops": shoul
       },
       "security": {
         "fileBasedTrustManagerFile": "&{openidm.truststore.location}",
-        "fileBasedTrustManagerPassword": "changeit",
+        "fileBasedTrustManagerPassword": {
+          "$frodoSecret": {
+            "algorithm": "scrypt-aes-256-gcm",
+            "keyId": "<key id>",
+            "value": "<encrypted>",
+            "version": 2,
+          },
+        },
         "fileBasedTrustManagerType": "JKS",
         "keyManager": "none",
         "trustManager": "file",
@@ -59903,11 +59938,25 @@ exports[`frodo idm export "frodo idm export -xAD idmTestDir6 -m forgeops": shoul
         "internal/user": [
           {
             "id": "openidm-admin",
-            "password": "&{openidm.admin.password|openidm-admin}",
+            "password": {
+              "$frodoSecret": {
+                "algorithm": "scrypt-aes-256-gcm",
+                "keyId": "<key id>",
+                "value": "<encrypted>",
+                "version": 2,
+              },
+            },
           },
           {
             "id": "anonymous",
-            "password": "anonymous",
+            "password": {
+              "$frodoSecret": {
+                "algorithm": "scrypt-aes-256-gcm",
+                "keyId": "<key id>",
+                "value": "<encrypted>",
+                "version": 2,
+              },
+            },
           },
           {
             "id": "idm-provisioning",

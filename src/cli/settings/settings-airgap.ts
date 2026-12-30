@@ -1,8 +1,8 @@
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoStubCommand } from '../FrodoCommand';
+import DescribeCmd from './settings-airgap-describe';
 import DisableCmd from './settings-airgap-disable';
 import EnableCmd from './settings-airgap-enable';
-import ShowCmd from './settings-airgap-show';
 
 export default function setup() {
   const program = new FrodoStubCommand('airgap')
@@ -14,14 +14,16 @@ export default function setup() {
       'after',
       `Usage Examples:\n` +
         `  Show the effective state and its source:\n` +
-        c.command(`  $ frodo settings airgap show\n`) +
+        c.command(`  $ frodo settings airgap describe\n`) +
         `  Enable air-gapped mode:\n` +
         c.command(`  $ frodo settings airgap enable\n`) +
         `  Disable the air-gap setting (FRODO_AIRGAPPED can still enable it):\n` +
         c.command(`  $ frodo settings airgap disable\n`)
     );
 
-  program.addCommand(ShowCmd().name('show'));
+  program.addCommand(
+    DescribeCmd().name('describe').withAlias('show', 'transition')
+  );
   program.addCommand(EnableCmd().name('enable'));
   program.addCommand(DisableCmd().name('disable'));
   return program;

@@ -53,8 +53,6 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
 const ALIAS_NOTICE =
   "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
-const experimental = (command) =>
-  `Experimental feature in use: '${command}'. This feature may change without notice.\n`;
 
 /** The requests of a login and a logout: what a run sends before and after its own work. */
 const LOGIN =
@@ -548,7 +546,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([get(type)]);
             expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
             // nothing else is made: no other file, no temporary file left behind
@@ -569,7 +567,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(ALIAS_NOTICE + experimental(PULL));
+            expect(stderr).toBe(ALIAS_NOTICE);
             expect(requestsOf(started)).toEqual([get(type)]);
             expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
           },
@@ -695,7 +693,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PUSH));
+            expect(stderr).toBe('');
             expect(requestsOf(started)).toEqual([put(type)]);
             expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
             // the push does not change the folder
@@ -718,7 +716,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
 
             expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toBe(ALIAS_NOTICE + experimental(PUSH));
+            expect(stderr).toBe(ALIAS_NOTICE);
             expect(requestsOf(started)).toEqual([put(type)]);
             expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
           },
@@ -1161,7 +1159,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
           );
           const pushed = await push(type, started);
           expect(pushed.code).toBe(0);
-          expect(pushed.stderr).toBe(experimental(PUSH));
+          expect(pushed.stderr).toBe('');
           expect(requestsOf(started)).toEqual([get(type), put(type)]);
           expect(bodiesOf(started)).toEqual([
             { _id: type.id, note: 'a ${T_TEXT} b', price: '$5 {x}' },
@@ -1236,8 +1234,8 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
       (type) => [type.command, type]
     )
   )('%s: the first line of an error', (_command, type) => {
-    /** The lines of a failed run, without the line that says that the feature is experimental. */
-    const linesOf = (stderr) => stderr.split('\n').slice(1);
+    /** The lines of a failed run. */
+    const linesOf = (stderr) => stderr.split('\n');
 
     it(
       'pull: the tenant refuses the read, and the first line says what was being exported',
@@ -1307,9 +1305,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
 
           expect(code).toBe(0);
           expect(stdout).toBe('');
-          expect(stderr).toBe(
-            experimental(`frodo config pull ${type.command}`)
-          );
+          expect(stderr).toBe('');
           expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
           expect(fs.statSync(fileOf(type)).mode & 0o777).toBe(0o444);
           expect(listing(work)).toEqual([type.file]);
@@ -1449,17 +1445,22 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
 
       // before: the name was looked up as the disk looks it up, so a folder or a file under another spelling was read and sent
       itOnCaseFoldingDisk.each([
+        // the folder of these types is the first folder of the path, which the reader of the command line refuses in
+        // another spelling; a file in another spelling is not the file
         [
           'a folder under another spelling',
           (one) => [one.folder.toUpperCase(), one.file.split('/')[1]],
+          (one) =>
+            `The folder '${one.folder.toUpperCase()}' is spelled otherwise than '${one.folder}', which is what is read: rename it.`,
         ],
         [
           'a file under another spelling',
           (one) => [one.folder, one.file.split('/')[1].toUpperCase()],
+          (one) => `The file ${one.file} does not exist.`,
         ],
       ])(
         'push: %s is not read, and nothing is sent',
-        async (_label, spelling) => {
+        async (_label, spelling, said) => {
           const started = await tenant(type, { entity: null });
           const [folder, name] = spelling(type);
           fs.mkdirSync(path.join(work, folder), { recursive: true });
@@ -1470,7 +1471,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
           expect(code).toBe(1);
           expect(stdout).toBe('');
           expect(headers(stderr, header)).toBe(1);
-          expect(stderr).toContain(`The file ${type.file} does not exist.`);
+          expect(stderr).toContain(said(type));
           noStack(stderr);
           expect(requestsOf(started)).toEqual([]);
         },

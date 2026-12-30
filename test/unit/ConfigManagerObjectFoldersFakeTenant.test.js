@@ -303,6 +303,26 @@ for (const spec of Object.values(SPECS)) {
     isNodes ? '/json/node-designer/node-type' : `/openidm/config/${spec.idOf(name)}`;
   const writeMethod = (name) => (isNodes ? 'POST' : 'PUT');
 
+  if (isEndpoints) {
+    // in an environment with Identity Governance (the fake tenant that holds workflows is one) its endpoints are built in
+    // and are not pulled (frodo-lib 5.0.0-93)
+    const governed = {
+      world: worldOf(spec, [first]).concat(spec.tenant('iga-api')),
+      fake: { igaWorkflows: [] },
+    };
+    SCENARIOS.push(
+      {
+        id: `${k} pull: an endpoint of Identity Governance is left out`,
+        args: ['pull', k],
+        ...governed,
+      },
+      {
+        id: `${k} pull: an endpoint of Identity Governance that is named`,
+        args: ['pull', k, '-i', 'iga-api'],
+        ...governed,
+      }
+    );
+  }
   // the pull
   SCENARIOS.push(
     { id: `${k} pull: every object`, args: ['pull', k] },

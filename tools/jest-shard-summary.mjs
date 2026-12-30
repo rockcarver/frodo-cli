@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // One line for the step summary of a `Test` shard in .github/workflows/pipeline.yml:
 // how long Jest took, how much suite time it ran, and what tools/TimingSequencer.cjs
-// expected for this shard, so that a maintainer can see how well the four shards
-// are balanced without opening the logs. docs/PIPELINE.md, "Test".
+// expected for this shard, so that a maintainer can see how well the shards are
+// balanced without opening the logs. docs/PIPELINE.md, "Test".
 //
 //   node tools/jest-shard-summary.mjs <jest --json file> [<TIMING_SEQUENCER_REPORT file>]
 //

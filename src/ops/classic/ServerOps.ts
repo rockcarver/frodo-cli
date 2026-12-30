@@ -7,6 +7,9 @@ import {
   type ServerImportOptions,
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedJsonData } from '../../utils/Config';
+import { saveJsonToFile } from '../../utils/configtree/ExportFiles';
+import { refuseLinksOutBelow } from '../../utils/configtree/TreeLinks';
+import { nameInStem } from '../../utils/ConfigTreePath';
 import {
   countItems,
   recordImportOfFile,
@@ -22,13 +25,8 @@ import {
   updateProgressIndicator,
 } from '../../utils/terminal/Console';
 
-const {
-  getTypedFilename,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-  readFiles,
-} = frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory, readFiles } =
+  frodo.utils;
 
 const {
   readServers,
@@ -296,6 +294,8 @@ export async function importServersFromFiles(
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'server', allowFailures });
   try {
+    // every file below the directory is read: none through a link that leads out of it
+    refuseLinksOutBelow(getWorkingDirectory(), getWorkingDirectory());
     const files = (await readFiles(getWorkingDirectory())).filter(
       (f) =>
         f.path.endsWith('.server.json') &&
@@ -421,10 +421,11 @@ export function saveServersToFiles(
       const saveServer = () => {
         if (extract) {
           // Save server properties separately in their own directories
+          const folder = nameInStem(serverId, '');
           for (const [name, props] of Object.entries(server.properties)) {
             server.properties[name] = extractDataToFile(
               props,
-              `${serverId}/${getTypedFilename(name, 'properties.server')}`,
+              `${folder}/${getTypedFilename(name, 'properties.server')}`,
               relativeDirectory
             );
           }

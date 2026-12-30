@@ -1,11 +1,13 @@
 import { Option } from 'commander';
-import { configManagerImportScripts } from '../../../configManagerOps/FrConfigScriptOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportScripts } from '../../../ops/configManager/FrConfigScriptOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
 import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
+import { withOptionAlias } from '../../OptionAlias';
 import { selectorOption } from '../../SelectorOption';
 
 export default function setup() {
@@ -27,9 +29,12 @@ export default function setup() {
       ).conflicts(['scriptId'])
     )
     .addOption(
-      new Option(
-        '--filenameFilter <filenameFilter>',
-        'Filename Filter (combine multiples using comma, use ~ prefix on entry for wildcard match)'
+      withOptionAlias(
+        new Option(
+          '--filename-filter <filenameFilter>',
+          'Filename Filter (combine multiples using comma, use ~ prefix on entry for wildcard match).'
+        ),
+        ['--filenameFilter']
       )
     );
 
@@ -62,6 +67,10 @@ export default function setup() {
 
     const getTokensIsSuccessful = await getTokens();
     if (!getTokensIsSuccessful) {
+      process.exitCode = 1;
+      return;
+    }
+    if (refusesRootRealmOfCloud(realmOfRun(command, realm), 'scripts')) {
       process.exitCode = 1;
       return;
     }

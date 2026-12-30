@@ -1,7 +1,13 @@
+import { randomBytes } from 'node:crypto';
+
 export default async () => {
   process.env.TZ = 'UTC';
+  // An export encrypts the secrets it holds with this key, a new one for each run. Without it every export test would
+  // make a master key file where the tests look for one, and a developer's own key would be read.
+  process.env.FRODO_EXPORT_KEY = randomBytes(32).toString('base64');
   process.env.LANG = 'en-US';
   process.env.FRODO_NO_CACHE = 'true';
+  process.env.FRODO_NO_UPDATE_CHECK = '1';
   // Every CLI the tests start (the children inherit this) runs without Node's
   // compile cache: a start with a fresh HOME would pay for filling a cache that
   // nothing uses again, and write it into the HOME. The tests of the cache itself

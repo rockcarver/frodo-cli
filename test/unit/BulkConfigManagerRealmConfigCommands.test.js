@@ -7,8 +7,8 @@ import { Command } from 'commander';
  * 0040 asks of a command that handles several items: each one adds the shared
  * `--allow-failures` option (`.multiOp()`), hands its value to the ops
  * function, and exits 1 when the ops function reports a failure or when the
- * login fails. What the ops functions do is covered by
- * BulkConfigManagerRealmConfigFailures.test.js.
+ * login fails. What the ops functions do is covered by the
+ * tests of each command, for `oauth2-agents` by ConfigManagerAgentsSplitFakeTenant.test.js.
  */
 
 const DEFAULT_REALM_KEY = '__default__realm__';
@@ -35,11 +35,15 @@ const OPS = {
     'configManagerImportOrgPrivileges',
   ],
 };
+const folderOf = (module) =>
+  module === 'FrConfigOauth2AgentOps'
+    ? 'configManagerOps'
+    : 'ops/configManager';
 const ops = {};
 for (const [module, names] of Object.entries(OPS)) {
   ops[module] = Object.fromEntries(names.map((name) => [name, jest.fn()]));
   jest.unstable_mockModule(
-    `../../src/configManagerOps/${module}`,
+    `../../src/${folderOf(module)}/${module}`,
     () => ops[module]
   );
 }
@@ -92,6 +96,14 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
+// the realm checks of the commands are proven against a fake tenant (ConfigRealmArgumentFakeTenant)
+jest.unstable_mockModule('../../src/ops/configManager/RealmRefusal', () => ({
+  refusesFileWithoutRealm: () => false,
+  refusesRootRealmOfCloud: () => false,
+  refusesRootRealmOrgPrivileges: async () => false,
+  refusesUnknownRealm: async () => false,
+  realmsToTellApart: async () => [],
+}));
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),
@@ -134,7 +146,7 @@ const COMMANDS = [
     file: 'config-manager-push/config-manager-push-authz-policies',
     fn: 'configManagerImportAuthzPolicies',
     options: {},
-    args: (allowFailures) => [allowFailures],
+    args: (allowFailures) => [allowFailures, 'alpha'],
   },
   {
     name: 'config-manager pull journeys',
@@ -182,7 +194,7 @@ const COMMANDS = [
     file: 'config-manager-push/config-manager-push-oauth2-agents',
     fn: 'configManagerImportAgents',
     options: {},
-    args: (allowFailures) => [allowFailures],
+    args: (allowFailures) => [allowFailures, 'both', 'alpha'],
   },
   {
     name: 'config-manager pull org-privileges (one realm)',
@@ -201,11 +213,29 @@ const COMMANDS = [
     args: (allowFailures) => [undefined, allowFailures, undefined],
   },
   {
+    name: 'config-manager push org-privileges (one realm)',
+    file: 'config-manager-push/config-manager-push-org-privileges',
+    fn: 'configManagerImportOrgPrivileges',
+    options: {},
+    args: (allowFailures) => [
+      undefined,
+      allowFailures,
+      { yes: undefined, dryRun: undefined },
+      'alpha',
+    ],
+  },
+  {
     name: 'config-manager push org-privileges (all realms)',
     file: 'config-manager-push/config-manager-push-org-privileges',
     fn: 'configManagerImportOrgPrivileges',
     options: {},
-    args: (allowFailures) => [undefined, allowFailures],
+    realm: DEFAULT_REALM_KEY,
+    args: (allowFailures) => [
+      undefined,
+      allowFailures,
+      { yes: undefined, dryRun: undefined },
+      DEFAULT_REALM_KEY,
+    ],
   },
 ];
 
@@ -304,7 +334,14 @@ describe('config-manager push org-privileges -n', () => {
     });
     expect(
       ops.FrConfigOrgPrivilegesOps.configManagerImportOrgPrivileges.mock.calls
-    ).toEqual([['alphaOrgPrivileges', true]]);
+    ).toEqual([
+      [
+        'alphaOrgPrivileges',
+        true,
+        { yes: undefined, dryRun: undefined },
+        'alpha',
+      ],
+    ]);
     expect(process.exitCode).toBe(0);
 
     ops.FrConfigOrgPrivilegesOps.configManagerImportOrgPrivileges.mockResolvedValue(

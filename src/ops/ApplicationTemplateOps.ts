@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
 import { isAirGappedError } from '../utils/advice/AirGapHint';
+import { saveTextToFile } from '../utils/configtree/ExportFiles';
 import {
   catalogOptionsOf,
   type CatalogChannel,
@@ -45,7 +46,7 @@ const {
   readTemplate: readTemplateInLibrary,
 } = frodo.app.template;
 
-const { getFilePath, saveTextToFile } = frodo.utils;
+const { getFilePath } = frodo.utils;
 
 /** The catalog of the library together with what is known about it. */
 type CatalogResult = Awaited<ReturnType<typeof readCatalog>>;

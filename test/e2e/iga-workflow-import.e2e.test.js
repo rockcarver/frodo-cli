@@ -3,7 +3,7 @@
 /*
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga workflow import -i testWorkflow1 -f test/e2e/exports/all/allWorkflows.workflow.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga workflow import --workflow-id testWorkflow1 --file test/e2e/exports/all/allWorkflows.workflow.json --no-deps
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga workflow import -f test/e2e/exports/all/allWorkflows.workflow.json --no-deps
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_f_no-deps frodo iga workflow import -y -f test/e2e/exports/all/allWorkflows.workflow.json --no-deps
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga workflow import -af test/e2e/exports/all/allWorkflows.workflow.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga workflow import --all --file test/e2e/exports/all/allWorkflows.workflow.json --no-deps
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga workflow import -AD test/e2e/exports/all-separate/iga/global/workflow
@@ -74,8 +74,10 @@ describe(`frodo iga workflow import`, () => {
   });
 
   test(`"frodo iga workflow import -f ${allWorkflowsExport} --no-deps": should import first workflow from the file "${allWorkflowsExport}"`, async () => {
-    const CMD = `frodo iga workflow import -f ${allWorkflowsExport} --no-deps`;
-    await testSuccess(CMD, igaEnv);
+    // -y, under the name of the recording: without it the command reads the request forms and their assignments before it
+    // writes, to say which assignments the import would remove, and the recording holds no such reads
+    const CMD = `frodo iga workflow import -y -f ${allWorkflowsExport} --no-deps`;
+    await testSuccess(CMD, { ...igaEnv, env: { ...igaEnv.env, FRODO_TEST_NAME: '0_f_no-deps' } });
   });
 
   // TODO: Record tests (unable to get these passing after recording due to missing recordings, seems like polly is failing to save certain requests when handling dependencies)

@@ -12,7 +12,7 @@ const {
 
 /**
  * `frodo settings defaults` and a `yes`, `force` or `ignoreEncryptedSecrets`
- * that an older version saved (frodo-cli#1668), or one of the seven attributes
+ * that an older version saved (frodo-cli#1668), or one of the attributes
  * that change what a run does to a tenant or its connection
  * (https://github.com/rockcarver/frodo-cli/issues/1673). The entry stays in
  * ~/.frodo/Defaults.json and is never applied (DefaultsStore.test.ts,
@@ -92,7 +92,7 @@ suite('frodo settings defaults lists an entry that is never applied', () => {
     expect(lines.filter((line) => line.includes(NOTE))).toHaveLength(3);
   });
 
-  it('marks the seven options with a tenant effect as ignored, with their own note and whatever the value is', () => {
+  it('marks the options with a tenant effect as ignored, with their own note and whatever the value is', () => {
     const result = frodoDefaults([]);
     const lines = (result.stdout + result.stderr).split('\n');
     expect(result.status).toBe(0);
@@ -128,6 +128,43 @@ suite('frodo settings defaults lists an entry that is never applied', () => {
     const { 'frodo saml cot delete': cleared, ...others } = before;
     expect(cleared).toBeDefined();
     expect(stored()).toEqual(others);
+  });
+
+  it('does not print a secret that an earlier version saved, and says that it is ignored', () => {
+    fs.writeFileSync(
+      path.join(home, '.frodo', 'Defaults.json'),
+      JSON.stringify({
+        'frodo esv secret create': { value: 'made-up-secret-value' },
+        'frodo mcp server start': { mcpAuthToken: 'made-up-server-token' },
+        'frodo journey list': {
+          passphrase: 'made-up-passphrase',
+          env: { PASSWORD: 'made-up-placeholder-value' },
+          long: true,
+        },
+        'frodo esv variable create': { value: 'made-up-variable-value' },
+      })
+    );
+    const result = frodoDefaults([]);
+    const text = result.stdout + result.stderr;
+    const lines = text.split('\n');
+    const secretNote = '(ignored: a secret is never applied as a default)';
+
+    expect(result.status).toBe(0);
+    for (const secret of [
+      'made-up-secret-value',
+      'made-up-server-token',
+      'made-up-passphrase',
+      'made-up-placeholder-value',
+    ]) {
+      expect(text).not.toContain(secret);
+    }
+    expect(lines).toContain(`  value = ******** ${secretNote}`);
+    expect(lines).toContain(`  mcpAuthToken = ******** ${secretNote}`);
+    expect(lines).toContain(`  passphrase = ******** ${secretNote}`);
+    expect(lines).toContain(`  env = ******** ${TENANT_NOTE}`);
+    // the value of a variable is no secret, and an ordinary option prints as before
+    expect(lines).toContain('  value = "made-up-variable-value"');
+    expect(lines).toContain('  long = true');
   });
 
   it('--clear removes the entry of a command that holds a stale option with a tenant effect, and only that entry', () => {

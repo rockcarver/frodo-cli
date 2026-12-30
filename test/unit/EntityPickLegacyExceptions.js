@@ -20,10 +20,12 @@
  * on the system (`create`, `import`): a picker would have nothing to offer.
  * A new command may be added here only when that is true of the option.
  *
- * `--finding-id` of `security describe` and `security baseline accept` is listed
- * for a related reason: a finding is no entity of the deployment but a result of
- * a scan, and its id is the id that the scan computes for it. There is nothing
- * to list until a scan has run, so a picker would have to run one.
+ * `--finding-id` of `security describe`, `security baseline accept` and
+ * `security mitigate` is listed for a related reason: a finding is no entity of
+ * the deployment but a result of a scan, and its id is the id that the scan
+ * computes for it. There is nothing to list until a scan has run, so a picker
+ * would have to run one. `--finding-id` and `--run-id` of `security revert`
+ * name entries of its journal file.
  */
 export const ENTITY_OPTIONS_THAT_NAME_NO_EXISTING_ENTITY = [
   'frodo admin federation import::idpId',
@@ -38,8 +40,8 @@ export const ENTITY_OPTIONS_THAT_NAME_NO_EXISTING_ENTITY = [
   'frodo authz set import::setId',
   'frodo authz type import::typeId',
   'frodo authz type import::typeName',
-  'frodo conn service-account add::name',
   'frodo conn service-account add::saId',
+  'frodo conn service-account add::serviceAccountName',
   'frodo email template import::templateId',
   'frodo esv secret create::secretId',
   'frodo esv secret import::secretId',
@@ -70,6 +72,9 @@ export const ENTITY_OPTIONS_THAT_NAME_NO_EXISTING_ENTITY = [
   'frodo secretstore mapping create::secretId',
   'frodo security baseline accept::findingId',
   'frodo security describe::findingId',
+  'frodo security mitigate::findingId',
+  'frodo security revert::findingId',
+  'frodo security revert::runId',
   'frodo server import::serverId',
   'frodo service import::serviceId',
   'frodo theme import::themeId',

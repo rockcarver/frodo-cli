@@ -1,6 +1,6 @@
 /**
  * Unit tests for the delete of variables, without a tenant: the ops function
- * configManagerDeleteVariables (src/configManagerOps/FrConfigVariableOps.ts),
+ * configManagerDeleteVariables (src/ops/configManager/FrConfigVariableOps.ts),
  * which `frodo esv variable delete` runs for the plan of a dry run. The wiring of
  * the command is tested in RegularDeleteCommands.test.js.
  *
@@ -109,7 +109,7 @@ jest.unstable_mockModule('../../src/utils/operation/ImportItems', () => ({
 }));
 
 const { configManagerDeleteVariables } =
-  await import('../../src/configManagerOps/FrConfigVariableOps.ts');
+  await import('../../src/ops/configManager/FrConfigVariableOps.ts');
 
 const IDS = ['esv-alpha-one', 'esv-bravo-two', 'esv-zion-three'];
 

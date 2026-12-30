@@ -239,7 +239,8 @@ suite('the realm picker of the security commands, on a real terminal', () => {
   });
 
   describe('security describe', () => {
-    const command = ['security', 'describe', '-i', 'SEC-ATH-00000000'];
+    // a journey id: the search lists the journeys of each realm it looks in, which shows which realms those are
+    const command = ['security', 'describe', '-i', 'SEC-JRN-00000000'];
 
     test('Enter on the default row looks for the finding in every realm', () => {
       pick({ command, choose: [ENTER], waitFor: BRAVO_CONFIG });

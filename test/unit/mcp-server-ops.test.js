@@ -40,6 +40,10 @@ let mockNeedsReauthentication = false;
 let mockStateDeploymentType;
 // Overridable per-test; the tests of the text of a tool result set these.
 let mockStateSecrets = {};
+// whether the person who started the server lets the results of its tools show secrets (`--show-secrets`)
+let mockShowSecrets = false;
+// Overridable per-test; the requirement for post-quantum TLS (PqcOps.test.js covers the rules of it).
+let mockRequirePqc = false;
 // Overridable per-test; the tests of what frodo_discover says about the credential set these. A mode of the
 // context of a request is chosen by what the state holds: a service account, else a user name and password,
 // else an interactive login, else the state itself.
@@ -130,6 +134,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getCookieValue: () => mockStateSecrets.cookie,
     getDeploymentType: () => mockStateDeploymentType,
     getAllowInsecureConnection: () => false,
+    // without the requirement for post-quantum TLS the requests of the server are plain fetch
+    getRequirePqc: () => mockRequirePqc,
     getDebug: () => false,
     getCurlirize: () => false,
     getState: () => ({}),
@@ -140,6 +146,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getBrowserLoginScope: () => undefined,
     getBrowserLoginRedirectPort: () => undefined,
     getNeedsReauthentication: () => mockNeedsReauthentication,
+    getShowSecretsInToolResults: () => mockShowSecrets,
   },
 }));
 
@@ -1982,30 +1989,171 @@ describe('startHttpTransport', () => {
       });
     });
 
-    test("/oauth2/authorize redirects a client_id mismatch back to the client's own redirect_uri with error params (RFC 6749 §4.1.2.1), when one was given", async () => {
-      const port = await getFreePort();
-      currentDone = startServer('127.0.0.1', port, {
-        oauthResourceServer: minimalOauthResourceServer(
+    test.each([
+      ['a loopback address', 'http://127.0.0.1:54321/callback'],
+      ['an address of someone else', 'https://elsewhere.example.com/collect'],
+    ])(
+      '/oauth2/authorize answers a client_id mismatch itself and sends the browser nowhere, with a redirect_uri of %s (RFC 6749 §4.1.2.1)',
+      async (_name, redirectUri) => {
+        const port = await getFreePort();
+        currentDone = startServer('127.0.0.1', port, {
+          oauthResourceServer: minimalOauthResourceServer(
+            port,
+            'frodo-mcp-preregistered'
+          ),
+        });
+        await waitForListening('127.0.0.1', port);
+
+        const res = await rawRequest(
+          port,
+          'GET',
+          `/oauth2/authorize?client_id=someone-elses-client&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&state=xyz`
+        );
+
+        expect(res.status).toBe(400);
+        expect(res.headers.location).toBeUndefined();
+        expect(JSON.parse(res.text)).toMatchObject({
+          error: 'unauthorized_client',
+        });
+      }
+    );
+
+    test.each([
+      ['a Host that is not of this server', { host: 'elsewhere.example.com' }],
+      [
+        'an Origin of another site',
+        { origin: 'https://elsewhere.example.com' },
+      ],
+    ])(
+      '/oauth2/token refuses %s and relays nothing',
+      async (_name, headers) => {
+        let received = 0;
+        const upstream = await startFakeUpstream((req, res) => {
+          received++;
+          res.writeHead(200).end('{}');
+        });
+        const port = await getFreePort();
+        const options = minimalOauthResourceServer(
           port,
           'frodo-mcp-preregistered'
-        ),
+        );
+        options.oauthMetadata.token_endpoint = `http://127.0.0.1:${upstream.port}/token`;
+        currentDone = startServer('127.0.0.1', port, {
+          oauthResourceServer: options,
+        });
+        await waitForListening('127.0.0.1', port);
+
+        try {
+          const res = await rawRequest(
+            port,
+            'POST',
+            '/oauth2/token',
+            {
+              'content-type': 'application/x-www-form-urlencoded',
+              ...headers,
+            },
+            'grant_type=authorization_code&code=made-up-code'
+          );
+
+          expect(res.status).toBe(403);
+          expect(received).toBe(0);
+        } finally {
+          upstream.server.close();
+        }
+      }
+    );
+
+    test('/oauth2/token does not follow a redirect of the upstream, so the code goes nowhere else', async () => {
+      let receivedElsewhere = 0;
+      const elsewhere = await startFakeUpstream((req, res) => {
+        receivedElsewhere++;
+        res.writeHead(200).end('{}');
+      });
+      const upstream = await startFakeUpstream((req, res) => {
+        req.on('data', () => {});
+        req.on('end', () =>
+          res
+            .writeHead(307, {
+              Location: `http://127.0.0.1:${elsewhere.port}/token`,
+            })
+            .end()
+        );
+      });
+      const port = await getFreePort();
+      const options = minimalOauthResourceServer(
+        port,
+        'frodo-mcp-preregistered'
+      );
+      options.oauthMetadata.token_endpoint = `http://127.0.0.1:${upstream.port}/token`;
+      currentDone = startServer('127.0.0.1', port, {
+        oauthResourceServer: options,
       });
       await waitForListening('127.0.0.1', port);
 
-      const res = await rawRequest(
-        port,
-        'GET',
-        '/oauth2/authorize?client_id=someone-elses-client&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A54321%2Fcallback&state=xyz'
-      );
+      try {
+        const res = await rawRequest(
+          port,
+          'POST',
+          '/oauth2/token',
+          { 'content-type': 'application/x-www-form-urlencoded' },
+          'grant_type=authorization_code&code=made-up-code'
+        );
 
-      expect(res.status).toBe(302);
-      const location = new URL(res.headers.location);
-      expect(`${location.origin}${location.pathname}`).toBe(
-        'http://127.0.0.1:54321/callback'
+        expect(res.status).toBe(502);
+        expect(receivedElsewhere).toBe(0);
+      } finally {
+        upstream.server.close();
+        elsewhere.server.close();
+      }
+    });
+
+    test('/oauth2/token under the requirement for post-quantum TLS is not relayed over plain HTTP while a proxy is named', async () => {
+      let received = 0;
+      const upstream = await startFakeUpstream((req, res) => {
+        received++;
+        req.resume();
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
+      });
+      const port = await getFreePort();
+      const options = minimalOauthResourceServer(
+        port,
+        'frodo-mcp-preregistered'
       );
-      expect(location.searchParams.get('error')).toBe('unauthorized_client');
-      expect(location.searchParams.get('error_description')).toBeTruthy();
-      expect(location.searchParams.get('state')).toBe('xyz');
+      options.oauthMetadata.token_endpoint = `http://127.0.0.1:${upstream.port}/token`;
+      currentDone = startServer('127.0.0.1', port, {
+        oauthResourceServer: options,
+      });
+      await waitForListening('127.0.0.1', port);
+
+      const names = ['HTTP_PROXY', 'http_proxy', 'NO_PROXY', 'no_proxy'];
+      const saved = names.map((name) => [name, process.env[name]]);
+      const relay = () =>
+        rawRequest(
+          port,
+          'POST',
+          '/oauth2/token',
+          { 'content-type': 'application/x-www-form-urlencoded' },
+          'grant_type=authorization_code&code=made-up-code'
+        );
+      try {
+        mockRequirePqc = true;
+        for (const name of names) delete process.env[name];
+        process.env.HTTP_PROXY = 'http://proxy.frodo.invalid:3128';
+        expect((await relay()).status).toBe(502);
+        expect(received).toBe(0);
+
+        // and without a proxy it is relayed to this computer as before
+        delete process.env.HTTP_PROXY;
+        expect((await relay()).status).toBe(200);
+        expect(received).toBe(1);
+      } finally {
+        mockRequirePqc = false;
+        for (const [name, value] of saved) {
+          if (value === undefined) delete process.env[name];
+          else process.env[name] = value;
+        }
+        upstream.server.close();
+      }
     });
 
     test('/oauth2/token relays a real request/response to and from the upstream, substituting nothing', async () => {
@@ -2844,20 +2992,23 @@ describe('mcp server stop (spawned dist)', () => {
     }
   );
 
-  cond('stop with no lockfile: exit 1 with the helpful message', async () => {
-    const port = await getFreePort();
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-stop-no-'));
-    try {
-      const stop = await runStop(port, tmpDir);
-      expect(stop.code).toBe(1);
-      expect(stop.output).toContain(
-        `No MCP HTTP server lockfile for port ${port}`
-      );
-      expect(stop.output).toContain('was it started with --transport http?');
-    } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+  cond(
+    'stop with no lockfile: nothing to stop, exit 0 with the helpful message',
+    async () => {
+      const port = await getFreePort();
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-stop-no-'));
+      try {
+        const stop = await runStop(port, tmpDir);
+        expect(stop.code).toBe(0);
+        expect(stop.output).toContain(
+          `No MCP HTTP server lockfile for port ${port}: nothing to stop`
+        );
+        expect(stop.output).toContain('was it started with --transport http?');
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
     }
-  });
+  );
 
   cond(
     'stop on a stale lockfile (dead PID): exit 0, lockfile removed, stale message',
@@ -4309,8 +4460,93 @@ describe('startHttpTransport serves many requests to one running server', () => 
       expect(printed.filter((p) => p.type === 'error')).toEqual([]);
       // what happened is in the log at the level for it
       expect(
-        printed.some((p) => p.type === 'debug' && p.msg.startsWith('sdk: "'))
+        printed.some(
+          (p) =>
+            p.type === 'debug' &&
+            p.msg === 'the client disconnected before its request was read'
+        )
       ).toBe(true);
+    }, 30000);
+
+    test('a failure after the client has left is no error of the server', async () => {
+      const service = identityService(new Map());
+      const listTools = service.listTools;
+      let leave;
+      service.listTools = () => {
+        if (leave) {
+          leave();
+          throw new Error('listing failed');
+        }
+        return listTools();
+      };
+      const listen = jest.spyOn(net.Server.prototype, 'listen');
+      let port;
+      let server;
+      try {
+        port = await startWith(service, MODES['no token']);
+        server = listen.mock.contexts.at(-1);
+      } finally {
+        listen.mockRestore();
+      }
+      // the connection goes while the server is busy with the request: the
+      // last one it accepted is the request's (the one that waited for the
+      // listener can still be accepted after this line)
+      server.on('connection', (socket) => {
+        leave = () => socket.destroy();
+      });
+      await expect(
+        post(port, 'legacy', 'tools/call', 1, callWho('call-1'))
+      ).rejects.toThrow();
+      await pollUntil(() =>
+        printed.some(
+          (p) =>
+            p.type === 'debug' &&
+            p.msg === 'answered 500 to a client that had disconnected'
+        )
+      );
+      expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+    }, 30000);
+
+    test('a client that leaves while a tool runs is said to have left unanswered, not before its request was read', async () => {
+      let running;
+      let finish;
+      const started = new Promise((resolve) => (running = resolve));
+      const held = new Promise((resolve) => (finish = resolve));
+      const port = await startWith(
+        identityService(new Map(), () => {
+          running();
+          return held;
+        }),
+        MODES['no token']
+      );
+      const { requestHeaders, body } = buildPost(
+        'modern',
+        'tools/call',
+        1,
+        callWho('call-1')
+      );
+      const request = httpRequest({
+        host: '127.0.0.1',
+        port,
+        method: 'POST',
+        path: '/mcp',
+        headers: requestHeaders,
+      });
+      request.on('error', () => {});
+      request.end(body);
+      try {
+        await started;
+        request.destroy();
+        const said = () =>
+          printed.filter((p) => p.msg.includes('client disconnected'));
+        await pollUntil(() => said().length > 0);
+        expect(said().map((p) => [p.type, p.msg])).toEqual([
+          ['debug', 'the client disconnected before it was answered'],
+        ]);
+        expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+      } finally {
+        finish();
+      }
     }, 30000);
 
     test('a 2026-era subscriptions/listen is acknowledged and ends at once, so it never holds a slot or the shutdown', async () => {
@@ -4481,21 +4717,23 @@ describe('startHttpTransport serves many requests to one running server', () => 
   });
 
   test('a service that cannot be served fails the start, not every request', async () => {
-    const port = await getFreePort();
-    await expect(
-      startHttpTransport(
-        {
-          listTools: () => {
-            throw new Error('no tools today');
+    const listen = jest.spyOn(net.Server.prototype, 'listen');
+    try {
+      await expect(
+        startHttpTransport(
+          {
+            listTools: () => {
+              throw new Error('no tools today');
+            },
           },
-        },
-        '127.0.0.1',
-        port
-      )
-    ).rejects.toThrow('no tools today');
-    await expect(waitForListening('127.0.0.1', port, 200)).rejects.toThrow(
-      'never accepted a connection'
-    );
+          '127.0.0.1',
+          0
+        )
+      ).rejects.toThrow('no tools today');
+      expect(listen).not.toHaveBeenCalled();
+    } finally {
+      listen.mockRestore();
+    }
   }, 30000);
 });
 
@@ -5563,6 +5801,127 @@ describe('buildErrorResult: the error of a tool that failed, and the advice of t
     expect(text.indexOf('FRODO_LOG_KEY')).toBeLessThan(
       text.indexOf('needs re-authentication')
     );
+  });
+});
+
+describe('the text of a tool result of a server that shows secrets (--show-secrets)', () => {
+  const OWN = 'MARKER-A-000000001';
+  // what a tenant may hold in an object: a write that sends the object back has to send these texts, not `<redacted>`
+  const DATA = {
+    headers: {
+      Authorization: 'Bearer made-up-value-of-the-tenant',
+      'x-api-key': 'made-up-key',
+      Cookie: 'session=made-up',
+    },
+    url: 'https://someone:made-up-password@tenant.example.com/x',
+    client_secret: 'a1b2c3d4e5'.repeat(4),
+  };
+  const failure = (authorization) => ({
+    name: 'FrodoError',
+    message: 'Error deleting node',
+    originalErrors: [
+      {
+        name: 'AxiosError',
+        message: 'Request failed with status code 500',
+        headers: { Authorization: authorization },
+      },
+    ],
+  });
+
+  beforeEach(() => {
+    mockShowSecrets = true;
+    mockStateSecrets = { bearer: OWN };
+    mockNeedsReauthentication = false;
+  });
+  afterEach(() => {
+    mockShowSecrets = false;
+    mockStateSecrets = {};
+  });
+
+  test('1: data is written as the tenant holds it, credential headers too', () => {
+    const { text } = buildSuccessResult({ data: DATA }).content[0];
+
+    expect(JSON.parse(text).data).toEqual(DATA);
+    expect(text).not.toContain('<redacted>');
+  });
+
+  test('2: what the server holds for its connection is still replaced', () => {
+    const { text } = buildSuccessResult({
+      data: { headers: { Authorization: `Bearer ${OWN}` } },
+    }).content[0];
+
+    expect(text).not.toContain(OWN);
+  });
+
+  test('3: an error inside a result stays redacted, and the data beside it does not', () => {
+    const { text } = buildSuccessResult({
+      data: {
+        object: DATA,
+        nodes: {
+          n1: {
+            status: 'error',
+            error: failure('Bearer anotherMadeUpValue-999999'),
+          },
+        },
+      },
+    }).content[0];
+
+    const { object, nodes } = JSON.parse(text).data;
+    expect(object).toEqual(DATA);
+    expect(text).not.toContain('anotherMadeUpValue-999999');
+    expect(nodes.n1.error.originalErrors[0].headers.Authorization).toBe(
+      'Bearer <redacted>'
+    );
+  });
+
+  test('4: the failures of a run of many items stay redacted', () => {
+    const { text } = buildSuccessResult({
+      data: DATA,
+      itemResults: {
+        failures: [
+          { message: 'Authorization: Bearer anotherMadeUpValue-999999' },
+        ],
+      },
+    }).content[0];
+
+    const written = JSON.parse(text);
+    expect(written.data).toEqual(DATA);
+    expect(written.itemResults.failures[0].message).toBe(
+      'Authorization: Bearer <redacted>'
+    );
+  });
+
+  test('5: a result that is too large for the answer keeps its errors redacted', () => {
+    const { text } = buildSuccessResult({
+      toolName: 'frodo_dispatch',
+      itemResults: {
+        failures: [
+          { message: 'Authorization: Bearer anotherMadeUpValue-999999' },
+        ],
+      },
+      data: 'x'.repeat(300 * 1024),
+    }).content[0];
+
+    expect(JSON.parse(text).data._truncated).toBe(true);
+    expect(text).not.toContain('anotherMadeUpValue-999999');
+  });
+
+  test('6: the error of a tool that failed stays redacted', () => {
+    const { text } = buildErrorResult(
+      new Error('headers: {"Authorization":"Bearer anotherMadeUpValue-999999"}')
+    ).content[0];
+
+    expect(text).not.toContain('anotherMadeUpValue-999999');
+    expect(text).toContain('Bearer <redacted>');
+  });
+
+  test('7: without the option the headers of data are redacted as before', () => {
+    mockShowSecrets = false;
+
+    const { text } = buildSuccessResult({ data: DATA }).content[0];
+
+    expect(text).not.toContain('made-up-value-of-the-tenant');
+    expect(text).not.toContain('made-up-password');
   });
 });
 

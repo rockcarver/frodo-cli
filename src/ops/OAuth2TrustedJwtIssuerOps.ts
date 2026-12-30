@@ -8,7 +8,10 @@ import {
   type OAuth2TrustedJwtIssuerImportData,
   type OAuth2TrustedJwtIssuerSkeleton,
 } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { refuseListedId } from '../utils/ListedId';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
@@ -33,7 +36,6 @@ const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 const {
   getTypedFilename,
   titleCase,
-  saveJsonToFile,
   getFilePath,
   getRealmName,
   getWorkingDirectory,
@@ -356,6 +358,19 @@ function issuerNameOf(error: FrodoError): string | undefined {
   return error.message.match(/ trusted issuer (.+)$/)?.[1];
 }
 
+/** An issuer that the server stored without attributes that it refused, as the library says it (`leftOutCallback`). */
+interface LeftOut {
+  id: string;
+  attributes: string[];
+}
+
+/** The failure of such an issuer, in the words of `config push oauth-issuers`. */
+function leftOutError({ attributes }: LeftOut): Error {
+  return new Error(
+    `The server refused the attributes ${attributes.map(printable).join(', ')}: the issuer is stored without them`
+  );
+}
+
 /**
  * Read an import file. The data is handed to the library as it is: the library takes its own format, the key
  * `trustedJwtIssuer`, and the files the generic commands wrote for an issuer (the `agent` section of `agent export`
@@ -415,13 +430,25 @@ async function importIssuersInto(
   const report =
     run.resultCallback<OAuth2TrustedJwtIssuerSkeleton>(issuerNameOf);
   let reported = 0;
+  // the library says what was left out of an issuer before it reports that issuer
+  let left: LeftOut | undefined;
   try {
     await frodo.oauth2oidc.issuer.importOAuth2TrustedJwtIssuers(
       importData,
       undefined,
       (error, result) => {
         reported++;
-        report(error, result);
+        if (!error && left) {
+          const failure = leftOutError(left);
+          printError(failure);
+          run.recordFailure(printable(left.id), failure);
+        } else {
+          report(error, result);
+        }
+        left = undefined;
+      },
+      (id, attributes) => {
+        left = { id, attributes };
       }
     );
   } catch (error) {
@@ -447,10 +474,16 @@ export async function importOAuth2TrustedJwtIssuerFromFile(
   showSpinner(`Importing ${issuerId}...`);
   try {
     const filePath = getFilePath(file);
+    let left: LeftOut | undefined;
     await frodo.oauth2oidc.issuer.importOAuth2TrustedJwtIssuer(
       issuerId,
-      readImportFile(filePath)
+      readImportFile(filePath),
+      undefined,
+      (id, attributes) => {
+        left = { id, attributes };
+      }
     );
+    if (left) throw leftOutError(left);
     succeedSpinner(`Imported ${issuerId} from ${filePath}.`);
     return true;
   } catch (error) {
@@ -472,10 +505,16 @@ export async function importFirstOAuth2TrustedJwtIssuerFromFile(
   showSpinner(`Importing the first trusted JWT issuer of ${file}...`);
   try {
     const filePath = getFilePath(file);
+    let left: LeftOut | undefined;
     const imported =
       await frodo.oauth2oidc.issuer.importFirstOAuth2TrustedJwtIssuer(
-        readImportFile(filePath)
+        readImportFile(filePath),
+        undefined,
+        (id, attributes) => {
+          left = { id, attributes };
+        }
       );
+    if (left) throw leftOutError(left);
     succeedSpinner(
       `Imported ${imported?._id ?? 'the first issuer'} from ${filePath}.`
     );
@@ -571,6 +610,7 @@ export async function importOAuth2TrustedJwtIssuersFromFiles(
   for (const file of files) {
     let importData: OAuth2TrustedJwtIssuerImportData;
     try {
+      refuseImportLinkOut(path.join(directory, file));
       importData = readImportFile(path.join(directory, file));
     } catch (error) {
       printError(error);
@@ -664,10 +704,14 @@ function refuseListedIssuer(
  * confirmation and the output of `--dry-run`.
  * @returns {Promise<boolean>} true if the plan could be read, false after printing the error (the guard then does not ask)
  */
-export async function printTrustedIssuerPlan(): Promise<boolean> {
+export async function printTrustedIssuerPlan(
+  keep?: KeepRule
+): Promise<boolean> {
   try {
-    const issuers = sortedById(
-      await frodo.oauth2oidc.issuer.readOAuth2TrustedJwtIssuers()
+    const issuers = withoutKept(
+      sortedById(await frodo.oauth2oidc.issuer.readOAuth2TrustedJwtIssuers()),
+      'trusted JWT issuer',
+      keep
     );
     if (issuers.length === 0) {
       printMessage('No trusted JWT issuers found.', 'info');
@@ -704,9 +748,10 @@ export async function printTrustedIssuerPlan(): Promise<boolean> {
  */
 export async function deleteOAuth2TrustedJwtIssuers(
   allowFailures: boolean = false,
-  dryRun: boolean = false
+  dryRun: boolean = false,
+  keep?: KeepRule
 ): Promise<boolean> {
-  if (dryRun) return printTrustedIssuerPlan();
+  if (dryRun) return printTrustedIssuerPlan(keep);
   const run = new OperationRun({ unit: 'issuer', allowFailures });
   // succeedSpinner and failSpinner open and stop an indicator of their own, so
   // the one that showSpinner opened is stopped here, before the result is shown:
@@ -718,7 +763,11 @@ export async function deleteOAuth2TrustedJwtIssuers(
     // read first and delete one by one, as the library deletes all of them: an issuer that is not a plain name is refused
     const report =
       run.resultCallback<OAuth2TrustedJwtIssuerSkeleton>(issuerNameOf);
-    for (const issuer of await frodo.oauth2oidc.issuer.readOAuth2TrustedJwtIssuers()) {
+    for (const issuer of withoutKept(
+      await frodo.oauth2oidc.issuer.readOAuth2TrustedJwtIssuers(),
+      'trusted JWT issuer',
+      keep
+    )) {
       if (refuseListedIssuer(run, issuer)) continue;
       try {
         await frodo.oauth2oidc.issuer.deleteOAuth2TrustedJwtIssuer(issuer._id);

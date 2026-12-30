@@ -32,7 +32,7 @@ export default function setup() {
       ).default('ALL', `${resolveLevel('ALL')}`)
     )
     .addOption(
-      new Option('-t, --transaction-id <txid>', 'Filter by transactionId')
+      new Option('-t, --transaction-id <txid>', 'Filter by transactionId.')
     )
     .addOption(
       new Option(
@@ -41,7 +41,10 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option('-d, --defaults', 'Use default logging noise filters').default(
+      new Option(
+        '-d, --defaults',
+        'Use default logging noise filters.'
+      ).default(
         false,
         `Use custom logging noise filters defined in $HOME/${config.FRODO_LOG_NOISEFILTER_FILENAME}`
       )

@@ -1,5 +1,6 @@
 import { clearTransientFrame } from './interactive/TransientFrame';
 import { readStdinChunkSync } from './StdinSync';
+import { terminalSafe } from './terminal/TerminalSafe';
 
 /**
  * Prompt the user and return the line they typed. Synchronous, because the
@@ -18,7 +19,8 @@ import { readStdinChunkSync } from './StdinSync';
  */
 export function question(question: string): string {
   clearTransientFrame();
-  process.stdout.write(question);
+  // the question can be a prompt that the tenant's journey gave
+  process.stdout.write(terminalSafe(question));
   const buffer = Buffer.alloc(1024);
   const bytesRead = readStdinChunkSync(buffer);
   return buffer

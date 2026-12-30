@@ -96,7 +96,7 @@ jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   confirmProceed,
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigConnectorDefinitionsOps',
+  '../../src/ops/configManager/FrConfigConnectorDefinitionsOps',
   () => ({ configManagerDeleteConnectorDefinitions })
 );
 jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({

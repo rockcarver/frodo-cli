@@ -640,29 +640,64 @@ describe('the scorer that reads the query once', () => {
 
   describe('on input made to be slow', () => {
     /**
-     * Linear: the search of the word takes time in proportion to the line, not
-     * the length of the word times the length of the line. The baseline is the
-     * same scorer, timed in the same moments, for the same word on a line of
-     * the same length that has none of its letters (`~`): one pass over the
-     * line and nothing else, in whatever state the engine has compiled the
-     * search to right now (without the compiler it takes ten times as long,
-     * which a fixed number of milliseconds cannot allow for). The search on the
-     * slow line takes 2.0 to 3.0 times that pass (the quickest of nine pairs,
-     * six inputs, quiet, loaded and without the compiler), and the limit is 5
-     * times. A search that goes back over the line after every mismatch takes
-     * the word times the line: 600 to 1500 times the pass. The engine's
-     * indexOf, where it is slow for these inputs, takes 110 to 260 times. One
-     * that is 3 times slower on the slow line only takes 7 times and fails too.
-     * The limit is at least 8 ms, for a pass too short to measure.
+     * Linear: the search of the word goes over the line a few times, not once
+     * for every character of the word. The work is counted and not timed, so
+     * that the answer is the same on every machine (a limit of 5 times the
+     * time of a plain pass failed at 5.15 times on a shared runner). The
+     * scorer gets a line that counts what is done with its lower case text:
+     * the length of the line each time it is lowered, 1 for a character that
+     * is read, and for `indexOf` the characters that the engine scans. A word
+     * of more than 300 characters given to `indexOf` counts as the word times
+     * the line, which is what the engine takes for these inputs. The search
+     * here counts 4 to 5 times the length of the line, the limit is 6 times,
+     * and the search ends where it passes the limit (a search that goes back
+     * over the line after every mismatch would count hundreds of times). Any
+     * other use of the text ends it too: count it here if the scorer comes to
+     * need it.
      */
     function expectLinear(word: string, line: string) {
       const scorer = createHistoryScorer(word);
-      const control = '~'.repeat(line.length);
-      expectWithin(
-        () => scorer(control, true),
-        () => scorer(line, true),
-        (pass) => Math.max(8, 5 * pass)
+      const text = line.toLowerCase();
+      const limit = 6 * text.length;
+      let work = 0;
+      const count = (characters: number) => {
+        work += characters;
+        if (work > limit) {
+          throw new Error('the search went over the line more than 6 times');
+        }
+      };
+      const indexOf = (needle: string, from = 0) => {
+        if (needle.length > 300) count(needle.length * (text.length - from));
+        const at = text.indexOf(needle, from);
+        count((at === -1 ? text.length : at + needle.length) - from);
+        return at;
+      };
+      const counted = new Proxy(Object.create(null), {
+        get(_, key) {
+          if (key === 'length') return text.length;
+          if (key === 'indexOf') return indexOf;
+          const at = typeof key === 'string' ? Number(key) : NaN;
+          if (!Number.isInteger(at)) {
+            throw new Error(`not counted: ${String(key)}`);
+          }
+          count(1);
+          return text[at];
+        },
+      });
+      const result = scorer(
+        {
+          length: line.length,
+          toLowerCase: () => {
+            count(line.length);
+            return counted;
+          },
+        } as unknown as string,
+        true
       );
+      // the counted line is scored as the line itself is
+      expect(result).toEqual(scorer(line, true));
+      // and it was the counted text that was searched, after it was lowered
+      expect(work).toBeGreaterThanOrEqual(2 * text.length);
     }
 
     it('says at once that a word of 5000 characters is not in a line of a million characters', () => {

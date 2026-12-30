@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { frodo, type ConnectorSkeleton } from '@rockcarver/frodo-lib';
+import { saveJsonToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { secondsToMilliseconds } from '../utils/operation/SecondsOption';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
@@ -17,8 +19,7 @@ import {
   updateProgressIndicator,
 } from '../utils/terminal/Console';
 
-const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
-  frodo.utils;
+const { getTypedFilename, getFilePath, getWorkingDirectory } = frodo.utils;
 
 type ConnectorExport = Awaited<
   ReturnType<typeof frodo.idm.connector.exportConnectors>
@@ -566,6 +567,7 @@ export async function importConnectorsFromFiles(
     for (const file of files) {
       // a file that cannot be read is one failed item; the connectors of a good file are counted when they are imported
       try {
+        refuseImportLinkOut(path.join(directory, file));
         const fileData = parseImportFile(path.join(directory, file));
         Object.assign(combined.connector, fileData.connector);
         combined.meta ??= fileData.meta;

@@ -1,0 +1,80 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security revert' should be expected english 1`] = `
+"Usage: frodo security revert [options] [host] [realm] [username] [password]
+
+[Experimental] Put back what security mitigate changed, from its journal. The
+findings come back with it. Each change is shown and asked about, and is put
+back only while the tenant still holds what the mitigation gave it. A journey
+that a hard stop disabled is turned on again, like any other change.
+
+An entry is put back only when a mitigation could have written it: the settings
+and values that a mitigation writes, and the finding id of what the entry names,
+in its realm. Another entry is refused. A journal is a file that anyone who can
+write it can change, so read each change before you approve it, and with -y use
+only a journal that you trust.
+
+Without a realm the entries of every realm are put back, each in its own realm;
+with a realm only those of that one. Without --run-id, the last entry of each
+finding that -i names is the one that is put back.
+
+Every entry is looked at before the first question. When something that one of
+them needs cannot be read, nothing is put back, also with -y.
+
+Exit code 0: every selected change was put back. Exit code 1: something was not
+put back, was refused (also a change that was put back before) or was not
+approved. With --allow-failures the failures that the run lists do not set the
+exit code, except a part that could not be read. A dry run cannot foresee a
+write that the platform refuses.
+
+Reads the tenant and the journal file. Changes the tenant back, only after you
+approve each change (or with -y), and records it in the journal file. A dry run
+(-d) changes nothing and writes no file.
+
+Where this fits: it undoes what frodo security mitigate did, from the journal of
+those changes, for one run (--run-id) or for single findings (-i). The findings
+come back: frodo security scan reports them again.
+
+Arguments:
+  host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                         use a connection profile, just specify a unique
+                         substring or alias.
+  realm                  Realm. Specify realm as '/' for the root realm or
+                         'realm' or '/parent/child' otherwise. (default: "alpha"
+                         for Identity Cloud tenants, "/" otherwise.)
+  username               Username to login with. Must be an admin user with
+                         appropriate rights to manage authentication
+                         journeys/trees. If given without a password, and it
+                         matches the username already stored in the connection
+                         profile for the target host, frodo uses that profile's
+                         stored password instead of requiring it on the command
+                         line.
+  password               Password.
+
+Options:
+  --allow-failures       Report operations that fail, but still exit with code
+                         0. Without this option the command runs every
+                         operation, prints a summary of what failed and exits
+                         with code 1.
+  -d, --dry-run          Show what would be put back and whether frodo would put
+                         it back, and change nothing.
+  -f, --file <file>      Journal file of security mitigate. Default:
+                         .frodo/security-scan/<connection alias or
+                         host>.journal.json.
+  -i, --finding-id <id>  Id of a finding whose change is put back. Give it once
+                         for each finding.
+  --run-id <id>          Put back the changes of one run of security mitigate,
+                         as that run names it. With -i, only those findings of
+                         the run.
+  -y, --yes              Put the changes back without asking. Required when
+                         there is no terminal, unless -d is given.
+  -h, --help             Help
+  -hh, --help-more       Help with all options.
+  -hhh, --help-all       Help with all options, environment variables, and usage
+                         examples.
+
+Rule:
+  one of -i, --finding-id <id> | --run-id <id> is required -- choose which changes to put back
+
+"
+`;

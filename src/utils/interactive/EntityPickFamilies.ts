@@ -27,6 +27,7 @@ import {
   type ScriptSkeleton,
   type SecretSkeleton,
   type SecretStoreMappingSkeleton,
+  type SecurityCheck,
   type ThemeSkeleton,
   type TreeSkeleton,
   type VariableSkeleton,
@@ -48,6 +49,20 @@ import {
   ENDPOINT_ID_PREFIX,
   isDeletableEndpoint,
 } from '../domain/EndpointSelection';
+import {
+  byFeatureId,
+  readRowsOfSource,
+  stateWordOf,
+  UNINSTALLED,
+  type FeatureRow,
+  type FeatureSource,
+} from '../domain/FeatureRows';
+import {
+  bundledProfiles,
+  loadSecurityChecks,
+  localProfileFiles,
+  type SecurityCatalogueOptions,
+} from '../domain/SecurityCatalogue';
 import { isPlainName } from '../PlainName';
 import { getActiveActionCommand } from './ActiveActionCommandState';
 import { entityPick } from './EntityPickers';
@@ -87,10 +102,6 @@ type AdminFederationProvider = Awaited<
   ReturnType<typeof frodo.cloud.adminFed.readAdminFederationProviders>
 >[number];
 
-type IdmFeature = Awaited<
-  ReturnType<typeof frodo.cloud.idmFeature.readIdmFeatures>
->[number];
-
 type ConfigEntity = Awaited<
   ReturnType<typeof frodo.idm.config.readConfigEntities>
 >[number];
@@ -112,6 +123,38 @@ type EmailTemplateSkeleton = Awaited<
 /** The name of an email template: its configuration id without the type prefix. */
 function emailTemplateName(template: EmailTemplateSkeleton): string {
   return template._id?.replace('emailTemplate/', '') ?? '';
+}
+
+/**
+ * The security checks that a command with these options loads, by id. They
+ * are read from this machine: the checks that come with frodo and the layers
+ * of the user's own.
+ */
+function securityChecksById(options: SecurityCatalogueOptions) {
+  return [...loadSecurityChecks(options).loaded.checks].sort((a, b) =>
+    a.id.localeCompare(b.id)
+  );
+}
+
+/**
+ * The security profiles that `-i` of `security profile describe` can name, by id: the ones that come with frodo and
+ * those of the profiles folder of the working directory.
+ */
+function securityProfilesById(
+  options: SecurityCatalogueOptions
+): { id: string; title: string }[] {
+  const custom = localProfileFiles().flatMap((entry) =>
+    entry.id === undefined
+      ? []
+      : [{ id: entry.id, title: String(entry.document.title ?? '') }]
+  );
+  return [
+    ...bundledProfiles(options).map((profile) => ({
+      id: profile.profile,
+      title: profile.title,
+    })),
+    ...custom.sort((a, b) => a.id.localeCompare(b.id)),
+  ];
 }
 
 /** A secret store (the library exports no name for the union of the store types). */
@@ -136,6 +179,28 @@ const CONNECTOR_ID_PREFIX = 'provisioner.openicf/';
 /** The id of a connector: its configuration id without the type prefix. */
 function connectorId(connector: { _id?: string }): string {
   return (connector._id ?? '').slice(CONNECTOR_ID_PREFIX.length);
+}
+
+/**
+ * The features that a `feature` command offers, by id: those of both sources,
+ * or of the source that `--source` names. `validate` checks IDM features only,
+ * and `uninstall` takes installed cloud features only.
+ * @param {string} [verb] the verb of the command that runs the pick
+ * @param {FeatureSource} [source] the value of `--source`
+ * @returns {Promise<FeatureRow[]>} the rows to choose from
+ */
+async function featureRowsForPick(
+  verb?: string,
+  source?: FeatureSource
+): Promise<FeatureRow[]> {
+  const only: FeatureSource | undefined =
+    verb === 'validate' ? 'idm' : verb === 'uninstall' ? 'cloud' : source;
+  const rows = only
+    ? await readRowsOfSource(only)
+    : (await frodo.cloud.feature.readFeatures()).rows;
+  return rows
+    .filter((row) => verb !== 'uninstall' || row.status !== UNINSTALLED)
+    .sort(byFeatureId);
 }
 
 /**
@@ -226,7 +291,6 @@ export function registerEntityPickFamilies(): void {
   for (const { family, kind, read } of typedFamilies) {
     registerEntityPickFamily({
       family,
-      except: ['describe'],
       picks: [
         entityPick<AgentSkeleton>({
           name: 'agentId',
@@ -307,7 +371,7 @@ export function registerEntityPickFamilies(): void {
     except: ['add'],
     picks: [
       entityPick<ServiceAccountRow>({
-        name: 'name',
+        name: 'serviceAccountName',
         kind: 'service account',
         needsLogin: false,
         load: async () =>
@@ -318,6 +382,67 @@ export function registerEntityPickFamilies(): void {
           ),
         label: (account) => account.name,
         description: (account) => account.svcacctId,
+      }),
+    ],
+  });
+
+  // The check of `security check describe -i`. The command is local, so the
+  // pick needs no login; its list follows `--catalogue` and `--policy`, also
+  // when the editor sets them while the picker is open.
+  registerEntityPickFamily({
+    family: 'security check',
+    picks: [
+      entityPick<SecurityCheck>({
+        name: 'checkId',
+        kind: 'security check',
+        needsLogin: false,
+        reloadAfterEdit: true,
+        load: async () => securityChecksById({}),
+        loadFor: async (command) => securityChecksById(command.opts()),
+        label: (check) => check.id,
+        description: (check) => check.name ?? check.title,
+        search: (check, query) =>
+          `${check.id} ${check.name ?? check.title}`
+            .toLowerCase()
+            .includes(query.toLowerCase()),
+      }),
+    ],
+  });
+
+  // The preset tools: the built-in preset of `config preset describe -i`, the type of `object list -i` and the
+  // settings type of `value list -i`. Each list is part of the program, so no pick needs a login: it offers the
+  // choices that the command declares for its option.
+  const presetPicks = [
+    ['presetId', 'built-in preset'],
+    ['typeId', 'type'],
+    ['settingId', 'settings type'],
+  ].map(([name, kind]) =>
+    entityPick<string>({
+      name,
+      kind,
+      needsLogin: false,
+      load: async () => [],
+      loadFor: async (command) => [
+        ...(command.options.find((option) => option.attributeName() === name)
+          ?.argChoices ?? []),
+      ],
+      label: (id) => id,
+    })
+  );
+  registerEntityPickFamily({ family: 'config preset', picks: presetPicks });
+
+  // The profile of `security profile describe -i`, local as the checks are.
+  registerEntityPickFamily({
+    family: 'security profile',
+    picks: [
+      entityPick<{ id: string; title: string }>({
+        name: 'profileId',
+        kind: 'security profile',
+        needsLogin: false,
+        load: async () => securityProfilesById({}),
+        loadFor: async (command) => securityProfilesById(command.opts()),
+        label: (profile) => profile.id,
+        description: (profile) => profile.title,
       }),
     ],
   });
@@ -584,18 +709,15 @@ export function registerEntityPickFamilies(): void {
   registerEntityPickFamily({
     family: 'feature',
     picks: [
-      entityPick<IdmFeature>({
+      entityPick<FeatureRow>({
         name: 'featureId',
         kind: 'feature',
-        load: async () =>
-          (await frodo.cloud.idmFeature.readIdmFeatures()).sort((a, b) =>
-            (a._id ?? '').localeCompare(b._id ?? '')
-          ),
-        label: (feature) => feature._id ?? '',
+        load: () => featureRowsForPick(),
+        loadFor: (command) =>
+          featureRowsForPick(command.name(), command.opts().source),
+        label: (feature) => feature.id,
         description: (feature) =>
-          feature.installedVersion
-            ? `installed ${feature.installedVersion}`
-            : 'not installed',
+          `${feature.source}, ${stateWordOf(feature) ?? `installed ${feature.installedVersion ?? ''}`.trim()}`,
       }),
     ],
   });
@@ -607,12 +729,6 @@ export function registerEntityPickFamilies(): void {
     picks: [
       entityPick<ConfigEntity>({
         name: 'entityId',
-        kind: 'config entity',
-        load: () => frodo.idm.config.readConfigEntities(),
-        label: (entity) => entity._id ?? '',
-      }),
-      entityPick<ConfigEntity>({
-        name: 'id',
         kind: 'config entity',
         load: () => frodo.idm.config.readConfigEntities(),
         label: (entity) => entity._id ?? '',
@@ -808,10 +924,9 @@ export function registerEntityPickFamilies(): void {
   });
 
   // `oauth publisher`: the OAuth2 software publishers of the realm of the
-  // connection, by id. They are the agents of the type `SoftwarePublisher`,
-  // which the library lists with the other agents; the other types are not
-  // publishers and are never offered.
-  type SoftwarePublisherEntry = { _id?: string; _type?: { _id?: string } };
+  // connection, by id, as the software publisher module of the library lists
+  // them.
+  type SoftwarePublisherEntry = { _id?: string };
 
   registerEntityPickFamily({
     family: 'oauth publisher',
@@ -820,12 +935,10 @@ export function registerEntityPickFamilies(): void {
         name: 'softwarePublisherId',
         kind: 'software publisher',
         load: async () =>
-          ((await frodo.agent.readAgents(false)) as SoftwarePublisherEntry[])
-            .filter(
-              (agent) =>
-                agent._type?._id === 'SoftwarePublisher' &&
-                typeof agent._id === 'string'
-            )
+          (
+            (await frodo.oauth2oidc.publisher.readSoftwarePublishers()) as SoftwarePublisherEntry[]
+          )
+            .filter((publisher) => typeof publisher._id === 'string')
             .sort((a, b) => (a._id ?? '').localeCompare(b._id ?? '')),
         label: (publisher) => publisher._id ?? '',
       }),
@@ -1244,14 +1357,11 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
-  // `describe` and `type describe` take -i and -n as an optional filter
-  // (every custom node, or every node type, without them). `import` names a
-  // node in a file (left out by default). The id and the name conflict: the
-  // runner asks for one of them, see EntityPickers.
+  // `describe` and `type describe` need -i or -n (or, for a node type, -t).
+  // `import` names a node in a file (left out by default). The id and the name
+  // conflict: the runner asks for one of them, see EntityPickers.
   registerEntityPickFamily({
     family: 'node',
-    except: ['describe', 'type describe'],
-    onRequest: ['describe', 'type describe'],
     picks: [
       entityPick<CustomNodeSkeleton>({
         name: 'nodeId',
@@ -1432,8 +1542,8 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
-  // The AM services: `service export -i` (`--service-id`) and `service delete -i`
-  // (`--id`). `-g` switches between the services of the realm and the global
+  // The AM services: `service export -i` and `service delete -i`
+  // (`--service-id`). `-g` switches between the services of the realm and the global
   // ones, so the loader reads it from the command.
   type AmService = Awaited<
     ReturnType<typeof frodo.service.getListOfServices>
@@ -1446,9 +1556,9 @@ export function registerEntityPickFamilies(): void {
 
   registerEntityPickFamily({
     family: 'service',
-    picks: ['serviceId', 'id'].map((name) =>
+    picks: [
       entityPick<AmService>({
-        name,
+        name: 'serviceId',
         kind: 'service',
         load: () => services(false),
         loadFor: (command) =>
@@ -1456,8 +1566,8 @@ export function registerEntityPickFamilies(): void {
         label: (service) => service._id ?? '',
         description: (service) =>
           typeof service.name === 'string' ? service.name : undefined,
-      })
-    ),
+      }),
+    ],
   });
 
   // `connector`: the IDM connectors, by id. The configuration of the connector

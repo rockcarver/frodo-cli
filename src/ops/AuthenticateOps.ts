@@ -11,6 +11,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import open from 'open';
 import { accessNoticeLines } from '../utils/AccessProfileText';
+import { removeUserInfo } from '../utils/connection/HostUserInfo';
 // The active-command registry, not ResolveInteractiveInputs itself: that
 // file's graph reaches the frodo-lib-importing interactive prompts, which
 // breaks tests that mock frodo-lib wholesale (see ActiveActionCommandState).
@@ -31,6 +32,10 @@ import {
   unsupportedDeploymentTypeMessage,
 } from '../utils/interactive/PassLogin';
 import { canPrompt } from '../utils/interactive/PromptGateState';
+import {
+  personOptedOut,
+  promptingOptedOut,
+} from '../utils/interactive/PromptOptOut';
 import { question } from '../utils/Prompt';
 import { isTruthyOptInValue } from '../utils/settings/EnvFlags';
 import {
@@ -47,9 +52,67 @@ const { getTokens: _getTokens, getTokensInteractive: _getTokensInteractive } =
   frodo.login;
 const { DEPLOYMENT_TYPES } = frodo.utils.constants;
 
+/**
+ * The credential that the last sign-in of this command made use of, for the
+ * sign-ins that frodo goes on to by itself (see `keepToTheSignIn`).
+ */
+let signedInWith: string | undefined;
+
+/** Whether a user login now would be one that frodo went on to, from a service account or a browser session. */
+function isAfterAnotherSignIn(): boolean {
+  return signedInWith === 'svcacct' || signedInWith === 'browser';
+}
+
+/** The words for a user login that is not made, or not finished, because nobody is to be asked. */
+const NO_PROMPT_NO_USER_LOGIN =
+  'Prompting is off (FRODO_NO_PROMPT, --no-prompt or a server), so frodo does not go on to the user name and password of this connection, which may ask for a code.';
+
+/** The words for a code that is not read because the person said that nobody is to be asked. */
+const NO_PROMPT_NO_CODE =
+  'This login needs a one-time code, and prompting is off (FRODO_NO_PROMPT or --no-prompt), so no code is asked for or read from standard input. Use a service account, or sign in without FRODO_NO_PROMPT and --no-prompt.';
+
+/** The words for a code that a server does not read. */
+const SERVER_ASKS_NO_CODE =
+  'No code for a second factor is asked for: a running server has nobody to answer. Start it with a service account, or with a sign-in that needs no code.';
+
+/** Set by a server for the time in which it cannot read a code from standard input (see `stopAskingForCodes`). */
+let askingForNoCode = false;
+
+/**
+ * From here on no code for a second factor is read from standard input, whoever
+ * signs in. For a server: at once when its standard input is the protocol
+ * channel, else once it serves.
+ */
+export function stopAskingForCodes(): void {
+  askingForNoCode = true;
+}
+
+/** Lets a test start over: codes are asked for again, and nothing was said yet. */
+export function resetSignInGuardsForTests(): void {
+  askingForNoCode = false;
+  saidUserNotUsed = false;
+}
+
 const otpCallbackHandler: CallbackHandler = (callback: Callback) => {
   if (callback.type != 'NameCallback')
     throw new Error(`Unsupported callback: ${callback.type}`);
+  // Nobody is to be asked, and nobody chose this user login: no code is read.
+  // The library takes the error for a login that failed, so the call fails with
+  // its own error.
+  if (promptingOptedOut() && isAfterAnotherSignIn()) {
+    printMessage(NO_PROMPT_NO_USER_LOGIN, 'warn');
+    throw new Error(NO_PROMPT_NO_USER_LOGIN);
+  }
+  if (askingForNoCode) {
+    printMessage(SERVER_ASKS_NO_CODE, 'warn');
+    throw new Error(SERVER_ASKS_NO_CODE);
+  }
+  // The person said that nobody is to be asked: the run never waits for a
+  // code, also not on a pipe that stays open.
+  if (personOptedOut()) {
+    printMessage(NO_PROMPT_NO_CODE, 'warn');
+    throw new Error(NO_PROMPT_NO_CODE);
+  }
   printMessage(
     `Multi-factor authentication is enabled and required for this user.`
   );
@@ -249,6 +312,50 @@ export const cliBrowserLoginPromptHandler: BrowserLoginPromptHandler = async (
   }
 };
 
+/** Whether the run already said that it leaves the user name and password unused. */
+let saidUserNotUsed = false;
+
+/**
+ * Keeps the calls of this connection that need more rights from going on to the
+ * user name and password, because that login may ask for a code. The library
+ * does this itself when it has the switch
+ * (`setAllowUserLoginEscalation`); for a library without it the step is taken
+ * off the ladder of a service account or a browser session that has signed in.
+ * A refresh of the token puts that ladder back, and `otpCallbackHandler` then
+ * still asks for no code.
+ */
+export function keepFromUserLogin(): void {
+  const switches = state as {
+    setAllowUserLoginEscalation?: (allow: boolean) => void;
+  };
+  if (switches.setAllowUserLoginEscalation) {
+    switches.setAllowUserLoginEscalation(false);
+    return;
+  }
+  if (!isAfterAnotherSignIn()) return;
+  const ladder = state.getPrivilegeEscalationHandler?.();
+  if (!ladder) return;
+  state.setPrivilegeEscalationHandler(async (error) => {
+    // a browser session still goes on to a service account
+    if (state.getActiveCredentialSource() !== 'svcacct') return ladder(error);
+    if (!saidUserNotUsed && state.getUsername() && state.getPassword()) {
+      saidUserNotUsed = true;
+      printMessage(NO_PROMPT_NO_USER_LOGIN, 'warn');
+    }
+    return false;
+  });
+}
+
+/**
+ * Notes what a sign-in used, and with prompting turned off keeps its calls from
+ * going on to a user login. Every sign-in that the command line makes is
+ * followed by it.
+ */
+export function keepToTheSignIn(): void {
+  signedInWith = state.getActiveCredentialSource?.();
+  if (promptingOptedOut()) keepFromUserLogin();
+}
+
 /**
  * Logs in with the library, as every command does, and says who is logged in.
  * Throws what the library throws; the callers report it.
@@ -262,6 +369,7 @@ async function login(
   autoRefresh: boolean,
   types: string[]
 ): Promise<string> {
+  signedInWith = undefined;
   const tokens = await _getTokens(
     // The caller's own explicit request always wins; otherwise fall back
     // to the global --force-login-as-user/FRODO_FORCE_LOGIN_AS_USER
@@ -277,8 +385,9 @@ async function login(
     cliBrowserLoginPromptHandler,
     getCredentialOverride()
   );
+  keepToTheSignIn();
   verboseMessage(
-    `Connected to ${state.getHost()} [${
+    `Connected to ${removeUserInfo(state.getHost())} [${
       state.getRealm() ? state.getRealm() : 'root'
     }] as ${tokens.subject}`
   );
@@ -550,13 +659,15 @@ export async function getTokensInteractive(
   options: Omit<BrowserLoginOptions, 'promptHandler'>
 ): Promise<Tokens> {
   try {
+    signedInWith = undefined;
     const tokens = await _getTokensInteractive({
       ...options,
       useDeviceFlow: options.useDeviceFlow ?? getUseDeviceFlow(),
       promptHandler: cliBrowserLoginPromptHandler,
     });
+    keepToTheSignIn();
     verboseMessage(
-      `Connected to ${state.getHost()} [${
+      `Connected to ${removeUserInfo(state.getHost())} [${
         state.getRealm() ? state.getRealm() : 'root'
       }] as ${tokens.subject}`
     );

@@ -17,13 +17,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --realm-id <realm-id>',
-        'Realm id. If specified, -n, -a, and -A cannot be used.'
+        'Realm id. Cannot be used with -n, -a or -A.'
       ).conflicts(['realmName', 'all', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-n, --realm-name <realm-name>',
-        'Realm name. If specified, -i, -a or -A cannot be used.'
+        'Realm name. Cannot be used with -i, -a or -A.'
       ).conflicts(['realmId', 'all', 'allSeparate'])
     )
     .addOption(
@@ -41,8 +41,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all realms to separate files (*.realm.json) in the current directory. Cannot be used with -i, -n or -a.'
-      ).conflicts(['realmId', 'realmName', 'all'])
+        'Export all realms to separate files (*.realm.json) in the current directory. Cannot be used with -i, -n, -a or -f.'
+      ).conflicts(['realmId', 'realmName', 'all', 'file'])
     )
     .addOption(
       new Option(

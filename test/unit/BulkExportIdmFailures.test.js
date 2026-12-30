@@ -512,7 +512,12 @@ const modulesUnderTest = new Set(
     path.resolve(root, file).replace(/\.ts$/, '')
   )
 );
-const realModules = new Set(['/utils/OperationRun', '/utils/advice/ErrorCause']);
+// ConfigTreePath is pure (the names of the files that are written come from it)
+const realModules = new Set([
+  '/utils/OperationRun',
+  '/utils/advice/ErrorCause',
+  '/utils/ConfigTreePath',
+]);
 const mocked = new Map();
 for (const file of new Set(CASES.map((c) => c.file))) {
   const source = fs.readFileSync(path.resolve(root, file), 'utf8');
@@ -560,7 +565,23 @@ for (const [target, names] of mocked) {
   spies.set(target, exports);
   jest.unstable_mockModule(target, () => exports);
 }
+
+// the link check in front of the writers is not under test here: what the ops write reaches the
+// writers of the library, which are stubs (ExportWriteLinks.test.js tests the check)
+jest.unstable_mockModule(
+  path.resolve(root, 'src/utils/configtree/ExportFiles'),
+  () => ({
+    saveJsonToFile: (...args) => frodo.utils.saveJsonToFile(...args),
+    saveToFile: (...args) => frodo.utils.saveToFile(...args),
+    saveTextToFile: (...args) => frodo.utils.saveTextToFile(...args),
+    assertNoLinkOut: () => {},
+  })
+);
 const { printError, printMessage } = spies.get(consoleTarget);
+// the path of an exported file is itself, as `getFilePath` of the stub answers it
+spies
+  .get(path.resolve(root, 'src/utils/Config'))
+  .exportedFilePath.mockImplementation((file) => file);
 
 // the directories of the full export exist: nothing is created on disk
 jest.unstable_mockModule('fs', () => ({

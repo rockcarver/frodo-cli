@@ -203,7 +203,8 @@ add(
     args: ['pull', 'secrets', '--allow-failures', '-i', 'esv-nobody'],
   },
   {
-    id: 'secrets pull: -i whose versions cannot be read is a failure that --allow-failures allows, not an id that is not found',
+    id: 'secrets pull: -i whose versions cannot be read fails although --allow-failures is given, not as an id that is not found',
+    exit: 1,
     args: ['pull', 'secrets', '--allow-failures', '-i', 'esv-zion-key'],
     fake: {
       failRequests: [
@@ -461,7 +462,8 @@ add(
     world: [],
   },
   {
-    id: 'secrets push: -i with a secret that cannot be written succeeds with --allow-failures',
+    id: 'secrets push: -i with a secret that cannot be written fails although --allow-failures is given',
+    exit: 1,
     args: [
       'push',
       'secrets',

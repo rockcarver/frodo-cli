@@ -7,8 +7,15 @@ import {
   type ThemeExportInterface,
   type ThemeSkeleton,
 } from '@rockcarver/frodo-lib';
-import { configManagerDeleteThemes } from '../configManagerOps/FrConfigThemeOps';
-import { extractDataToFile, getExtractedData } from '../utils/Config';
+import {
+  exportedFilePath,
+  extractDataToFile,
+  getExtractedData,
+} from '../utils/Config';
+import { saveJsonToFile, saveToFile } from '../utils/configtree/ExportFiles';
+import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
+import { nameInFolder } from '../utils/ConfigTreePath';
+import { withoutKept, type KeepRule } from '../utils/operation/KeptItems';
 import { OperationRun } from '../utils/OperationRun';
 import c from '../utils/terminal/ColorTheme';
 import {
@@ -19,15 +26,10 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../utils/terminal/Console';
+import { configManagerDeleteThemes } from './configManager/FrConfigThemeOps';
 
-const {
-  getRealmString,
-  getTypedFilename,
-  saveJsonToFile,
-  saveToFile,
-  getFilePath,
-  getWorkingDirectory,
-} = frodo.utils;
+const { getRealmString, getTypedFilename, getFilePath, getWorkingDirectory } =
+  frodo.utils;
 const {
   readThemes,
   readThemeByName,
@@ -151,12 +153,14 @@ export async function exportThemeByName(
     const themeData = await readThemeByName(name);
     if (!themeData._id) themeData._id = randomUUID();
     let fileName = getTypedFilename(name, 'theme');
+    let folder: string;
     if (extract) {
+      folder = nameInFolder(name, '');
       if (
         !extractThemeHTMLToFiles(
           { theme: { [themeData._id]: themeData } },
           themeData._id,
-          name
+          folder
         )
       ) {
         // extractThemeHTMLToFiles has printed its error
@@ -167,11 +171,13 @@ export async function exportThemeByName(
         );
         return false;
       }
-      fileName = `${name}/${fileName}`;
+      fileName = `${folder}/${fileName}`;
     } else if (file) {
       fileName = file;
     }
-    const filePath = getFilePath(fileName, true);
+    const filePath = folder
+      ? exportedFilePath(fileName)
+      : getFilePath(fileName, true);
     updateProgressIndicator(indicatorId, `Writing JSON file to ${filePath}`);
     saveToFile('theme', [themeData], '_id', filePath, includeMeta);
     stopProgressIndicator(indicatorId, `Successfully exported theme ${name}.`);
@@ -202,8 +208,12 @@ export async function exportThemeById(
     indicatorId = createProgressIndicator('determinate', 1, `Exporting ${id}`);
     const themeData = await readTheme(id);
     let fileName = getTypedFilename(id, 'theme');
+    let folder: string;
     if (extract) {
-      if (!extractThemeHTMLToFiles({ theme: { [id]: themeData } }, id, id)) {
+      folder = nameInFolder(id, '');
+      if (
+        !extractThemeHTMLToFiles({ theme: { [id]: themeData } }, id, folder)
+      ) {
         // extractThemeHTMLToFiles has printed its error
         stopProgressIndicator(
           indicatorId,
@@ -212,11 +222,13 @@ export async function exportThemeById(
         );
         return false;
       }
-      fileName = `${id}/${fileName}`;
+      fileName = `${folder}/${fileName}`;
     } else if (file) {
       fileName = file;
     }
-    const filePath = getFilePath(fileName, true);
+    const filePath = folder
+      ? exportedFilePath(fileName)
+      : getFilePath(fileName, true);
     updateProgressIndicator(indicatorId, `Writing JSON file to ${filePath}`);
     saveToFile('theme', [themeData], '_id', filePath, includeMeta);
     stopProgressIndicator(indicatorId, `Successfully exported theme ${id}.`);
@@ -290,22 +302,26 @@ export async function exportThemesToFiles(
 
       const saved = await run.run(theme.name, () => {
         let fileName = getTypedFilename(theme.name, 'theme');
+        let folder: string;
 
         if (extract) {
+          folder = nameInFolder(theme.name, '');
           // extractThemeHTMLToFiles has printed its error when it returns false
           if (
             !extractThemeHTMLToFiles(
               { theme: { [theme._id]: theme } },
               theme._id,
-              theme.name
+              folder
             )
           ) {
             return false;
           }
-          fileName = `${theme.name}/${fileName}`;
+          fileName = `${folder}/${fileName}`;
         }
 
-        const file = getFilePath(fileName, true);
+        const file = folder
+          ? exportedFilePath(fileName)
+          : getFilePath(fileName, true);
 
         saveToFile('theme', theme, '_id', file, includeMeta);
 
@@ -483,7 +499,10 @@ export async function importThemesFromFiles(
     let numFiles = 0;
     for (const file of jsonFiles) {
       // importThemesFromFile has printed its error when it answers false
-      const success = await run.run(file, () => importThemesFromFile(file));
+      const success = await run.run(file, () => {
+        refuseImportLinkOut(getFilePath(file));
+        return importThemesFromFile(file);
+      });
       if (!success) continue;
       numFiles += 1;
       updateProgressIndicator(indicatorId, `Imported theme(s) from ${file}`);
@@ -600,7 +619,20 @@ function hasNoThemeConfiguration(error: unknown): boolean {
  * @param {boolean} allowFailures true to report a failed delete but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, also when there was nothing to delete, false otherwise
  */
-export async function deleteThemes(allowFailures = false): Promise<boolean> {
+/** The themes of the realm, for a delete that keeps some: a realm without theme configuration has none. */
+async function _readThemesToKeep() {
+  try {
+    return await frodo.theme.readThemes();
+  } catch (error) {
+    if (hasNoThemeConfiguration(error)) return [];
+    throw error;
+  }
+}
+
+export async function deleteThemes(
+  allowFailures = false,
+  keep?: KeepRule
+): Promise<boolean> {
   const run = new OperationRun({ unit: 'realm', allowFailures });
   await run.run(state.getRealm(), async () => {
     const indicatorId = createProgressIndicator(
@@ -609,7 +641,20 @@ export async function deleteThemes(allowFailures = false): Promise<boolean> {
       `Deleting all realm themes...`
     );
     try {
-      await _deleteThemes();
+      // the library deletes all themes of the realm: when a preset keeps one, the others are deleted one by one
+      const themes = keep ? await _readThemesToKeep() : [];
+      const targets = withoutKept(
+        themes,
+        'theme',
+        keep,
+        (theme) => ({ id: theme._id, name: theme.name }),
+        ` in realm '${state.getRealm()}'`
+      );
+      if (keep && (targets.length < themes.length || targets.length === 0)) {
+        for (const theme of targets) await frodo.theme.deleteTheme(theme._id);
+      } else {
+        await _deleteThemes();
+      }
       stopProgressIndicator(
         indicatorId,
         `Deleted all realm themes.`,
@@ -645,7 +690,8 @@ export async function deleteThemes(allowFailures = false): Promise<boolean> {
  */
 export async function previewThemeDelete(
   themeName?: string,
-  themeId?: string
+  themeId?: string,
+  keep?: KeepRule
 ): Promise<boolean> {
   const realm = state.getRealm();
   if (!realm || realm === DEFAULT_REALM_KEY) {
@@ -653,7 +699,14 @@ export async function previewThemeDelete(
     printMessage('The realm of the theme delete is not set.', 'error');
     return false;
   }
-  return configManagerDeleteThemes(themeName, realm, true, false, themeId);
+  return configManagerDeleteThemes(
+    themeName,
+    realm,
+    true,
+    false,
+    themeId,
+    ...((keep ? [keep] : []) as [KeepRule?])
+  );
 }
 
 /**

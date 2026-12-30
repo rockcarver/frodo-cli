@@ -1,7 +1,8 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerImportSecretMappings } from '../../../configManagerOps/FrConfigSecretMappingsOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { configManagerImportSecretMappings } from '../../../ops/configManager/FrConfigSecretMappingsOps';
+import { refusesRootRealmOfCloud } from '../../../ops/configManager/RealmRefusal';
 import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import c from '../../../utils/terminal/ColorTheme';
@@ -70,6 +71,12 @@ export default function setup() {
         deploymentTypes
       );
       if (!getTokensIsSuccessful) {
+        process.exitCode = 1;
+        return;
+      }
+      if (
+        refusesRootRealmOfCloud(realmOfRun(command, realm), 'secret mappings')
+      ) {
         process.exitCode = 1;
         return;
       }

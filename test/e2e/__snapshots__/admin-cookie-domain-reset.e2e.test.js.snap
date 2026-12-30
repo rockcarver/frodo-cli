@@ -1,0 +1,25 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo admin cookie-domain reset "frodo admin cookie-domain reset -d": should say what a reset of the cookie domains would change 1`] = `""`;
+
+exports[`frodo admin cookie-domain reset "frodo admin cookie-domain reset -d": should say what a reset of the cookie domains would change 2`] = `
+"Experimental feature in use: 'frodo admin cookie-domain reset'. This feature may change without notice.
+Settings cookie-domains: already at the default
+"
+`;
+
+exports[`frodo admin cookie-domain reset "frodo admin cookie-domain reset": should return the cookie domains to the default 1`] = `""`;
+
+exports[`frodo admin cookie-domain reset "frodo admin cookie-domain reset": should return the cookie domains to the default 2`] = `
+"Experimental feature in use: 'frodo admin cookie-domain reset'. This feature may change without notice.
+Settings cookie-domains: already at the default
+"
+`;
+
+exports[`frodo admin cookie-domain reset "frodo admin cookie-domain reset": should write the default over a changed value 1`] = `""`;
+
+exports[`frodo admin cookie-domain reset "frodo admin cookie-domain reset": should write the default over a changed value 2`] = `
+"Experimental feature in use: 'frodo admin cookie-domain reset'. This feature may change without notice.
+Settings cookie-domains: reset: domains
+"
+`;

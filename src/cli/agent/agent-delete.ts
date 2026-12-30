@@ -1,6 +1,11 @@
 import { state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
-import { deleteAgent, deleteAgents } from '../../ops/AgentOps';
+import {
+  deleteAgent,
+  deleteAgents,
+  previewDeleteAgent,
+  previewDeleteAgents,
+} from '../../ops/AgentOps';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   checkBulkDelete,
@@ -10,13 +15,12 @@ import {
   NOT_AGENTS_OF_THIS_COMMAND,
   notAgentsOfBulkOption,
 } from '../../utils/domain/AgentHelpText';
+import { DRY_RUN_HELP, PLAN_HEADING } from '../../utils/operation/PlanHeading';
 import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
-/** What a delete of all agents leaves alone, for the question and the help. */
-const WHAT = 'all agents except the software publishers';
-const PUBLISHERS_ARE_SKIPPED =
-  'Software publishers are skipped: delete them with frodo oauth publisher delete.';
+/** What a delete of all agents deletes, for the question. */
+const WHAT = 'all agents';
 
 export default function setup() {
   const program = new FrodoCommand('frodo agent delete');
@@ -27,14 +31,20 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --agent-id <agent-id>',
-        'Agent id. Cannot be used with -a. A software publisher that is named here is deleted too.'
+        'Agent id. Cannot be used with -a.'
       ).conflicts(['all'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        `Delete all agents. Cannot be used with -i. ${notAgentsOfBulkOption('delete', '-a')} ${PUBLISHERS_ARE_SKIPPED}`
+        `Delete all agents. Cannot be used with -i. ${notAgentsOfBulkOption('delete', '-a')}`
       ).conflicts(['agentId'])
+    )
+    .addOption(
+      new Option(
+        '-d, --dry-run',
+        'Show which agents would be deleted and delete nothing.'
+      )
     )
     .addOption(
       new Option(
@@ -42,6 +52,7 @@ export default function setup() {
         'Do not ask for confirmation before deleting all agents. Required with -a when there is no terminal.'
       )
     )
+    .addHelpText('after', DRY_RUN_HELP)
     .requireOneOf({ options: ['agentId', 'all'], purpose: 'which agents' })
     .multiOp()
     .action(
@@ -62,7 +73,7 @@ export default function setup() {
           !checkBulkDelete({
             what: WHAT,
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -74,6 +85,11 @@ export default function setup() {
         if (await getTokens()) {
           // delete by id
           if (options.agentId) {
+            if (options.dryRun) {
+              if (!(await previewDeleteAgent('agent', options.agentId)))
+                process.exitCode = 1;
+              return;
+            }
             verboseMessage(
               `Deleting agent '${
                 options.agentId
@@ -88,15 +104,19 @@ export default function setup() {
               !(await confirmBulkDelete({
                 what: WHAT,
                 yes: options.yes,
-                dryRunAvailable: false,
-                // the question says what it leaves alone, and where to go for it
+                dryRun: options.dryRun,
                 showPlan: async () => {
-                  printMessage(PUBLISHERS_ARE_SKIPPED);
-                  return true;
+                  printMessage(PLAN_HEADING);
+                  return previewDeleteAgents('agent');
                 },
               }))
             ) {
               process.exitCode = 1;
+              return;
+            }
+            if (options.dryRun) {
+              if (!(await previewDeleteAgents('agent', options.allowFailures)))
+                process.exitCode = 1;
               return;
             }
             verboseMessage(

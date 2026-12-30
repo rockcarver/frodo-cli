@@ -3,15 +3,17 @@
 exports[`CLI help interface for 'config push managed-objects' should be expected english 1`] = `
 "Usage: frodo config push managed-objects [options] [host] [realm] [username] [password]
 
-[Experimental] Import managed objects and their custom relationship schemas.
+Import managed objects and their custom relationship schemas.
 
 Without -i the whole folder is sent in one request that replaces the managed
-configuration of the tenant: the types that the folder lacks are deleted, and
-when one type or file cannot be used or is refused (for an ESV placeholder, for
-example) nothing is sent and the command exits with code 1, so the other items
-do not run and --allow-failures does not change that. With -i only that type is
-merged into the configuration, and --allow-failures keeps exit code 0 only when
-a custom relationship schema file fails after its type was written.
+configuration of the tenant: the types that the folder lacks are deleted. When
+the tenant holds such a type, a terminal is asked first and the answer no sends
+nothing; without a terminal the command refuses, sends nothing and exits with
+code 1 (-y goes ahead without asking). When one type or file cannot be used or
+is refused (for an ESV placeholder, for example) nothing is sent and the command
+exits with code 1, so the other items do not run and --allow-failures does not
+change that. With -i only that type is merged into the configuration, and it
+exits with code 1 when anything of it fails, whatever --allow-failures says.
 
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
@@ -58,8 +60,24 @@ Options:
                                 --allow-failures, which only changes the exit
                                 code and never writes a refused script text or
                                 configuration file. Never saved as a default.
+  -d, --dry-run                 Only without -i: show which managed object types
+                                a push of the whole folder would replace, add
+                                and delete (the tenant holds them and the folder
+                                lacks them), and check the folder as the push
+                                does (a folder that cannot be used fails with
+                                the same words and exit code 1), without sending
+                                anything. The ESV placeholders that the files
+                                name are not checked against the ESVs of the
+                                tenant: only the push does that.
   -i, --managed-object-id <id>  Managed object id; imports only the specified
                                 managed object. (alias: -n, --name)
+  -y, --yes                     Do not ask for confirmation before the managed
+                                configuration of the tenant is replaced. Only a
+                                push of all the managed objects asks, and only
+                                when the tenant holds types that the folder
+                                lacks (they are deleted); without a terminal it
+                                refuses in that case unless -y or -d is given.
+                                Has no effect with -i.
   -h, --help                    Help
   -hh, --help-more              Help with all options.
   -hhh, --help-all              Help with all options, environment variables,

@@ -193,3 +193,73 @@ describe('the step cors', () => {
     }
   });
 });
+
+describe.each([
+  ['variables', 'deleteVariables', 'previewVariableDelete'],
+  ['secrets', 'deleteSecrets', 'previewSecretDelete'],
+])('the step %s of the ESVs', (name, deletes, previews) => {
+  const spare = ({ id }) =>
+    id === 'esv-used'
+      ? { reason: 'used by one', refused: false }
+      : id === 'esv-doubt'
+        ? { reason: 'it may be used', refused: true }
+        : undefined;
+
+  test.each([[true], [false]])(
+    'without a look-up it deletes and previews nothing, and fails (plan: %s)',
+    async (dryRun) => {
+      const result = await STEP_RUNS[name](context({ dryRun }));
+
+      expect(result).toEqual({ ok: false, kept: [] });
+      expect(spies[deletes]).not.toHaveBeenCalled();
+      expect(spies[previews]).not.toHaveBeenCalled();
+      expect(spies.printMessage.mock.calls[0][0]).toContain('not looked up');
+    }
+  );
+
+  test('a run hands the delete the rule of what to keep, with the failures that are forgiven', async () => {
+    let answers;
+    spies[deletes].mockImplementationOnce(async (_allowFailures, keep) => {
+      answers = ['esv-used', 'esv-free'].map(keep);
+      return true;
+    });
+
+    const result = await STEP_RUNS[name](
+      context({ allowFailures: true, spare })
+    );
+
+    expect(spies[deletes].mock.calls[0][0]).toBe(true);
+    expect(answers).toEqual(['used by one', undefined]);
+    expect(result).toEqual({ ok: true, kept: [], spared: ['esv-used'] });
+    expect(spies[previews]).not.toHaveBeenCalled();
+  });
+
+  test('a plan hands the preview the same rule and deletes nothing', async () => {
+    let answers;
+    spies[previews].mockImplementationOnce(async (_id, keep) => {
+      answers = ['esv-used', 'esv-free'].map(keep);
+      return false;
+    });
+
+    const result = await STEP_RUNS[name](context({ dryRun: true, spare }));
+
+    expect(spies[previews].mock.calls[0][0]).toBeUndefined();
+    expect(answers).toEqual(['used by one', undefined]);
+    expect(result.ok).toBe(false);
+    expect(spies[deletes]).not.toHaveBeenCalled();
+  });
+
+  test('an ESV that is kept on doubt is a refusal of the step', async () => {
+    spies[deletes].mockImplementationOnce(async (_allowFailures, keep) => {
+      keep('esv-doubt');
+      return true;
+    });
+
+    const result = await STEP_RUNS[name](context({ spare }));
+
+    expect(result.ok).toBe(true);
+    expect(result.kept).toEqual([
+      expect.stringContaining('may be used where'),
+    ]);
+  });
+});

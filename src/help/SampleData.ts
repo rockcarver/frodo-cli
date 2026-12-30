@@ -28,6 +28,8 @@ export const reverseRelationshipPropertyName = 'hovercraftsPiloted';
 export const manyRelationshipPropertyName = 'crewMembers';
 export const relationshipQueryFields = 'userName,givenName,sn';
 export const featureId = 'groups';
+/** A feature of the environment (the platform side of a Cloud tenant). */
+export const cloudFeatureId = 'remote-mcp';
 /** A feature that the library can diagnose and repair. */
 export const repairableFeatureId = 'aiagent';
 export const featureBackupDirectory = './feature-backup';
@@ -59,12 +61,17 @@ export const cimdOverridesFile = 'oauth-cimd-profiles.json';
 export const trustedJwtIssuerId = 'zion-issuer';
 export const trustedJwtIssuersOverridesFile = 'oauth-issuers.json';
 export const softwarePublisherId = 'zion-publisher';
+export const softwarePublisherFile = 'zion-publisher.oauth2.publisher.json';
+export const allSoftwarePublishersFile =
+  'allAlphaPublishers.oauth2.publisher.json';
 export const aiAgentsOverridesFile = 'aiagents.json';
 export const softwarePublishersOverridesFile = 'oauth-software-publishers.json';
 export const internalRoleId = 'f2c8a1de-6b3a-4a7e-9d51-0c2b7e8a4d13';
 export const internalRoleName = 'zion-operators';
 export const circleOfTrustId = 'zion-circle-of-trust';
 export const oauth2AgentsConfigFile = 'oauth2-agents.json';
+export const oauthClientsConfigFile = 'oauth-clients.json';
+export const agentsConfigFile = 'agents.json';
 export const oauth2ClientId = 'zion-portal-client';
 export const agentId = 'zion-gateway';
 export const trustedIssuerId = 'zion-trusted-issuer';
@@ -93,8 +100,13 @@ export const securityFindingId = 'SEC-ATH-012ABCDE';
 export const securityCheckId = 'authn.lockout-disabled';
 export const securityBaselineFile =
   './.frodo/security-scan/matrix.baseline.json';
+export const securityJournalFile = './matrix.journal.json';
+export const securityRunId = '7f3a2c10-5b8e-4d6a-9c1f-2e4b8a9d0c35';
 export const securityCatalogueFile = './custom-security-layer.json';
 export const securityPolicyFile = './security-policy.json';
 export const securityReason = 'Reviewed application exception';
 export const securityOwner = 'security-owner';
 export const securityExpiry = '2027-06-30';
+export const securityProfileId = 'pqc-strict';
+export const securityProfileFile = './security-profile.json';
+export const securityAsOf = '2031-01-01';

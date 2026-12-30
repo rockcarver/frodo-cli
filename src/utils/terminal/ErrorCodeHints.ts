@@ -9,7 +9,8 @@
  * brain, the CLI a thin wrapper; the library does not know its caller).
  *
  * A hint is printed after the error, only for an error that carries one of
- * these codes: after a failed login (`getTokens`), and in the result of an MCP
+ * these codes: after a failed login (`getTokens`), after a delete of a
+ * connector server that did not go as planned, and in the result of an MCP
  * tool that failed (`buildErrorResult`). An error of a library that still words
  * the advice itself carries no code, so nothing is printed twice.
  *
@@ -35,6 +36,9 @@ const PROXY_VARIABLES = 'HTTPS_PROXY or HTTP_PROXY';
 
 const BROWSER_LOGIN_DOC =
   'https://github.com/rockcarver/frodo-cli/blob/main/docs/BROWSER_LOGIN.md';
+
+const POST_QUANTUM_DOC =
+  'https://github.com/rockcarver/frodo-cli/blob/main/docs/POST_QUANTUM.md';
 
 /**
  * One line of advice for each code of frodo-lib, keyed by code. The type makes
@@ -69,6 +73,17 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   ESV_PLACEHOLDER_UNRESOLVED: ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
   ESV_PLACEHOLDER_UNVERIFIED: ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
   NODE_VERSION_INVALID: `The node type version is not a version, and nothing was sent. Give it as two or three numbers joined by dots, such as 2.0 (at most 12 characters), or leave it out, or give latest, to use the default version.`,
+  CONNECTOR_SERVER_NOT_FOUND: `Give the name of a connector server as the tenant has it: 'frodo config pull connector-servers' writes the connector servers to a file.`,
+  CONNECTOR_SERVER_CONFIG_CHANGED: `Nothing was deleted. Read the connector servers and their clusters again, and repeat the delete if it is still what you want.`,
+  CONNECTOR_SERVER_CONFIG_RESTORED: `Nothing was deleted. Check that nobody else is changing the connector servers, then repeat the delete.`,
+  CONNECTOR_SERVER_CONFIG_STATE_UNKNOWN: `Check the connector servers and the server clusters before you change anything else: 'frodo config pull connector-servers' writes them to a file.`,
+  MASKED_VALUE_NOT_KEPT: `Nothing was sent. Give the secret itself in the place of <frodo:masked>. To read secrets with the tools, the person who runs the MCP server starts it with 'frodo mcp server start --show-secrets'.`,
+  ENCRYPTED_SECRET_NOT_KEPT: `Nothing was sent. Set FRODO_EXPORT_KEY to the key that the export was encrypted with (the export key, or the content of the master key file of the machine that made the export) and import again, or put the secret itself in the file in the place of the encrypted entry.`,
+  PQC_RUNTIME_UNSUPPORTED: `Run frodo as the release binary, or on a Node.js 26 that is built with OpenSSL 3.5 or later. To connect without the requirement, leave out --require-pqc and unset FRODO_REQUIRE_PQC. See ${POST_QUANTUM_DOC}`,
+  PQC_INSECURE_REFUSED: `Leave out -k (--insecure) and unset NODE_TLS_REJECT_UNAUTHORIZED. A connection profile that was saved with -k keeps allowing insecure connections: delete it ('frodo conn delete') and save it again without -k. For a certificate of your own authority, set NODE_EXTRA_CA_CERTS to its file.`,
+  PQC_PLAIN_HTTP_REFUSED: `Use the https: address. Plain HTTP is accepted only for an address of this computer that no proxy is used for.`,
+  PQC_HANDSHAKE_FAILED: `The server, or a proxy that ends TLS on the way, has to offer TLS 1.3 with the key exchange group X25519MLKEM768. If the tenant is reachable without the proxy, list its host in NO_PROXY. To accept a classical key exchange instead, leave out --require-pqc and unset FRODO_REQUIRE_PQC. See ${POST_QUANTUM_DOC}`,
+  SIGNING_ALGORITHM_NOT_ACCEPTED: `Use a service account with an RSA key or an EC P-256 key (PingOne Advanced Identity Cloud accepts RS256 and ES256): give it with --sa-id and --sa-jwk-file, or save a connection profile with 'frodo conn save', which creates one with an RSA key.`,
 };
 
 /** How deep to look through the errors that wrap errors. */
@@ -185,8 +200,8 @@ export function errorHintFor(error: unknown): string | undefined {
 }
 
 /**
- * Prints the advice for a failed login, after the error itself.
- * @param error the error that a login raised
+ * Prints the advice for an error, after the error itself.
+ * @param error the error that a login or an operation raised
  */
 export function printErrorHint(error: unknown): void {
   const hint = errorHintFor(error);

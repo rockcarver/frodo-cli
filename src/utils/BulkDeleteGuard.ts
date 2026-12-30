@@ -2,6 +2,7 @@ import confirm from '@inquirer/confirm';
 import { state } from '@rockcarver/frodo-lib';
 import { canPrompt } from './interactive/PromptGateState';
 import { printMessage } from './terminal/Console';
+import { terminalSafe } from './terminal/TerminalSafe';
 
 /** What to do with a bulk delete: nothing is deleted by a dry run, `--yes` proceeds, a terminal is asked, and anything else is refused. */
 export type BulkDeleteGate = 'dry-run' | 'proceed' | 'ask' | 'refuse';
@@ -80,6 +81,8 @@ export type TypedConfirmation = {
   hint?: string;
   /** The footer of the frame: what `--yes` does instead. */
   preview?: string;
+  /** What is said after a no, for an action that is no delete: `<aborted>: ...` and what was left alone. Default: a delete. */
+  refused?: { aborted: string; untouched: string };
 };
 
 /**
@@ -100,10 +103,14 @@ async function askTyped(typed: TypedConfirmation): Promise<boolean> {
     preview: typed.preview,
   });
   if (typeof answer === 'string' && answer.trim() === typed.phrase) return true;
+  const { aborted, untouched } = typed.refused ?? {
+    aborted: 'Delete aborted',
+    untouched: 'Nothing was deleted.',
+  };
   printMessage(
     answer
-      ? `Delete aborted: what was typed is not '${typed.phrase}'. Nothing was deleted.`
-      : 'Delete aborted.',
+      ? `${aborted}: what was typed is not '${typed.phrase}'. ${untouched}`
+      : `${aborted}.`,
     'warn'
   );
   return false;
@@ -156,7 +163,7 @@ export async function confirmBulkDelete({
   );
   if (typed) return askTyped(typed);
   const answered = await confirm({
-    message: `Delete ${what}? This cannot be undone. Continue?`,
+    message: terminalSafe(`Delete ${what}? This cannot be undone. Continue?`),
     default: false,
   });
   if (!answered) printMessage('Delete aborted.', 'warn');
@@ -210,6 +217,7 @@ export function checkProceed({
  * @param {string} guard.warning what the user should know before agreeing, shown above the question
  * @param {string} guard.declined what is said after a no. Default: `Nothing was changed.`
  * @param {() => Promise<boolean>} guard.showPlan optional: prints what would be done and resolves to false if that failed
+ * @param {TypedConfirmation} guard.typed optional: ask for this text to be typed instead of yes or no
  * @returns {Promise<boolean>} a promise that resolves to true if the action may go ahead; the reason has been printed otherwise
  */
 export async function confirmProceed({
@@ -220,6 +228,7 @@ export async function confirmProceed({
   warning,
   declined = 'Nothing was changed.',
   showPlan,
+  typed,
 }: {
   what: string;
   yes?: boolean;
@@ -228,15 +237,55 @@ export async function confirmProceed({
   warning?: string;
   declined?: string;
   showPlan?: () => Promise<boolean>;
+  typed?: TypedConfirmation;
 }): Promise<boolean> {
   if (!checkProceed({ what, yes, dryRun, dryRunAvailable })) return false;
   if (dryRun || yes) return true;
   if (showPlan && !(await showPlan())) return false;
   if (warning) printMessage(warning, 'warn');
+  if (typed) return askTyped(typed);
   const answered = await confirm({
-    message: `${what.charAt(0).toUpperCase()}${what.slice(1)}? Continue?`,
+    message: terminalSafe(
+      `${what.charAt(0).toUpperCase()}${what.slice(1)}? Continue?`
+    ),
     default: false,
   });
   if (!answered) printMessage(declined, 'warn');
   return answered;
+}
+
+/**
+ * Asks before a change that a command announces in words of its own, such as a
+ * change of a managed object schema or the install of a feature: with a
+ * terminal it asks (the default answer is no); where nobody can
+ * be asked (no terminal, `--no-prompt`, `FRODO_NO_PROMPT`) it refuses and names
+ * `--yes`. `--yes` passes without a question.
+ * @param {object} guard what is about to be changed
+ * @param {string} guard.warning optional: printed first, also with `--yes`
+ * @param {string} guard.question the yes or no question
+ * @param {boolean} guard.yes true if `--yes` was given
+ * @param {string} guard.hint what the refusal says to do instead. Default: `Use -y/--yes to proceed non-interactively.`
+ * @returns {Promise<boolean>} a promise that resolves to true if the change may go ahead; the refusal has been printed otherwise
+ */
+export async function confirmChange({
+  warning,
+  question,
+  yes,
+  hint = 'Use -y/--yes to proceed non-interactively.',
+}: {
+  warning?: string;
+  question: string;
+  yes?: boolean;
+  hint?: string;
+}): Promise<boolean> {
+  if (warning) printMessage(warning, 'warn');
+  if (yes) return true;
+  if (!canPrompt()) {
+    printMessage(
+      `\nRefusing to prompt for confirmation without an interactive terminal. ${hint}`,
+      'error'
+    );
+    return false;
+  }
+  return confirm({ message: terminalSafe(question), default: false });
 }

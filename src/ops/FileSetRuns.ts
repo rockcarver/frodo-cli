@@ -3,6 +3,7 @@ import {
   type FileSetReader,
   type FrodoError,
   type PullFinding,
+  type PullPage,
   type PullResult,
   type PushOutcome,
   type VirtualFileSet,
@@ -118,8 +119,7 @@ export function printFailedFile(error: FrodoError): void {
 /**
  * What the narrowing of a push needs from the library and the working directory: the fill of the text of a file as the push of
  * a file set fills it (the values of `-E` and `--env-file`), and the test for a link of the working directory that cannot be
- * followed. The fill is the library's own, so that what the narrowing reads is what the push will parse. None of the types that
- * are narrowed has key sets, so `keySets` is not set (only agents, CIMD profiles and trusted JWT issuers have it).
+ * followed. The fill is the library's own, so that what the narrowing reads is what the push will parse.
  * @returns {PushSurroundings} the fill and the test
  */
 export function pushSurroundings(): PushSurroundings {
@@ -274,6 +274,53 @@ export async function pullIntoFolder(
     printError(error as Error, header);
     return undefined;
   }
+  return writePulled(pulled, what, header, run, objectFolder, writeOptions);
+}
+
+/**
+ * Runs a pull of the library that gives its files page by page, for a type with no bound on its objects, and writes each page
+ * below the working directory as it arrives, so that no more than one page is held. The findings of a page are printed and its
+ * files are written and counted as {@link pullIntoFolder} does it for a whole pull. The file set of a page owns no folder and
+ * nothing is removed.
+ * @param {() => AsyncIterable<PullPage>} pages the pull of the type, for example `() => frodo.oauth2oidc.client.pullOAuth2ClientsConfig(realm)`
+ * @param {string} what the type, as a message names it (`OAuth2 clients`)
+ * @param {string} header the first line of an error of the pull, which names what was being read
+ * @param {OperationRun} run the run to count in: a file that was written is one operation that succeeded, a failing finding and a file that failed are failures
+ * @returns {Promise<boolean | undefined>} `undefined` when a page could not be read or written at all (it is printed; the pages before it are written and the caller fails whatever the run says); otherwise true if every file was written and no finding fails the run
+ */
+export async function pullPagesIntoFolder(
+  pages: () => AsyncIterable<PullPage>,
+  what: string,
+  header: string,
+  run: OperationRun
+): Promise<boolean | undefined> {
+  let succeeded = true;
+  try {
+    for await (const page of pages()) {
+      const written = await writePulled(page, what, header, run);
+      if (written === undefined) return undefined;
+      succeeded &&= written;
+    }
+  } catch (error) {
+    printError(error as Error, header);
+    return undefined;
+  }
+  return succeeded;
+}
+
+/**
+ * Prints the findings of what a pull gave, writes its files below the working directory and counts in the run, for
+ * {@link pullIntoFolder} and {@link pullPagesIntoFolder}, which say what the parameters are.
+ * @returns {Promise<boolean | undefined>} `undefined` when the set could not be written at all (it is printed); otherwise true if every file was written and no finding fails the run
+ */
+async function writePulled(
+  pulled: PullResult,
+  what: string,
+  header: string,
+  run?: OperationRun,
+  objectFolder?: string | ObjectsOfPaths,
+  writeOptions: PullWriteOptions = {}
+): Promise<boolean | undefined> {
   const { fileSet, findings } = pulled;
   for (const finding of findings) {
     printFinding(finding, what);
@@ -364,13 +411,29 @@ export function namingLinkedFolders(
 }
 
 /**
+ * Warns with what the library tells of an object that a push wrote: nothing failed, but the object may not work as it is
+ * (a client whose secret label no secret store of the realm maps).
+ * @param {string} what the type, as the message names it
+ * @param {PushOutcome} outcome the outcome of the object
+ */
+export function printPushNotices(what: string, outcome: PushOutcome): void {
+  for (const notice of outcome.notices ?? []) {
+    printMessage(
+      `${what} ${shownIdInSingleQuotes(outcome.id)}: ${printable(notice)}`,
+      'warn'
+    );
+  }
+}
+
+/**
  * Runs a push of the library with the working directory as the place that it reads its files from, counting what it did in a
  * run that the caller owns (see {@link pullIntoFolder}).
  *
  * The push says what it did for every object in its outcomes: an outcome with an error is printed (the message and its
  * causes) and fails the run, and the other outcomes are not hidden by it. An outcome that was skipped (a realm that does not
  * offer the type) is a warning with the reason that the library gave: it is no failure, and no operation of the run is
- * counted for it. Success prints nothing.
+ * counted for it. What the library tells of an object that it wrote (its `notices`: it may not work as it is) is a warning
+ * for each, and no failure. Success prints nothing else.
  * @param {(reader: FileSetReader) => Promise<PushOutcome[]>} push the push of the type, for example `(reader) => frodo.idm.config.pushKbaConfig(reader)`
  * @param {string} what the type, as a message names it (`KBA`)
  * @param {OperationRun} run the run to count in: each outcome is one operation. Without it nothing is counted and the answer says what happened
@@ -394,6 +457,7 @@ export async function pushIntoFolder<T extends PushOutcome = PushOutcome>(
   let succeeded = true;
   for (const outcome of outcomes) {
     report?.(outcome);
+    printPushNotices(what, outcome);
     if (outcome.error) {
       printError(outcome.error, header);
       run?.recordFailure(

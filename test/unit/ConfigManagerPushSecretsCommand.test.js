@@ -87,7 +87,7 @@ jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
 }));
 jest.unstable_mockModule(
-  '../../src/configManagerOps/FrConfigSecretOps',
+  '../../src/ops/configManager/FrConfigSecretOps',
   () => ({
     configManagerImportSecrets,
     findSecretVersionsToPrune,

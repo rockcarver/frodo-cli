@@ -17,7 +17,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --entity-id <entity-id>',
-        'Entity id. If specified, -a or -A cannot be used.'
+        'Entity id. Cannot be used with -a or -A.'
       ).conflicts(['all', 'allSeparate'])
     )
     .addOption(
@@ -35,8 +35,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all the providers in a realm as separate files <provider name>.saml.json. Cannot be used with -i or -a.'
-      ).conflicts(['entityId', 'all'])
+        'Export all the providers in a realm as separate files <provider name>.saml.json. Cannot be used with -i, -a or -f.'
+      ).conflicts(['entityId', 'all', 'file'])
     )
     .addOption(
       new Option(

@@ -3,11 +3,14 @@
 exports[`CLI help interface for 'config push agents' should be expected english 1`] = `
 "Usage: frodo config push agents [options] [host] [realm] [username] [password]
 
-[Experimental] Import the agents (the gateway, Java, web and policy agents and
-the other agent types listed below, but not the OAuth2 clients) from the files
+Import the agents (the gateway, Java, web and policy agents and the other agent
+types listed below, but not the OAuth2 clients) from the files
 realms/<realm>/realm-config/agents/<type>/<id>.json that "pull agents" writes,
 from the working directory (-D). The OAuth2 clients are pushed by "push
 oauth-clients".
+
+A realm argument (or FRODO_REALM) limits the push to that realm; without one
+every realm folder of the tree is pushed.
 
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
