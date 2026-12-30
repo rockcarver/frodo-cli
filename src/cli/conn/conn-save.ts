@@ -111,7 +111,7 @@ export default function setup() {
         `that cannot be determined, as with --no-validate of a new connection) does not save a password, a service account ` +
         `key, a log API key or an Amster key while the master key is a file on this computer. Nothing is then saved or ` +
         `created in the tenant. Give the key in FRODO_MASTER_KEY or in a memory file system, with no copy of it on the ` +
-        `disk, sign in with 'frodo login --browser --save' (a browser session reaches only AM, IDM, ESVs and monitoring (with --device not AM either)), or add --allow-local-master-key.\n\n` +
+        `disk, sign in with 'frodo login --browser --save', or add --allow-local-master-key. A browser session reaches only AM, IDM, ESVs and monitoring; with --device it cannot reach AM either.\n\n` +
         `Usage Examples:\n` +
         `  Create a connection profile with a new log API key and secret and a new service account:\n` +
         c.command(
