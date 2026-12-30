@@ -1765,6 +1765,17 @@ function riskText(
   return `${risk.toUpperCase()}${next ? ` (${next.risk} from ${next.on})` : ''}${overrideMark(overriddenBy)}`;
 }
 
+/**
+ * The row `Mitigation` of the block: how the first level of the mitigation is done, `manual` or `assisted`, of a check
+ * or of the plans of a finding, which are both listed from the lowest level. None when there is no level.
+ */
+function strategyRows(
+  mitigations: Array<Pick<SecurityMitigationPlan, 'strategy'>>
+): Rows {
+  const [first] = mitigations;
+  return first ? [['Mitigation', first.strategy]] : [];
+}
+
 /** The row `Component` of a finding or a check that belongs to no realm; none for Access Management. */
 function componentRows(component: SecurityComponent | undefined): Rows {
   return component && component !== 'am'
@@ -2319,6 +2330,7 @@ function findingParts(
       'Risk',
       riskText(finding.risk, finding.riskOverriddenBy, finding.schedule?.next),
     ],
+    ...strategyRows(finding.mitigation),
     ...profileRows(profile),
     ...(asOf ? ([['Evaluated', `${asOf}, a preview`]] as Rows) : []),
     ['Definition', definitionLabel(finding.origin)],
@@ -2349,6 +2361,7 @@ function checkParts(check: SecurityCheck, profile: string): DocumentPart[] {
       'Risk',
       riskText(check.risk, check.riskOverriddenBy, check.riskDates?.rises[0]),
     ],
+    ...strategyRows(check.mitigation),
     ...scheduleRows(check),
     ...profileRows(profile),
     ['Definition', definitionLabel(check.origin)],

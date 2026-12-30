@@ -110,6 +110,100 @@ suite('the typed confirmation of --allow-local-master-key', () => {
     });
   }
 
+  /** A connection saved while the key was held elsewhere; now the frodo home holds it. */
+  function connectionSavedBefore() {
+    const key = 'made-up-test-master-key';
+    const saved = runShellScenario({
+      homeDir: home,
+      env: {
+        ...noCredentials,
+        FRODO_MASTER_KEY: key,
+        FRODO_CONNECTION_PROFILES_PATH: profilesPath(),
+      },
+      args: [
+        'conn',
+        'save',
+        host(),
+        'someone',
+        'made-up-password',
+        '-m',
+        'cloud',
+        '--no-sa',
+        '--no-log-api',
+      ],
+      actions: [{ type: 'wait_exit', timeoutMs: 60000 }],
+    });
+    expect(saved.exitCode).toBe(0);
+    fs.mkdirSync(path.join(home, '.frodo'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.frodo', 'masterkey.key'), key);
+  }
+
+  /** Runs `frodo conn set <host> --password ...` on a terminal. */
+  function setPassword(actions, ...extra) {
+    return runShellScenario({
+      homeDir: home,
+      allowPrompting: true,
+      env: {
+        ...noCredentials,
+        FRODO_CONNECTION_PROFILES_PATH: profilesPath(),
+      },
+      args: [
+        'conn',
+        'set',
+        host(),
+        '--password',
+        'another-made-up-password',
+        ...extra,
+      ],
+      actions,
+    });
+  }
+
+  test('conn set refuses a new password on a terminal too, and asks nothing', () => {
+    connectionSavedBefore();
+    const before = savedProfile();
+
+    const run = setPassword([{ type: 'wait_exit', timeoutMs: 60000 }]);
+
+    expect(run.exitCode).toBe(1);
+    expect(run.plainOutput).toContain('Not saved: the admin password of');
+    expect(run.plainOutput).not.toContain('Type the tenant URL');
+    expect(savedProfile()).toEqual(before);
+  }, 120000);
+
+  test('conn set stores a new password when the URL is typed', () => {
+    connectionSavedBefore();
+    const before = savedProfile();
+
+    const run = setPassword(
+      [
+        {
+          type: 'wait_plain',
+          regex: 'Type the tenant URL',
+          timeoutMs: 60000,
+        },
+        { type: 'sleep', ms: 500 },
+        { type: 'send', text: host() },
+        { type: 'sleep', ms: 300 },
+        { type: 'key', name: 'enter' },
+        {
+          type: 'wait_plain',
+          regex: 'Saved connection profile|Not saved',
+          timeoutMs: 60000,
+        },
+        { type: 'sleep', ms: 500 },
+      ],
+      '--allow-local-master-key'
+    );
+
+    expect(run.plainOutput).toContain('Saved connection profile');
+    expect(savedProfile()).toMatchObject({
+      allowLocalMasterKey: true,
+      tierDisplayName: 'uat2',
+    });
+    expect(savedProfile().encodedPassword).not.toBe(before.encodedPassword);
+  }, 120000);
+
   test('saves nothing when something else is typed', () => {
     const run = saveAndType('yes');
 

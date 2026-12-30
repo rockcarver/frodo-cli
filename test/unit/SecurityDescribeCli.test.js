@@ -190,14 +190,18 @@ suite('frodo security describe, through the CLI against a fake tenant', () => {
       // the heading, a blank line, the rows of the block in their order
       expect(lines[0]).toMatch(new RegExp(`^${id}: .+`));
       expect(lines[1]).toBe('');
-      expect(rowsOf(lines.slice(2, 9)).map(([label]) => label)).toEqual([
+      expect(rowsOf(lines.slice(2, 10)).map(([label]) => label)).toEqual([
         'Check',
         'Family',
         'Risk',
+        'Mitigation',
         'Definition',
         'Subject',
         'Severity',
         'Impact',
+      ]);
+      expect(rowsOf(lines).find(([name]) => name === 'Mitigation')[1]).toEqual([
+        'assisted',
       ]);
       expect(rowsOf(lines.slice(2, 4))).toEqual([
         ['Check', ['authn.lockout-disabled']],
@@ -330,9 +334,9 @@ suite('frodo security describe, through the CLI against a fake tenant', () => {
       ]);
       expect(result.status).toBe(0);
       const lines = result.stdout.split('\n');
-      // from the first way to the section after the last
+      // from the first way to the section after the last: a section title, not the row of the block
       const mitigation = lines.findIndex((line) =>
-        line.startsWith('Mitigation')
+        line.startsWith('Mitigation (')
       );
       expect(
         lines.slice(lines.indexOf('Path 1'), mitigation).join('\n')
