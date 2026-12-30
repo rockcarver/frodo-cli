@@ -975,6 +975,41 @@ suite('security mitigate and security revert against a fake tenant', () => {
     }
 
     test(
+      'the values of a text property are shown only when they are words of that property',
+      async () => {
+        const { fake, entry } = await mitigated();
+        const ALG = 'advancedOAuth2Config.tokenSigningAlgorithm';
+        const PKCE = 'advancedOAuth2Config.codeVerifierEnforced';
+        // entries that the library does not put back: what is tested is how they are shown
+        forge((changed) => {
+          changed.changes = [
+            { path: ALG, from: 'RS256', to: 'HS256' },
+            { path: PKCE, from: 'false', to: 'true' },
+            { path: `${ALG}x`, from: 'RS256', to: 'HS256' },
+            {
+              path: PKCE,
+              from: 'placeholder-from',
+              to: 'placeholder-to',
+            },
+          ];
+        });
+        const dry = await frodo('revert', fake, ['--run-id', entry.run, '-d']);
+        const rows = dry.stdout
+          .split('\n')
+          .filter((line) => line.trim().startsWith('advancedOAuth2Config.'))
+          .map((line) => line.trim().split(/\s*│/));
+        expect(rows).toEqual([
+          [ALG, 'HS256 -> RS256'],
+          [PKCE, 'true -> false'],
+          [`${ALG}x`, '[not shown] -> [not shown]'],
+          [PKCE, '[not shown] -> [not shown]'],
+        ]);
+        expect(dry.stdout + dry.stderr).not.toContain('placeholder-');
+      },
+      TIMEOUT
+    );
+
+    test(
       'a dry run writes nothing; -y puts back exactly the property and marks the entry; a second revert is refused',
       async () => {
         const { fake, entry } = await mitigated();

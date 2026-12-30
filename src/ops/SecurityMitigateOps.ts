@@ -779,9 +779,30 @@ export async function mitigateSecurityFindings(
   }
 }
 
-/** A value of a journal as it is shown: only what cannot hold a secret. A journal holds raw values. */
-const shownValue = (value: unknown): string =>
-  typeof value === 'boolean' || typeof value === 'number' || value === null
+/**
+ * The texts of a journal that are shown, by the property that holds them: fixed words, none of them a secret. A journal
+ * holds raw values and can be edited, so any other text, at these properties too, is not shown.
+ */
+const SHOWN_TEXTS = new Map<string, ReadonlySet<unknown>>([
+  ['advancedOAuth2Config.codeVerifierEnforced', new Set(['true', 'false'])],
+  [
+    'advancedOAuth2Config.tokenSigningAlgorithm',
+    new Set([
+      ...['HS', 'RS', 'PS', 'ES'].flatMap((family) =>
+        ['256', '384', '512'].map((size) => `${family}${size}`)
+      ),
+      'EdDSA',
+      'EDDSA',
+    ]),
+  ],
+]);
+
+/** A value of a journal as it is shown: only what cannot hold a secret. */
+const shownValue = (path: string, value: unknown): string =>
+  typeof value === 'boolean' ||
+  typeof value === 'number' ||
+  value === null ||
+  SHOWN_TEXTS.get(path)?.has(value)
     ? String(value)
     : '[not shown]';
 
@@ -805,7 +826,7 @@ function entryParts(entry: SecurityJournalEntry): DocumentPart[] {
         (change) =>
           [
             printable(change.path),
-            `${shownValue(change.to)} -> ${shownValue(change.from)}`,
+            `${shownValue(change.path, change.to)} -> ${shownValue(change.path, change.from)}`,
           ] as [string, unknown]
       ),
     },
