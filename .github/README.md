@@ -177,7 +177,8 @@ See the [Migration Guide](../MIGRATION.md).
 **5.0.0 splits `frodo config pull|push oauth2-agents`**: the OAuth2 clients
 have `oauth-clients` and the other agent types `agents`, each with `pull` and
 `push`. `oauth2-agents` stays as a deprecated command that does what the two do
-together, and `pull all` is unchanged. See the [Migration Guide](../MIGRATION.md).
+together, and `config pull all` runs them as two steps, `agents` and
+`oauth-clients`. See the [Migration Guide](../MIGRATION.md).
 
 **5.0.0 renames 25 commands of `frodo config`**: `apps`, `authn`, `nodes`,
 `connectors`, `secretstore-mappings` and `connector-servers` replace
@@ -243,6 +244,7 @@ which sub-commands each family offers.
 | &emsp;`set`                | 1.0.0 | Manage authorization policy sets.                                     | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | &emsp;`type`               | 1.0.0 | Manage authorization resource types.                                  | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | `frodo config`             | 2.0.0 | Manage configuration: export and import it as JSON (see also the commands for CI/CD below). |                    |                    | :white_check_mark: | :white_check_mark: |                    |                                           |
+| `frodo connector`          | 5.0.0 | Manage IDM connectors.                                                | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `disable, enable, server`                 |
 | `frodo email`              | 1.0.0 | Manage email templates and configuration.                             |                    |                    |                    |                    |                    |                                           |
 | &emsp;`template`           | 1.0.0 | Manage email templates.                                               | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | `frodo idm`                | 1.0.0 | Manage IDM configuration.                                             | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: | `count`                                   |
@@ -264,7 +266,7 @@ which sub-commands each family offers.
 | &emsp;`cimd`               | 5.0.0 | Manage CIMD profiles.                                                 | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | &emsp;`client`             | 2.0.0 | Manage OAuth2 clients.                                                | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | &emsp;`issuer`             | 5.0.0 | Manage OAuth2 trusted JWT issuers.                                    | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
-| &emsp;`publisher`          | 5.0.0 | Manage OAuth2 software publishers.                                    | :white_check_mark: |                    |                    |                    |                    |                                           |
+| &emsp;`publisher`          | 5.0.0 | Manage OAuth2 software publishers.                                    | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | `frodo realm`              | 1.0.0 | Manage realms.                                                        |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `add-custom-domain, remove-custom-domain` |
 | `frodo role`               | 3.0.1 | Manage internal (authorization) roles.                                | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | `frodo saml`               | 1.0.0 | Manage SAML entity providers and circles of trust.                    | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
@@ -330,7 +332,7 @@ gets its own row.
 | &emsp;`delete`      | 1.0.0  | Delete connection profiles.                                                                                                                                        |
 | &emsp;`describe`    | 1.0.0  | Describe connection profile.                                                                                                                                       |
 | &emsp;`list`        | 1.0.0  | List connection profiles.                                                                                                                                          |
-| `save`              | 1.0.0  | Save connection profiles.                                                                                                                                          |
+| &emsp;`save`        | 1.0.0  | Save connection profiles.                                                                                                                                          |
 | `frodo login`       | 4.12.0 | Authenticate to a cloud, forgeops, or classic deployment. Also the browser-based login and `--save` entry point — see [Connection Profiles](#connection-profiles). |
 | &emsp;`setup`       | 4.12.0 | Setup a forgeops or classic deployment with an OAuth2 client and session-capture script for `--browser`/`--device` login.                                          |
 | `frodo admin`       | 1.0.0  | Platform admin tasks.                                                                                                                                              |
@@ -339,14 +341,14 @@ gets its own row.
 | &emsp;`delete`      | 4.12.0 | Delete the session(s) for a particular host.                                                                                                                       |
 | &emsp;`describe`    | 4.12.0 | Describe the session(s) for a particular host.                                                                                                                     |
 | &emsp;`list`        | 4.12.0 | List authenticated sessions across all hosts.                                                                                                                      |
-| `frodo settings`    | 4.9.0  | Manage CLI settings (color theme).                                                                                                                                 |
+| `frodo settings`    | 4.9.0  | Manage CLI settings, for example the color theme.                                                                                                                                 |
 | &emsp;`theme`       | 4.9.0  | Manage the CLI color theme (background, contrast, detection, preview).                                                                                             |
-| `frodo shell`       | 2.0.0  | [Experimental] Launch the frodo JS console (add `--web` to serve it as a local web page) — see [The frodo JS shell](../docs/SHELL.md).                              |
 | &emsp;`update-check`| 5.0.0  | Persist the switch for the automatic update check (show, enable, disable).                                                                                         |
+| `frodo shell`       | 2.0.0  | [Experimental] Launch the frodo JS console (add `--web` to serve it as a local web page) — see [The frodo JS shell](../docs/SHELL.md).                              |
 | `frodo security`    | 5.0.0  | [Experimental] Assess security posture across a tenant or one realm; inspect findings, catalogues, and baselines — see [The security workflow](../docs/SECURITY_WORKFLOW.md). |
 | &emsp;`scan`        | 5.0.0  | Scan every realm, or the one named, against the security checks and a baseline.                                                                                    |
 | &emsp;`describe`    | 5.0.0  | Describe one current finding and its mitigation plan.                                                                                                              |
-| &emsp;`mitigate`    | 5.0.0  | Change the tenant so that findings go away, after you approve each change. Today it makes one change, the HttpOnly flag of the sign-in cookie.                  |
+| &emsp;`mitigate`    | 5.0.0  | Change the tenant so that findings go away, after you approve each change. Today it makes the sign-in cookie HttpOnly, and makes a journey of a finding inner tree only or disables it. |
 | &emsp;`revert`      | 5.0.0  | Put back what `security mitigate` changed, from its journal.                                                                                                       |
 | &emsp;`check`       | 5.0.0  | Inspect and validate security check definitions.                                                                                                                   |
 | &emsp;&emsp;`list`  | 5.0.0  | List the bundled and custom security checks.                                                                                                                       |
@@ -394,8 +396,8 @@ aborted) in one step. The promotion of Advanced Identity Cloud itself
 | Command                |  Since  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | :--------------------- | :-----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `frodo config`         | `2.0.0` | Manage configuration. `export` and `import` (above) work on a JSON export; `pull`, `push`, `migrate` and `promote` work on one file per object, optimized for CI/CD pipelines (format compatible with fr-config-manager). `frodo config-manager` is the old name of the group. |
-| &emsp;`pull`           | `4.0.0` | Export cloud configuration using fr-config-manager, by object type: access-config, aiagents, all, all-static, audit, authn, authz-policies, connector-mappings, connector-servers, connectors, cookie-domains, cors, csp, email-provider, email-templates, endpoints, internal-roles, journeys, kba, locales, managed-objects, nodes, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, oauth2-agents, org-privileges, password-policy, raw, saml, schedules, scripts, secrets, secretstore-mappings, service-objects, services, terms-and-conditions, themes, ui-config, variables.                    |
-| &emsp;`push`           | `4.0.0` | Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager), by object type: access-config, aiagents, audit, authn, connectors, cookie-domains, email-provider, email-templates, endpoints, internal-roles, kba, locales, managed-objects, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, org-privileges, password-policy, schedules, service-objects, terms-and-conditions, themes, ui-config.                                                                                                                                               |
+| &emsp;`pull`           | `4.0.0` | Export cloud configuration using fr-config-manager, by object type: access-config, agents, aiagents, all, all-static, apps, audit, authn, authz-policies, config-metadata, connector-mappings, connector-servers, connectors, cookie-domains, cors, csp, email-provider, email-templates, endpoints, idm-authentication, iga-workflows, internal-roles, journeys, kba, locales, managed-objects, nodes, oauth-cimd-profiles, oauth-clients, oauth-issuers, oauth-software-publishers, org-privileges, password-policy, raw, remote-proxies, saml, schedules, scripts, secrets, secretstore-mappings, service-objects, services, telemetry, terms-and-conditions, themes, ui-config, variables. `oauth2-agents` is deprecated. |
+| &emsp;`push`           | `4.0.0` | Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager), by object type: access-config, agents, aiagents, all-static, apps, audit, authn, authz-policies, config-metadata, connector-mappings, connector-servers, connectors, cookie-domains, cors, csp, email-provider, email-templates, endpoints, idm-authentication, iga-workflows, internal-roles, journeys, kba, locales, managed-objects, nodes, oauth-cimd-profiles, oauth-clients, oauth-issuers, oauth-software-publishers, org-privileges, password-policy, raw, remote-proxies, saml, schedules, scripts, secrets, secretstore-mappings, service-objects, services, telemetry, terms-and-conditions, themes, ui-config, variables, and `restart`. `oauth2-agents` is deprecated. |
 | &emsp;`migrate`        | `5.0.0` | Move a tree of files to a newer layout (`migrate apps`). |
 | &emsp;`promote`        | `5.0.0` | [Cloud-only] Promote configuration between Advanced Identity Cloud environments: lock-status, lock, unlock, status, report, run, dry-run and rollback. |
 | &emsp;`delete`         | `5.0.0` | [Experimental] Delete the whole configuration of a tenant (`--all`). Not listed in the help yet. |
@@ -621,7 +623,7 @@ Node developers can also install frodo as a global cli tool from npm
   ```
 - To install (or update to) the latest pre-release:
   ```console
-  npm i @rockcarver/frodo-cli@next
+  npm i -g @rockcarver/frodo-cli@next
   ```
 
 The npm package is a cli distribution, not a library — if you want to build
@@ -637,7 +639,7 @@ A connection profile is a set of ForgeRock environment URL (Access Management ba
 
 Connection profiles make it super easy to access your different environments securely. Follow these steps to get started:
 
-1. Run `frodo conn add` (example below) to setup `frodo` for your ForgeRock environment. If all parameters are correct, `frodo` creates a new [connection profile](#connection-profiles). If you are offline and don't want to validate the data you enter, you can use the --no-validate paramter and frodo stores the [connection profile](#connection-profiles) without validating it.
+1. Run `frodo conn add` (example below) to setup `frodo` for your ForgeRock environment. If all parameters are correct, `frodo` creates a new [connection profile](#connection-profiles). If you are offline and don't want to validate the data you enter, you can use the --no-validate parameter and frodo stores the [connection profile](#connection-profiles) without validating it.
 
    ```console
    $ frodo conn add https://openam-my-tenant.forgeblocks.com/am john.doe@company.com '5uP3r-53cr3t!'
@@ -729,40 +731,82 @@ The preference is stored in `~/.frodo/UpdateCheck.json` (`{"enabled": false}` di
 
 ### cli options
 
-You interact with `frodo` using commands and options. You can see the list of options by using the `help` command
+You interact with `frodo` using commands and options. You can see the list of commands by using the `help` command. With `-h`, `--help` a command shows its own options, `-hh` adds the connection and runtime options, and `-hhh` the environment variables and usage examples.
 
 ```console
 frodo help
 Usage: frodo [options] [command]
 
 Options:
-  -v, --version                                         output the version number
-  -h, --help                                            display help for command
+  -v, --version     output the version number
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
 
 Commands:
-  admin                                                 Platform admin tasks.
-  agent                                                 Manage agents.
-  authn                                                 Manage authentication settings.
-  authz                                                 Manage authorization policies, policy sets, and resource types.
-  app                                                   Manage applications.
-  config                                                Manage configuration: export and import it as JSON, or pull, push, migrate and promote it as one file per object for CI/CD pipelines (format compatible with fr-config-manager).
-  conn|connection                                       Manage connection profiles.
-  email                                                 Manage email templates and configuration.
-  esv                                                   Manage environment secrets and variables (ESVs).
-  idm                                                   Manage IDM configuration.
-  idp                                                   Manage (social) identity providers.
-  info [options] [host] [username] [password]           Print versions and tokens.
-  journey                                               Manage journeys/trees.
-  log|logs                                              List/View Identity Cloud logs
-  mapping                                               Manage IDM mappings.
-  oauth                                                 Manage OAuth2 clients, CIMD profiles, trusted JWT issuers and providers.
-  realm                                                 Manage realms.
-  saml                                                  Manage SAML entity providers and circles of trust.
-  script                                                Manage scripts.
-  service                                               Manage AM services.
-  shell [options] [host] [realm] [username] [password]  Launch the frodo JS console.
-  theme                                                 Manage themes.
-  help [command]                                        display help for command
+  agent             Manage agents.
+  aiagent           Manage AI agents.
+  app               Manage applications.
+  authn             Manage authentication settings.
+  authz             Manage authorization policies, policy sets, and resource
+                    types.
+  connector         Manage IDM connectors.
+  email             Manage email templates and configuration.
+  esv               [Cloud-only] Manage environment secrets and variables
+                    (ESVs).
+  feature           [Cloud-only] Manage features of IDM and of the environment
+                    (e.g. groups, aiagent, remote-mcp).
+  idm               Manage IDM configuration.
+  idp               Manage (social) identity providers.
+  iga               [Cloud-only] Manage IGA configuration.
+  journey           Manage journeys/trees.
+  mapping           Manage IDM mappings.
+  node              Manage custom nodes.
+  oauth             Manage OAuth2 clients, CIMD profiles, trusted JWT issuers
+                    and providers.
+  realm             Manage realms.
+  role              Manage internal (authorization) roles.
+  saml              Manage SAML entity providers and circles of trust.
+  script            Manage scripts.
+  secretstore       Manage secret stores.
+  server            Manage servers.
+  service           Manage AM services.
+  theme             Manage themes.
+
+Utilities:
+  admin             Platform admin tasks.
+  conn              Manage connection profiles.
+  debug             [Experimental] [Cloud-only] Interactively debug Identity
+                    Cloud activity
+  help              display help for command
+  info              Print versions and tokens.
+  log               [Cloud-only] List/View Identity Cloud logs
+  login             Authenticate to a cloud, forgeops, or classic deployment.
+  mcp               [Experimental] Manage Model Context Protocol (MCP)
+                    integrations.
+  security          [Experimental] Inspect security posture.
+  session           Manage sessions.
+  settings          Manage CLI settings.
+  shell             [Experimental] Launch the frodo JS console, a
+                    browser-console-style environment for running JavaScript and
+                    REST calls against the connected environment. Add --web to
+                    serve the same console as a local web page.
+
+Continuous integration:
+  config            Manage configuration: export and import it as JSON, pull,
+                    push, migrate and promote it as one file per object for
+                    CI/CD pipelines (format compatible with fr-config-manager),
+                    or reset the settings to their default. (formerly:
+                    config-manager)
+  dcc               [Cloud-only] Direct Configuration Control (DCC) commands.
+
+
+Run without a sub-command to enter interactive mode.
 ```
 
 Or to view options for a specific command
@@ -774,21 +818,35 @@ Usage: frodo journey [options] [command]
 Manage journeys/trees.
 
 Options:
-  -h, --help      Help
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
 
 Commands:
-  delete          Delete journeys/trees.
-  describe        If host argument is supplied, describe the journey/tree indicated by -t, or all journeys/trees in the realm if no
-                  -t is supplied, otherwise describe the journey/tree export file indicated by -f.
-  disable         Disable journeys/trees.
-  enable          Enable journeys/trees.
-  export          Export journeys/trees.
-  help [command]  display help for command
-  import          Import journeys/trees.
-  list            List journeys/trees.
-  prune           Prune orphaned configuration artifacts left behind after deleting authentication trees. You will be prompted
-                  before any destructive operations are performed.
-  validate        Validate journey references.
+  delete            Delete journeys/trees.
+  describe          Describe the journey/tree that -i names, or every
+                    journey/tree of the realm without -i. With -f, describe a
+                    journey export file instead, without a tenant.
+  disable           Disable journeys/trees.
+  enable            Enable journeys/trees.
+  export            Export journeys/trees.
+  import            Import journey/tree.
+  list              List journeys/trees.
+  prune             Prune orphaned configuration artifacts left behind after
+                    deleting authentication trees. A terminal is asked before
+                    anything is deleted.
+  validate          Validate journey references and report each finding.
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode.
 ```
 
 ```console
@@ -798,54 +856,51 @@ Usage: frodo journey export [options] [host] [realm] [username] [password]
 Export journeys/trees.
 
 Arguments:
-  host                         Access Management base URL, e.g.: https://cdk.iam.example.com/am. To use a connection profile, just specify a unique substring.
-  realm                        Realm. Specify realm as '/' for the root realm or 'realm' or '/parent/child' otherwise. (default: "alpha" for Identity Cloud tenants, "/" otherwise.)
-  username                     Username to login with. Must be an admin user with appropriate rights to manage authentication journeys/trees.
-  password                     Password.
+  host                        AM base URL, e.g.: https://cdk.iam.example.com/am.
+                              To use a connection profile, just specify a unique
+                              substring or alias.
+  realm                       Realm. Specify realm as '/' for the root realm or
+                              'realm' or '/parent/child' otherwise. (default:
+                              "alpha" for Identity Cloud tenants, "/"
+                              otherwise.)
+  username                    Username to login with. Must be an admin user with
+                              appropriate rights to manage authentication
+                              journeys/trees. If given without a password, and
+                              it matches the username already stored in the
+                              connection profile for the target host, frodo uses
+                              that profile's stored password instead of
+                              requiring it on the command line.
+  password                    Password.
 
 Options:
-  -a, --all                    Export all the journeys/trees in a realm. Ignored with -i.
-  -A, --all-separate           Export all the journeys/trees in a realm as separate files <journey/tree name>.json. Ignored with -i or -a.
-  --curlirize                  Output all network calls in curl format.
-  -D, --directory <directory>  Set the working directory.
-  --debug                      Debug output during command execution. If specified, may or may not produce additional output helpful for troubleshooting.
-  -f, --file <file>            Name of the file to write the exported journey(s) to. Ignored with -A.
-  --flush-cache                Flush token cache.
-  -h, --help                   Help
-  -i, --journey-id <journey>   Name of a journey/tree. If specified, -a and -A are ignored.
-  -k, --insecure               Allow insecure connections when using SSL/TLS. Has no effect when using a network proxy for https (HTTPS_PROXY=http://<host>:<port>), in that case the proxy must provide this capability. (default: Don't
-                               allow insecure connections)
-  -m, --type <type>            Override auto-detected deployment type. Valid values for type:
-                               classic:  A classic Access Management-only deployment with custom layout and configuration.
-                               cloud:    A ForgeRock Identity Cloud environment.
-                               forgeops: A ForgeOps CDK or CDM deployment.
-                               The detected or provided deployment type controls certain behavior like obtaining an Identity Management admin token or not and whether to export/import referenced email templates or how to walk through the
-                               tenant admin login flow of Identity Cloud and handle MFA (choices: "classic", "cloud", "forgeops")
-  -N, --no-metadata            Does not include metadata in the export file.
-  --no-cache                   Disable token cache for this operation.
-  --no-coords                  Do not include the x and y coordinate positions of the journey/tree nodes.
-  --no-deps                    Do not include any dependencies (scripts, email templates, SAML entity providers and circles of trust, social identity providers, themes).
-  --sa-id <sa-id>              Service account id.
-  --sa-jwk-file <file>         File containing the JSON Web Key (JWK) associated with the the service account.
-  --use-string-arrays          Where applicable, use string arrays to store multi-line text (e.g. scripts). (default: off)
-  --verbose                    Verbose output during command execution. If specified, may or may not produce additional output.
+  -a, --all                   Export all the journeys/trees in a realm. Cannot
+                              be used with -i or -A.
+  -A, --all-separate          Export all the journeys/trees in a realm as
+                              separate files <journey/tree name>.json. Cannot be
+                              used with -i, -f or -a.
+  --allow-failures            Report operations that fail, but still exit with
+                              code 0. Without this option the command runs every
+                              operation, prints a summary of what failed and
+                              exits with code 1.
+  -f, --file <file>           Name of the file to write the exported journey(s)
+                              to. Cannot be used with -A.
+  -i, --journey-id <journey>  Name of a journey/tree. Cannot be used with -a or
+                              -A. (pick from journey)
+  -N, --no-metadata           Does not include metadata in the export file.
+  --no-coords                 Do not include the x and y coordinate positions of
+                              the journey/tree nodes.
+  --no-deps                   Do not include any dependencies (scripts, email
+                              templates, SAML entity providers and circles of
+                              trust, social identity providers, themes).
+  --use-string-arrays         Where applicable, use string arrays to store
+                              multi-line text (e.g. scripts). (default: off)
+  -h, --help                  Help
+  -hh, --help-more            Help with all options.
+  -hhh, --help-all            Help with all options, environment variables, and
+                              usage examples.
 
-Environment Variables:
-  FRODO_HOST: Access Management base URL. Overrides 'host' argument.
-  FRODO_REALM: Realm. Overrides 'realm' argument.
-  FRODO_USERNAME: Username. Overrides 'username' argument.
-  FRODO_PASSWORD: Password. Overrides 'password' argument.
-  FRODO_SA_ID: Service account uuid. Overrides '--sa-id' option.
-  FRODO_SA_JWK: Service account JWK. Overrides '--sa-jwk-file' option but takes the actual JWK as a value, not a file name.
-  FRODO_NO_CACHE: Disable token cache. Same as '--no-cache' option.
-  FRODO_NO_UPDATE_CHECK: Set to 1, true, yes, or on (case-insensitive) to disable update checks, the only outbound call frodo makes on its own. Skips the version cache and update notices. Persist this preference with frodo settings update-check disable; either control disables the check.
-  FRODO_TOKEN_CACHE_PATH: Use this token cache location instead of '~/.frodo/TokenCache.json'. The entries are kept in the directory with the same name without its extension.
-  FRODO_CONNECTION_PROFILES_PATH: Use this connection profiles file instead of '~/.frodo/Connections.json'.
-  FRODO_AUTHENTICATION_SERVICE: Name of a login journey to use.
-  FRODO_DEBUG: Set to any value to enable debug output. Same as '--debug'.
-  FRODO_MASTER_KEY_PATH: Use this master key file instead of '~/.frodo/masterkey.key' file.
-  FRODO_MASTER_KEY: Use this master key instead of what's in '~/.frodo/masterkey.key'. Takes precedence over FRODO_MASTER_KEY_PATH.
-  FRODO_NO_PROMPT: Never prompt for missing input; fail with the usual errors instead (same as '--no-prompt').
+Rule:
+  one of -a, --all | -A, --all-separate | -i, --journey-id <journey> is required -- choose what to export
 ```
 
 ## MCP Server
@@ -872,10 +927,10 @@ A policy is the safety posture applied to every capability before it can be expo
 
 | Policy      | Default | Can do                                                          | Cannot do                                                                                | Tools (canonical + discovery) | Active capabilities / inventory |
 | ----------- | ------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------- |
-| `read-only` |         | count, read, search, list                                       | create, update, delete, import, export; critical-risk capabilities; special capabilities | 5 (4 + 1)                     | 213 / 751                       |
-| `agentic`   | yes     | create, count, read, update, search, list; special capabilities | delete, import, export; critical-risk capabilities                                       | 5 (4 + 1)                     | 382 / 751                       |
-| `standard`  |         | everything `agentic` allows, plus export                        | delete, import; critical-risk capabilities                                               | 5 (4 + 1)                     | 473 / 751                       |
-| `admin`     |         | every operation and risk class, including special capabilities  | nothing                                                                                  | 5 (4 + 1)                     | 751 / 751                       |
+| `read-only` |         | count, read, search, list                                       | create, update, delete, import, export; critical-risk capabilities; special capabilities | 5 (4 + 1)                     | 230 / 793                       |
+| `agentic`   | yes     | create, count, read, update, search, list; special capabilities | delete, import, export; critical-risk capabilities                                       | 5 (4 + 1)                     | 403 / 793                       |
+| `standard`  |         | everything `agentic` allows, plus export                        | delete, import; critical-risk capabilities                                               | 5 (4 + 1)                     | 499 / 793                       |
+| `admin`     |         | every operation and risk class, including special capabilities  | nothing                                                                                  | 5 (4 + 1)                     | 793 / 793                       |
 
 Counts measured with the default `all` profile and no tenant connection (`frodo mcp server info --policy <preset> --profile all`); they scale down with a narrower profile, so check `info` for your exact combination. "Inventory" is the profile's unfiltered capability pool; "active capabilities" is what survives the policy and backs the tools (frodo reports the same number as "backing capabilities"). The five-tool surface is fixed at every policy -- `frodo_dispatch` stays registered even under `read-only`; it just has no mutating capabilities to reach.
 
@@ -887,16 +942,18 @@ A profile scopes the surface by _subject area_ instead of by danger: it selects 
 
 | Profile           | Default | Scopes the surface to                                                                                                           | Typical use                                | Active capabilities / inventory (agentic policy) |
 | ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------ |
-| `all`             | yes     | [Cloud-only] every non-disabled domain -- the full derived universe                                                             | broad agent sessions; exploratory work     | 382 / 751                                        |
-| `authentication`  |         | journeys, nodes, OAuth/OIDC, login, sessions (`authn`, `oauth2oidc`, `login`, `session`)                                        | end-to-end authentication administration   | 56 / 108                                         |
-| `journey-dev`     |         | journey engineering only: journeys, nodes, journey settings (`authn.journey`, `authn.node`, `authn.settings`)                   | building and tuning login journeys         | 27 / 43                                          |
-| `authorization`   |         | access control, policy sets, resource types, roles, user-adjacent operations (`authz`, `role`, `user`)                          | access-control administration              | 25 / 63                                          |
-| `federation`      |         | SAML, WS-Federation, admin federation (`saml2`, `cloud.adminFed`, `cloud.wsfed`)                                                | trust and federation configuration         | 36 / 247                                         |
-| `iga`             |         | certifications, events, glossary, request forms/types, workflows (`cloud.iga`)                                                  | identity-governance operations             | 31 / 223                                         |
-| `apps`            |         | application lifecycle, SSO/provisioning apps, AI-agent app workflows (`app`, `cloud.env.enableAIAgentFeature`, `cloud.feature`) | app onboarding and access-app workflows    | 26 / 259                                         |
-| `managed-objects` |         | IDM object model and lifecycle: managed objects, mappings, recon, connectors, organization, config, system, script (`idm.*`)    | identity data modeling and synchronization | 64 / 138                                         |
+| `all`             | yes     | every non-disabled domain -- the full derived universe                                                                          | broad agent sessions; exploratory work     | 403 / 793                                        |
+| `authentication`  |         | journeys, nodes, OAuth/OIDC, login, sessions (`authn`, `oauth2oidc`, `login`, `session`)                                        | end-to-end authentication administration   | 60 / 118                                         |
+| `journey-dev`     |         | journey engineering only: journeys, nodes, journey settings (`authn.journey`, `authn.node`, `authn.settings`)                   | building and tuning login journeys         | 28 / 44                                          |
+| `authorization`   |         | access control, policy sets, resource types, roles, user-adjacent operations (`authz`, `role`, `user`)                          | access-control administration              | 27 / 66                                          |
+| `federation`      |         | SAML, WS-Federation, admin federation (`saml2`, `cloud.adminFed`, `cloud.wsfed`)                                                | trust and federation configuration         | 36 / 266                                         |
+| `iga`             |         | certifications, events, glossary, request forms/types, workflows (`cloud.iga`)                                                  | identity-governance operations             | 36 / 242                                         |
+| `apps`            |         | application lifecycle, SSO/provisioning apps, AI-agent app workflows (`app`, `cloud.env.enableAIAgentFeature`, `cloud.feature`) | app onboarding and access-app workflows    | 26 / 278                                         |
+| `managed-objects` |         | IDM object model and lifecycle: managed objects, mappings, recon, connectors, organization, config, system, script (`idm.*`)    | identity data modeling and synchronization | 67 / 142                                         |
+| `security`        |         | security findings and checks, reads only: nothing is written and no mitigation is offered (`security`)                          | looking up findings and checks             | 3 (none with `read-only`)                        |
+| `self-service`    |         | only the capabilities marked safe for a caller who is not an administrator, from all domains                                    | delegated-user sessions                    | 18 / 793                                         |
 
-Counts use the default `agentic` policy and no tenant connection (`frodo mcp server info --profile <profile>`); the pool behind each profile (the inventory number) is larger than what a policy activates. Internal frodo domains (`state`, `cache`, `factory`, `utils`) are never exposed by any profile -- `--include-domains` and `--exclude-domains` override the profile's top-level domain selection, and `--include-utils` affects the inventory pool only; no profile or policy exposes utils capabilities.
+Counts use the default `agentic` policy and no tenant connection (`frodo mcp server info --profile <profile>`; `info`, `capabilities` and `tools` do not accept `security`, so its count is the one of `frodo mcp server start --profile security --dry-run --json`); the pool behind each profile (the inventory number) is larger than what a policy activates. Internal frodo domains (`state`, `cache`, `factory`, `utils`) are never exposed by any profile -- `--include-domains` and `--exclude-domains` override the profile's top-level domain selection, and `--include-utils` affects the inventory pool only; no profile or policy exposes utils capabilities.
 
 ### Large results
 

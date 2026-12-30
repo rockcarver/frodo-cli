@@ -194,7 +194,7 @@ The tree is one for every environment, and each job brings the values of its own
 
 - A pull writes secrets as `${...}` variables. Give every push the values of its environment ([Secrets](#secrets)).
 - In static configuration, use `&{esv.name}`. Each environment holds its own value of the ESV, which `push variables` and `push secrets` set.
-- For another value of dynamic configuration, such as a redirect URI, an override in a config file makes the pull write a variable. `pull oauth-clients` takes one for the clients that no application owns, `overrides/oauth2-agents.json` here:
+- For another value of dynamic configuration, such as a redirect URI, an override in a config file makes the pull write a variable. `pull oauth-clients` takes one for the clients that no application owns, `overrides/oauth-clients.json` here:
 
   ```json
   {
@@ -214,7 +214,7 @@ The tree is one for every environment, and each job brings the values of its own
   ```
 
   ```console
-  $ frodo config pull oauth-clients --config-file overrides/oauth2-agents.json -D config zion
+  $ frodo config pull oauth-clients --config-file overrides/oauth-clients.json -D config zion
   ```
 
   A pull with such a file writes only what the file lists, so run it after `pull all`, and keep the file outside `config/`, where `pull all` would read it and pull only what it lists. `pull apps` takes no overrides: do not commit a sandbox value in the files of an application.
