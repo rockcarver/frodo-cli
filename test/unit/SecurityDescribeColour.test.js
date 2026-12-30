@@ -248,10 +248,11 @@ describe('with colour on', () => {
     const lines = strip(out).split('\n');
     expect(lines[0]).toMatch(/^SEC-ATH-[0-9A-F]{8}: /);
     expect(lines[1]).toBe('');
-    expect(lines.slice(2, 7).map((line) => line.replace(/\s+/g, ' '))).toEqual([
+    expect(lines.slice(2, 8).map((line) => line.replace(/\s+/g, ' '))).toEqual([
       'Check │authn.lockout-disabled',
       'Family │Authentication (ATH)',
       'Risk │HIGH',
+      'Mitigation │assisted',
       'Definition │Bundled with Frodo',
       'Subject │authn-settings/alpha',
     ]);

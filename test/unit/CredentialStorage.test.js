@@ -143,6 +143,32 @@ suite('saving the credentials of a Cloud environment', () => {
     fs.writeFileSync(path.join(home, '.frodo', 'masterkey.key'), key);
   };
 
+  /** A connection saved while the key was held elsewhere; now the frodo home holds it. */
+  function connectionSavedBefore() {
+    const saved = run(saveArgs('--no-sa', '--no-log-api'), {
+      FRODO_MASTER_KEY: 'made-up-test-master-key',
+    });
+    expect(saved.status).toBe(0);
+    writeKeyFile('made-up-test-master-key');
+    fs.rmSync(requestLog(), { force: true });
+  }
+
+  const setPassword = (...extra) =>
+    run([
+      'conn',
+      'set',
+      host(),
+      '--password',
+      'another-made-up-password',
+      ...extra,
+    ]);
+
+  /** The password that the saved connection holds, as `conn describe` shows it on request. */
+  const storedPassword = () =>
+    run(['conn', 'describe', host(), '--show-secrets']).output.match(
+      /^Password\s*│(\S+)/m
+    )?.[1];
+
   it(
     'refuses a UAT: nothing is saved and nothing is made in the tenant',
     async () => {
@@ -372,6 +398,81 @@ suite('saving the credentials of a Cloud environment', () => {
 
       const info = run(['info', host()]);
       expect(info.output).toMatch(/Tier\s*│uat2/);
+    },
+    TIMEOUT
+  );
+
+  it(
+    'stores a new password of conn set for an upper environment only with --allow-local-master-key',
+    async () => {
+      await startTenant(environment('production'));
+      connectionSavedBefore();
+      const before = savedProfile();
+
+      const refused = setPassword();
+      expect(refused.status).toBe(1);
+      expect(refused.output).toContain(
+        `Not saved: the admin password of ${host()}.`
+      );
+      expect(refused.output).toContain("is 'production'");
+      expect(refused.output).toContain('--allow-local-master-key');
+      expect(refused.output).toContain(
+        'Nothing was saved or created in the tenant.'
+      );
+      expect(refused.output).not.toContain('another-made-up-password');
+      expect(savedProfile()).toEqual(before);
+      expect(storedPassword()).toBe('made-up-password');
+      expect(creations()).toEqual([]);
+
+      // without a terminal the option alone is enough
+      const accepted = setPassword('--allow-local-master-key');
+      expect(accepted.status).toBe(0);
+      expect(accepted.output).toContain('Saved connection profile');
+      expect(accepted.output).not.toContain('Type the tenant URL');
+      expect(savedProfile()).toMatchObject({
+        allowLocalMasterKey: true,
+        tierDisplayName: 'production',
+      });
+      expect(storedPassword()).toBe('another-made-up-password');
+    },
+    TIMEOUT
+  );
+
+  it.each([
+    // the name that an earlier save stored, the one the tenant would answer, stored or not
+    ['production', 'development', false],
+    [undefined, 'development', false],
+    ['development', 'production', true],
+  ])(
+    'goes by the stored environment %s for conn set --password --no-validate, not by the %s of the tenant',
+    async (stored, answered, saves) => {
+      await startTenant(environment(answered));
+      connectionSavedBefore();
+      const profiles = JSON.parse(fs.readFileSync(profilesFile(), 'utf8'));
+      if (stored) profiles[host()].tierDisplayName = stored;
+      else delete profiles[host()].tierDisplayName;
+      fs.writeFileSync(profilesFile(), JSON.stringify(profiles));
+
+      const set = setPassword('--no-validate');
+
+      // nothing is asked of the tenant
+      expect(fs.existsSync(requestLog())).toBe(false);
+      expect(set.status).toBe(saves ? 0 : 1);
+      expect(storedPassword()).toBe(
+        saves ? 'another-made-up-password' : 'made-up-password'
+      );
+      expect(savedProfile().allowLocalMasterKey).toBeUndefined();
+      if (saves) return;
+      expect(set.output).toContain('Not saved: the admin password of');
+      expect(set.output).toContain(
+        stored ? `is '${stored}'` : 'could not be determined'
+      );
+
+      const accepted = setPassword('--no-validate', '--allow-local-master-key');
+      expect(accepted.status).toBe(0);
+      expect(storedPassword()).toBe('another-made-up-password');
+      expect(savedProfile().allowLocalMasterKey).toBe(true);
+      expect(fs.existsSync(requestLog())).toBe(false);
     },
     TIMEOUT
   );

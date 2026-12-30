@@ -13,6 +13,11 @@ listed here, is decided by
 
 ### From 4.x
 
+**Breaking change: `frodo info` prints the session token and the bearer token only with `--show-secrets`** ([a secret is shown only where it was asked for](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0035-a-secret-is-shown-only-where-it-was-asked-for.md)).
+
+- **What changed**: 4.x and earlier 5.0.0 prereleases printed them on every run: below the table, and as `sessionToken` and `bearerToken` in `--json` and `-s, --script-friendly`. Without the option no form of the output holds them now. The other rows and members, and the exit codes, are unchanged. The option is never saved as a default.
+- **What to change**: a script that reads a token adds the option: `frodo info --json --show-secrets <connection> | jq -r .bearerToken`. Check such scripts before you upgrade: without the option the member is missing, `jq -r` then prints the word `null` and ends with exit code 0 (`jq -er` ends with exit code 1).
+
 **Breaking: the credentials of an upper environment are not saved on a computer that keeps the master key** ([core 0039](docs/decisions/core/0039-the-credentials-of-an-upper-environment-are-not-saved-next-to-the-master-key-that-encrypts-them.md), proposed). PingOne Advanced Identity Cloud only; ForgeOps and self-managed AM are not affected.
 
 - **What changed**: for a tenant whose environment is not `development` or `other` (sandbox, demo), such as a UAT, staging or production tenant, and for one whose environment cannot be determined (as with `--no-validate` for a new connection), frodo does not save the admin password, the service account private key, the log API key and secret or the Amster private key while the master key is a file on this computer. `frodo conn save` (`add`), `conn set`, `conn service-account add`, `login --save`, `log key create --save` and the log commands that create a log API key (`log list`, `log fetch`, `log tail`, `debug`) refuse, say why, and create nothing in the tenant. The master key is held elsewhere, and nothing is refused, when `FRODO_MASTER_KEY` gives its value, or when the key file in use lies on a Linux file system in memory (tmpfs or ramfs), and in both cases no copy of the key is on this disk: not in `~/.frodo/masterkey.key`, and not in a file that `FRODO_MASTER_KEY_PATH` names on a disk. Another deployment type (`-m classic`, `-m forgeops`, or a detected one) does not lift the rule by itself: a saved connection that is a Cloud one stays one, and after a sign-in only a host that answers `/environment/info` with 404 (not found) is taken as not Cloud. Nothing is refused for a ForgeOps or self-managed host that answers so. One that answers the path with a refusal, an error or a page, as a proxy in front of it may, is treated as an upper environment when a credential is saved: keep the key elsewhere, or add `--allow-local-master-key` once.
@@ -31,6 +36,12 @@ listed here, is decided by
 - **What to change**: after granting a scope to the service account of a saved connection, run `frodo conn save` with its host or alias. A saved list that holds a scope outside the default list (a read-only variant added by hand, for example) loses it.
 
 **Changed: a service account that frodo creates also gets `fr:idc:gateway:*`, where the tenant offers it (frodo-lib 5.0.0-107)**. It is in the default scopes now, so a login with the default list asks for it; an account that was not granted it costs one more token request for every fresh token, as for any default scope that an account lacks. A saved connection keeps its saved list until you save it again.
+
+**Changed: `frodo security describe` and `frodo security check describe` say next to the risk whether the mitigation is `assisted` or `manual`**. `frodo security` is an experimental feature.
+
+- **What changed**: a row `Mitigation` follows the row `Risk`, with the strategy of the first level: of the check, or, for a finding, the first level that it has a plan for. Before, the text said it only for a check with several levels, in the section of each level, which stays.
+- **What did not change**: `--json` and the exit codes. The column `Mitigation` of `check list -l` still shows level 1, and a dash for a check that has none.
+- **What to change**: nothing, unless a script reads the rows of the block by their position.
 
 **Changed: a mitigation of `frodo security` is `assisted` or `manual`, and a check of your own needs no option (frodo-lib 5.0.0-105)** ([the strategies are `assisted` and `manual`](https://github.com/rockcarver/frodo-lib/pull/1537)). `frodo security` is an experimental feature.
 

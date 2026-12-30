@@ -336,7 +336,7 @@ gets its own row.
 | `frodo login`       | 4.12.0 | Authenticate to a cloud, forgeops, or classic deployment. Also the browser-based login and `--save` entry point — see [Connection Profiles](#connection-profiles). |
 | &emsp;`setup`       | 4.12.0 | Setup a forgeops or classic deployment with an OAuth2 client and session-capture script for `--browser`/`--device` login.                                          |
 | `frodo admin`       | 1.0.0  | Platform admin tasks.                                                                                                                                              |
-| `frodo info`        | 1.0.0  | Print versions and tokens.                                                                                                                                         |
+| `frodo info`        | 1.0.0  | Print versions and connection details; the tokens with --show-secrets.                                                                                             |
 | `frodo session`     | 4.12.0 | Manage authenticated sessions.                                                                                                                                     |
 | &emsp;`delete`      | 4.12.0 | Delete the session(s) for a particular host.                                                                                                                       |
 | &emsp;`describe`    | 4.12.0 | Describe the session(s) for a particular host.                                                                                                                     |
@@ -666,12 +666,11 @@ Connection profiles make it super easy to access your different environments sec
    Locked         │false
    Region         │us-west1
    Tier           │other
-
-   Bearer token:
-   eyJ0eXAiOiJKV......
    ```
 
    Note how the command does not specify the complete tenant URL nor username nor password. It only needs a unique substring that matches the tenant URL and frodo looks up and uses the right [connection profile](#connection-profiles).
+
+   The session token and the bearer token are credentials, so `frodo info` does not print them. Add `--show-secrets` to see them: `frodo info --show-secrets my-tenant`, or `frodo info --json --show-secrets my-tenant` for a script, which then finds them in `sessionToken` and `bearerToken`.
 
 3. Now you can use other frodo commands, like `journey`, `logs`, `applications` etc. as desired. **For detailed usage, refer to [this](#usage)**
 
@@ -784,7 +783,8 @@ Utilities:
   debug             [Experimental] [Cloud-only] Interactively debug Identity
                     Cloud activity
   help              display help for command
-  info              Print versions and tokens.
+  info              Print versions and connection details; the tokens with
+                    --show-secrets.
   log               [Cloud-only] List/View Identity Cloud logs
   login             Authenticate to a cloud, forgeops, or classic deployment.
   mcp               [Experimental] Manage Model Context Protocol (MCP)

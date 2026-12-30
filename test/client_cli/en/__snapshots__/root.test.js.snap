@@ -50,7 +50,8 @@ Utilities:
   debug             [Experimental] [Cloud-only] Interactively debug Identity
                     Cloud activity
   help              display help for command
-  info              Print versions and tokens.
+  info              Print versions and connection details; the tokens with
+                    --show-secrets.
   log               [Cloud-only] List/View Identity Cloud logs
   login             Authenticate to a cloud, forgeops, or classic deployment.
   mcp               [Experimental] Manage Model Context Protocol (MCP)

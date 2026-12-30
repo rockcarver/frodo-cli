@@ -7,7 +7,6 @@ exports[`frodo info Authenticate as service account using cli args frodo info <h
   "authenticatedSubject": "Frodo-SA-1782747461119 [b672336b-41ef-428d-ae4a-e0c082875377] (Service Account)",
   "deploymentType": "cloud",
   "cookieName": "6ac6499e9da2071",
-  "bearerToken": "<access token>",
   "backupRegion": "us-south1",
   "config_promotion_done": false,
   "immutable": false,
@@ -37,7 +36,6 @@ exports[`frodo info Authenticate as service account using cli args frodo info <h
   "authenticatedSubject": "Frodo-SA-1782747461119 [b672336b-41ef-428d-ae4a-e0c082875377] (Service Account)",
   "deploymentType": "cloud",
   "cookieName": "6ac6499e9da2071",
-  "bearerToken": "<access token>",
   "backupRegion": "us-south1",
   "config_promotion_done": false,
   "immutable": false,
@@ -67,7 +65,6 @@ exports[`frodo info Authenticate as service account using cli args frodo info <h
   "authenticatedSubject": "Frodo-SA-1782747461119 [b672336b-41ef-428d-ae4a-e0c082875377] (Service Account)",
   "deploymentType": "cloud",
   "cookieName": "6ac6499e9da2071",
-  "bearerToken": "<access token>",
   "backupRegion": "us-south1",
   "config_promotion_done": false,
   "immutable": false,
@@ -115,9 +112,6 @@ Tier                  │other
                       │                                                                                  
     tiers             │                                                                                  
                      0│other                                                                             
-
-Bearer token:
-<access token>
 "
 `;
 
@@ -128,7 +122,6 @@ exports[`frodo info Authenticate as service account using env vars frodo info --
   "authenticatedSubject": "Frodo-SA-1782747461119 [b672336b-41ef-428d-ae4a-e0c082875377] (Service Account)",
   "deploymentType": "cloud",
   "cookieName": "6ac6499e9da2071",
-  "bearerToken": "<access token>",
   "backupRegion": "us-south1",
   "config_promotion_done": false,
   "immutable": false,
@@ -158,7 +151,6 @@ exports[`frodo info Authenticate as service account using env vars frodo info --
   "authenticatedSubject": "Frodo-SA-1782747461119 [b672336b-41ef-428d-ae4a-e0c082875377] (Service Account)",
   "deploymentType": "cloud",
   "cookieName": "6ac6499e9da2071",
-  "bearerToken": "<access token>",
   "backupRegion": "us-south1",
   "config_promotion_done": false,
   "immutable": false,
@@ -188,7 +180,6 @@ exports[`frodo info Authenticate as service account using env vars frodo info -s
   "authenticatedSubject": "Frodo-SA-1782747461119 [b672336b-41ef-428d-ae4a-e0c082875377] (Service Account)",
   "deploymentType": "cloud",
   "cookieName": "6ac6499e9da2071",
-  "bearerToken": "<access token>",
   "backupRegion": "us-south1",
   "config_promotion_done": false,
   "immutable": false,
@@ -236,9 +227,6 @@ Tier                  │other
                       │                                                                                    
     tiers             │                                                                                    
                      0│other                                                                               
-
-Bearer token:
-<access token>
 "
 `;
 
@@ -248,9 +236,7 @@ exports[`frodo info Authenticate as user frodo info <host> <user> <pass> --json 
   "amVersion": "9.0.0-SNAPSHOT Build f1b0a8894327de5a283ef1030bed22eec58d662f (2026-September-16 17:26)",
   "authenticatedSubject": "volker.scheuber@forgerock.com (User)",
   "deploymentType": "forgeops",
-  "cookieName": "6ac6499e9da2071",
-  "sessionToken": "<token id>",
-  "bearerToken": "<access token>"
+  "cookieName": "6ac6499e9da2071"
 }
 "
 `;
@@ -261,9 +247,7 @@ exports[`frodo info Authenticate as user frodo info <host> <user> <pass> --scrip
   "amVersion": "9.0.0-SNAPSHOT Build f1b0a8894327de5a283ef1030bed22eec58d662f (2026-September-16 17:26)",
   "authenticatedSubject": "volker.scheuber@forgerock.com (User)",
   "deploymentType": "forgeops",
-  "cookieName": "6ac6499e9da2071",
-  "sessionToken": "<token id>",
-  "bearerToken": "<access token>"
+  "cookieName": "6ac6499e9da2071"
 }
 "
 `;
@@ -274,9 +258,7 @@ exports[`frodo info Authenticate as user frodo info <host> <user> <pass> -s 1`] 
   "amVersion": "9.0.0-SNAPSHOT Build f1b0a8894327de5a283ef1030bed22eec58d662f (2026-September-16 17:26)",
   "authenticatedSubject": "volker.scheuber@forgerock.com (User)",
   "deploymentType": "forgeops",
-  "cookieName": "6ac6499e9da2071",
-  "sessionToken": "<token id>",
-  "bearerToken": "<access token>"
+  "cookieName": "6ac6499e9da2071"
 }
 "
 `;
@@ -288,11 +270,5 @@ AM Version     │9.0.0-SNAPSHOT Build f1b0a8894327de5a283ef1030bed22eec58d662f 
 Subject (Type) │volker.scheuber@forgerock.com (User)                                                   
 Deployment Type│forgeops                                                                               
 Cookie Name    │6ac6499e9da2071                                                                        
-
-Session token:
-<token id>
-
-Bearer token:
-<access token>
 "
 `;
