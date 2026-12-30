@@ -54,14 +54,25 @@ suite('saving the credentials of a Cloud environment', () => {
   const requestLog = () => path.join(home, 'requests.jsonl');
   const host = () => `http://127.0.0.1:${fakeAm.port}/am`;
 
-  async function startTenant(info) {
+  async function startTenant(info, options = {}) {
     fakeAm = await startFakeAm({
       journey: 'password',
       logApiKeys: [],
       recordPath: requestLog(),
       directConfiguration: { info },
+      ...options,
     });
   }
+
+  const savePasswordAs = (type) => [
+    'conn',
+    'save',
+    host(),
+    'someone',
+    'made-up-password',
+    '-m',
+    type,
+  ];
 
   /** Runs `frodo <args...>` with no terminal, in a temporary HOME. */
   function run(args, extraEnv = {}) {
@@ -239,6 +250,37 @@ suite('saving the credentials of a Cloud environment', () => {
 
       expect(status).toBe(1);
       expect(output).toContain("is 'production'");
+      expect(savedProfile()?.encodedPassword).toBeUndefined();
+    },
+    TIMEOUT
+  );
+
+  it.each(['classic', 'forgeops'])(
+    'saves for a %s deployment, which answers the environment info with 404',
+    async (type) => {
+      await startTenant(undefined);
+
+      const { status } = run(savePasswordAs(type));
+
+      expect(status).toBe(0);
+      expect(savedProfile().encodedPassword).toEqual(expect.any(String));
+      expect(savedProfile().allowLocalMasterKey).toBeUndefined();
+    },
+    TIMEOUT
+  );
+
+  it.each(['classic', 'forgeops'])(
+    'takes a declared %s type for unknown when the environment read fails with another answer',
+    async (type) => {
+      await startTenant(undefined, {
+        failRequests: [{ method: 'GET', path: '/environment/info' }],
+      });
+
+      const { status, output } = run(savePasswordAs(type));
+
+      expect(status).toBe(1);
+      expect(output).toContain('could not be determined');
+      expect(output).toContain(`The type ${type} does not lift this by itself`);
       expect(savedProfile()?.encodedPassword).toBeUndefined();
     },
     TIMEOUT

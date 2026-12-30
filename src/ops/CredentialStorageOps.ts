@@ -17,6 +17,29 @@ const CREDENTIAL_NAMES: Record<StoredCredential, string> = {
 };
 
 /**
+ * What to tell someone whose deployment is, or may be, no Cloud tenant.
+ * @param {CredentialStoragePolicy} policy what the library's rule answered
+ * @returns {string[]} the line to print, if any
+ */
+function otherDeploymentLine(policy: CredentialStoragePolicy): string[] {
+  const type = state.getDeploymentType();
+  if (!type) {
+    return [
+      'For a ForgeOps or self-managed deployment, name its type with -m forgeops or -m classic.',
+    ];
+  }
+  if (
+    type === frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY ||
+    policy.environment
+  ) {
+    return [];
+  }
+  return [
+    `The type ${type} does not lift this by itself: after a sign-in, only a host that answers /environment/info with 404 (not found) is taken as not being a Cloud tenant, and a connection saved as a Cloud one stays one.`,
+  ];
+}
+
+/**
  * Print why the credentials of a connection are not saved, and the safer ways.
  * @param {CredentialStoragePolicy} policy what the library's rule answered
  * @param {boolean} logApi true for a command that needs a log API key, which can also be given to it
@@ -44,11 +67,7 @@ function printRefusal(policy: CredentialStoragePolicy, logApi: boolean): void {
           ]
         : []),
       '  - Or save them anyway with --allow-local-master-key.',
-      ...(state.getDeploymentType()
-        ? []
-        : [
-            'For a ForgeOps or self-managed deployment, name its type with -m forgeops or -m classic.',
-          ]),
+      ...otherDeploymentLine(policy),
       'Nothing was saved or created in the tenant.',
     ].join('\n'),
     'error'

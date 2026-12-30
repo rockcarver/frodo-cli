@@ -19,7 +19,7 @@ A connection profile stores credentials encrypted with the master key, and by de
 
 ## Decision
 
-- The rule is for PingOne Advanced Identity Cloud. ForgeOps and self-managed AM are not affected. A deployment type that a caller declares does not lift it for a host that answers as a Cloud environment after a sign-in, or whose saved connection is a Cloud one.
+- The rule is for PingOne Advanced Identity Cloud. ForgeOps and self-managed AM are not affected. Another deployment type, declared or detected, does not lift it by itself: a saved connection that is a Cloud one stays one, and after a sign-in only a host that answers its environment info endpoint with 404 is taken as not Cloud. A refusal or any other failure leaves the environment unknown.
 - The environment is named by `promotionTierInfo.tierDisplayName` of the environment info endpoint, by `tier` only when that is missing. `development` and `other` (sandbox, demo) may store credentials. Every other name, and an environment that cannot be determined, is an upper environment.
 - A profile keeps the name it was saved with, which stands when the info is not read, as for a save without validation. Without it, such a save is one whose environment cannot be determined.
 - Credentials are the password of a user, the private key of a service account, a log API key with its secret, and an Amster private key. The host, the alias, the user name and the sign-in preferences are not.
@@ -34,7 +34,7 @@ A connection profile stores credentials encrypted with the master key, and by de
 - A script that saves the credential of an upper environment with a local key fails until the key is held elsewhere or the option is given.
 - A save without validation of a new connection is refused, also for a ForgeOps or self-managed deployment whose type is not given. Without a sign-in, a declared type stands for a connection that no earlier save knew as Cloud.
 - What needs a new credential for an old upper connection, such as a log command that would create a log API key, is refused.
-- Saving a Cloud connection reads the environment info endpoint, and so does a sign-in with a profile that holds credentials, a local key and no name yet. Adding a credential to a connection of a declared other type reads it too.
+- Saving a Cloud connection reads the environment info endpoint, and so does a sign-in with a profile that holds credentials, a local key and no name yet. Adding a credential to a connection of another type asks for it too, and is refused for a host that answers it with anything but 404, such as one behind a proxy that forbids the path or serves a page for it.
 - The acceptance and the name are plain values of the profile: the rule guards against a habit, not against someone who can edit the files.
 
 ## Alternatives considered
