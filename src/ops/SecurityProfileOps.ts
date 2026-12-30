@@ -72,10 +72,13 @@ const samePlace = (one: string, other: string): boolean =>
 /**
  * Every profile that there is, each asked of the library whether it can be used.
  * @param options the options of the command
+ * @param onPolicyProblem told why the policy file cannot be used, once: that is no problem of a profile, and the
+ * profiles are then asked without it
  * @returns the bundled profiles, then those of the profiles folder, then a file that the configuration names outside it
  */
 export function securityProfileEntries(
-  options: SecurityProfileOptions
+  options: SecurityProfileOptions,
+  onPolicyProblem: (problem: string) => void
 ): SecurityProfileEntry[] {
   const local = localOptions(options, { withProfile: false });
   const entries: SecurityProfileEntry[] = bundledProfiles(options).map(
@@ -138,17 +141,37 @@ export function securityProfileEntries(
       'warn'
     );
 
+  const resolved = (
+    policy: Record<string, unknown> | undefined,
+    profile?: SecurityProfileInput
+  ) =>
+    frodo.security.checks.status({
+      layers: local.layers,
+      policy,
+      profile,
+      versions: runtimeVersions(options),
+    }).profile;
+  let { policy } = local;
+  if (policy) {
+    try {
+      // under the default profile, which can always be used: what is refused here is the policy
+      resolved(policy);
+    } catch (error) {
+      onPolicyProblem(
+        `the policy file ${local.policyFile} cannot be used: ${(error as Error).message}`
+      );
+      policy = undefined;
+    }
+  }
   for (const entry of entries) {
     if (entry.problem || !entry.document) continue;
     try {
-      entry.resolved = frodo.security.checks.status({
-        layers: local.layers,
-        policy: local.policy,
-        profile: (entry.origin === 'frodo'
+      entry.resolved = resolved(
+        policy,
+        (entry.origin === 'frodo'
           ? entry.id
-          : entry.document) as SecurityProfileInput,
-        versions: runtimeVersions(options),
-      }).profile;
+          : entry.document) as SecurityProfileInput
+      );
     } catch (error) {
       entry.problem = (error as Error).message;
     }
@@ -179,7 +202,9 @@ export async function listSecurityProfiles(
   options: SecurityProfileOptions
 ): Promise<boolean> {
   try {
-    const entries = securityProfileEntries(options);
+    const entries = securityProfileEntries(options, (problem) =>
+      printMessage(`WARNING ${neutralise(problem)}`, 'warn')
+    );
     for (const entry of entries.filter((entry) => entry.problem))
       printMessage(
         `WARNING profile ${text(entry.id?.trim() || entry.file)} cannot be used: ${neutralise(entry.problem)}`,
@@ -322,13 +347,17 @@ export async function describeSecurityProfile(
   options: SecurityProfileOptions
 ): Promise<boolean> {
   try {
-    const entries = securityProfileEntries(options);
+    let policyProblem: string | undefined;
+    const entries = securityProfileEntries(options, (problem) => {
+      policyProblem = problem;
+    });
     const entry = entries.find((entry) => entry.id === id);
     if (!entry) {
       printMessage(`Unknown security profile: ${neutralise(id)}`, 'error');
       return false;
     }
-    if (entry.problem) throw new FrodoError(entry.problem);
+    const problem = entry.problem ?? policyProblem;
+    if (problem) throw new FrodoError(problem);
     if (options.json)
       printMessage(
         JSON.stringify(

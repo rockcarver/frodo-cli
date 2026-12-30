@@ -63,6 +63,13 @@ describe('the Homebrew formulas', () => {
     }
   );
 
+  // Homebrew orders 5.0.0-pre.rc.1 below 5.0.0-pre.50: an rc must not be rewritten
+  it('writes a release candidate to frodo-cli-next under its own version', () => {
+    const next = generate('5.0.0-rc.1')['frodo-cli-next.rb'];
+    expect(lines(next, 'version')).toEqual(['  version "5.0.0-rc.1"']);
+    expect(lines(next, 'version_scheme')).toEqual(['  version_scheme 1']);
+  });
+
   it('keeps version_scheme in frodo-cli-next, and only there, for a stable release', () => {
     const formulas = generate('5.0.0');
     const next = formulas['frodo-cli-next.rb'];

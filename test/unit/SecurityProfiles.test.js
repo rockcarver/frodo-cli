@@ -995,6 +995,33 @@ describe('security profile list and describe', () => {
     expect(stderr()).toContain('unreadable.json');
   });
 
+  it('say once that the policy file cannot be used, and not of each profile', async () => {
+    write('.frodo/security-scan/policy.json', {
+      password: { minimumLength: 14 },
+    });
+    inFolder(profile());
+    inFolder(profile({ profile: 'acme.broken', schema: 2 }), 'broken');
+    const said =
+      'the policy file .frodo/security-scan/policy.json cannot be used: Invalid security policy: policy password.minimumLength is not a key of the policy';
+    expect(await listSecurityProfiles(options({ json: true }))).toBe(true);
+    expect(
+      JSON.parse(stdout())
+        .filter((entry) => entry.problem)
+        .map((entry) => entry.profile)
+    ).toEqual(['acme.broken']);
+    expect(count(stderr(), `WARNING ${said}`)).toBe(1);
+    expect(count(stderr(), 'Invalid security policy')).toBe(1);
+    expect(stderr()).toContain('WARNING profile acme.broken cannot be used');
+    clear();
+    expect(await describeSecurityProfile('acme.strict', options())).toBe(false);
+    expect(count(stderr(), said)).toBe(1);
+    expect(stdout()).toBe('');
+    // the problem of the profile that was asked for comes first
+    clear();
+    expect(await describeSecurityProfile('acme.broken', options())).toBe(false);
+    expect(stderr()).toContain('schema must be 1');
+  });
+
   it('says of each of two files with one id that neither can be used by it', async () => {
     inFolder(profile(), 'one');
     inFolder(profile(), 'two');
@@ -1222,6 +1249,25 @@ describe('the checks and findings, with their dates and components', () => {
       'acme.lockout-count'
     );
   });
+
+  it.each([
+    ['the text toString', 'toString', 'toString'],
+    ['an object with a member toString', { toString: 1 }, '(no id)'],
+  ])(
+    'check status warns about a check whose id is %s',
+    async (_what, id, named) => {
+      write('layer.json', {
+        schema: 1,
+        catalogue: 'unit-status',
+        namespace: 'acme',
+        checks: [check(id)],
+      });
+      expect(
+        await statusSecurityChecks(options({ catalogue: ['layer.json'] }))
+      ).toBe(true);
+      expect(stderr()).toContain(`not loaded ${named}: invalid definition`);
+    }
+  );
 
   it('does not load a check whose id is a list, and a profile says nothing about it', async () => {
     write('layer.json', {
