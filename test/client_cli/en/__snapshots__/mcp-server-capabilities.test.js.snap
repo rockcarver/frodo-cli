@@ -1,0 +1,43 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'mcp server capabilities' should be expected english 1`] = `
+"Usage: frodo mcp server capabilities [options]
+
+[Experimental] List the capabilities that the MCP tools can find and run, with
+CLI filters (no MCP transport). Not the protocol capabilities of the handshake.
+
+Options:
+  --domain <domain>              Filter by domain.
+  --exclude-domains <domain...>  Exclude listed top-level domains from
+                                 capability discovery.
+  --include-domains <domain...>  Only include listed top-level domains in
+                                 capability discovery.
+  --include-utils                Include the utils domain in discovery.
+                                 (default: false)
+  --json                         Print capabilities as JSON. (default: false)
+  --limit <n>                    Maximum number of capabilities to display.
+                                 (default: "50")
+  --object-type <type>           Filter by object type label.
+  --operation-type <type>        Filter by operation type. (choices: "create",
+                                 "count", "read", "update", "delete", "search",
+                                 "list", "export", "import", "special")
+  --policy <preset>              Capability policy preset. (choices:
+                                 "read-only", "agentic", "standard", "admin",
+                                 default: "agentic")
+  --profile <profile>            Subject profile controlling the capability
+                                 surface. (choices: "all", "authentication",
+                                 "journey-dev", "authorization", "federation",
+                                 "iga", "apps", "managed-objects", "security",
+                                 "self-service", default: "all")
+  -h, --help                     Help
+  -hh, --help-more               Help with all options.
+  -hhh, --help-all               Help with all options, environment variables,
+                                 and usage examples.
+
+Runtime Options:
+  --prompt                       Show the interactive sub-command selector
+                                 instead of running this command.
+  --no-prompt                    Never prompt interactively (same as setting
+                                 FRODO_NO_PROMPT).
+"
+`;

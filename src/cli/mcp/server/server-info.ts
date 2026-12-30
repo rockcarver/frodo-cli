@@ -1,4 +1,4 @@
-import { frodo } from '@rockcarver/frodo-lib';
+import { frodo, type McpProfileName } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import packageJson from '../../../../package.json' with { type: 'json' };
 import {
@@ -10,17 +10,7 @@ import c from '../../../utils/terminal/ColorTheme';
 import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoStubCommand } from '../../FrodoCommand';
 import { resolvePolicySelection, type McpPolicyPreset } from './server-policy';
-
-type McpProfileName =
-  | 'all'
-  | 'authentication'
-  | 'journey-dev'
-  | 'authorization'
-  | 'federation'
-  | 'iga'
-  | 'apps'
-  | 'managed-objects'
-  | 'self-service';
+import { mcpProfileOption } from './server-profile';
 
 type McpInfoOptions = {
   policy: McpPolicyPreset;
@@ -59,24 +49,7 @@ export default function setup() {
         .choices(['read-only', 'agentic', 'standard', 'admin'])
         .default('agentic')
     )
-    .addOption(
-      new Option(
-        '--profile <profile>',
-        'Subject profile controlling the capability surface.'
-      )
-        .choices([
-          'all',
-          'authentication',
-          'journey-dev',
-          'authorization',
-          'federation',
-          'iga',
-          'apps',
-          'managed-objects',
-          'self-service',
-        ])
-        .default('all')
-    )
+    .addOption(mcpProfileOption())
     .addOption(
       new Option(
         '--include-domains <domain...>',
