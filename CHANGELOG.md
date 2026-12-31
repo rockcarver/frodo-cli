@@ -7,6 +7,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0] - 2026-12-31
+
+### Added
+- Introduced the `--require-pqc` flag to enforce post-quantum TLS for all connections, and `frodo info` now displays TLS negotiation details. (commit 8ee16b0a4, dca80173e)
+- **All-Static Push:** Added `frodo config push all-static` to push all static configuration as written by `pull all-static`. (commit 91b58cf27)
+- **OAuth2 Clients and Agents:** Added `frodo config push oauth-clients` and `frodo config push agents` for granular management. (commit ad624646c)
+- **Release Highlights:** Added `frodo --release-notes` to display release highlights after an update. (PR #1950)
+- **Web Console:** `frodo shell --web` serves a browser-based JS console with tab completion, history, and environment annotations. (commit 66e389e19)
+- **OAuth Publisher Management:** Added commands for listing, exporting, and importing OAuth publishers. (commit dd6250e0c)
+- **Release Notes Display:** `frodo --release-notes` displays highlights after an update, and the first five runs of `frodo -v` or other commands notify users of new highlights. (PR #1950)
+
+### Changed
+- **File Set Format and Naming:** Configuration is now managed as file sets with deterministic file naming. Long names are shortened with a checksum to fit filesystem limits. Files are never written through symbolic links, and all pulls, pushes, and imports stay within their designated folders. (commit cba4db0af, #1491, #1913, #1892)
+- **Agent Files:** Agent files are now written in a plain shape, and key sets with private material are replaced by placeholders. (commit ff43c70df, #1358, #1362)
+- **OAuth2 Clients and Agents:** `config pull all` now separates OAuth2 clients and agents into distinct steps (`agents` and `oauth-clients`), and the deprecated `oauth2-agents` command is replaced. (commit ad624646c, #1908, #1358)
+- **Exit Codes:** All commands now use standardized exit codes: `0` for success, `1` for failure or cancellation, and `130` for interruption via Ctrl+C. (commit 686b59a7c)
+- **Credentials and Defaults:** Credentials are never saved as defaults if only provided via environment variables or if the host contains user information. Saved defaults are never overwritten if unreadable. (commit 06cdfdfe0, #1851, #1943)
+- **Removed Commands and Options:** The root `frodo promote` command and all per-type `config delete` commands have been removed. The `config delete` command now deletes the entire configuration. Several unused or deprecated options have been removed. (commit a7a25f95b, #1593, #1607, #1329)
+- **Direct Configuration Control (DCC):** The `--dcc` flag allows commands to operate within an open DCC session. DCC session commands are now the sole implementation for direct control, and all previous `push direct-control-*` commands have been removed. (PR #1906, #1380)
+- **Exported Secrets:** Exported secrets are now always encrypted; they are only decrypted when explicitly requested. (commit 280335742)
+- **Saved Connection Profiles:** Saving a connection again now updates the scopes that its service account has gained since the last save. (PR #1924)
+- **Record and Replay:** Record and replay functionality has been removed from the published CLI. (PR #1927)
+- **Help and Documentation:** All help output, usage examples, and documentation have been updated to reflect new command names, options, and behaviors. (PR #1957, #1955, #1956)
+- **Command Naming and Help:** All configuration commands have been renamed for clarity, with old names retained as transition aliases. Help output and usage examples have been updated throughout. (PR #1492, #1486, #1957)
+- **OAuth2 Clients and Agents:** `config pull all` now separates OAuth2 clients and agents into distinct steps, and the deprecated `oauth2-agents` command is replaced. (commit ad624646c, #1908, #1358)
+- **Exit Codes Standardized:** All commands now use exit code `0` for success, `1` for failure/cancellation, and `130` for interruption. (commit 686b59a7c)
+- **Credentials Handling:** Credentials are never saved or output if only provided via environment variables or if the host contains user information. Saved defaults are never overwritten if unreadable. (commit 06cdfdfe0, #1851, #1943)
+- **Web Console:** The web console now opens the default browser automatically unless `--no-open` is specified, and history entries carry stable IDs and environment annotations. (PR #1414, commit 9978f1b41, 9f22ebe81)
+- **Console History:** Console history is now shared across terminal and web surfaces, with improved search and multi-line entry handling. (commit 9f22ebe81, d8e21451f)
+
+### Deprecated
+- The `config-manager oauth2-agents` command is deprecated in favor of the new `oauth-clients` and `agents` commands. (commit ad624646c)
+- The root `frodo promote` command is deprecated and removed; use `frodo config promote` instead. (commit a7a25f95b, #1347)
+
+### Removed
+- Removed the root `frodo promote` command and all per-type `config delete` commands; use `frodo config delete --all` for full configuration deletion. (commit a7a25f95b, #1593, #1607)
+- Removed record and replay functionality from the published CLI. (PR #1927)
+- Removed the `frodo console` command; its functionality is now available via `frodo shell`. (commit 66e389e19)
+
+### Fixed
+- Credentials and sensitive values are now consistently masked in all output, saved defaults, and logs. (commit cdd6aea9c, #1851)
+- All config pull/push operations now correctly handle selectors and realms, refusing invalid values and ensuring operations are limited to the specified realm. (PR #1387, #1621, #1905)
+- Exported secrets are never written through symbolic links, and all file operations stay within their designated folders. (commit 91b58cf27, #1913, #1892)
+- `frodo info` now only prints session and bearer tokens when `--show-secrets` is used. (PR #1932)
+- `frodo login setup` now works with current ForgeOps deployments. (PR #1940)
+- `frodo app delete -n` now consistently refuses IDs that are not plain names, both in dry runs and actual deletions. (PR #1947)
+- `config push password-policy` now properly handles sub-realm scenarios, informing users when the operation is not supported. (PR #1951)
+- `frodo authz set delete` now retains policy sets if some policies could not be deleted, providing appropriate messaging. (PR #1942)
+- `config pull services` and `config push services` now correctly handle services in sub-realms. (PR #1944)
+- Environment variable values are no longer saved in connection profiles; saved headers can be removed with '{}'. (PR #1909)
+- Pushes and folder imports do not follow symbolic links out of their designated directories. (PR #1913)
+- Homebrew can now correctly upgrade `frodo-cli-next` from a prerelease to the final release version. (PR #1923)
+
+### Security
+- Updated to `frodo-lib` version 5.0.0, the final stable release. This brings all security, hardening, and compatibility improvements from the entire 5.0.0 prerelease cycle, including stricter handling of credentials, masking of sensitive values in output, improved bearer token requirements for the MCP server, and enhanced security checks and profiles. (PR #1959)
+- Credentials for upper environments are no longer saved next to a local master key file, enhancing security for PingOne Advanced Identity Cloud users. (PR #1929)
+- MCP server commands now require a bearer token over HTTP, even on loopback, and standardize the `--profile security` option across all `mcp server` commands. (commit 400ae9be7, PR #1933)
+- Sensitive values in MCP tool results and shell history are now replaced with `<redacted>`, and secrets are kept out of results, history, and pulled files. (commit cdd6aea9c, PR #1396)
+- Exported secrets remain encrypted by default, and secrets are only shown where explicitly requested (e.g., `frodo info --show-secrets`). (commit 280335742, PR #1932)
+- `config-manager pull` replaces key sets containing private key material with placeholders, preventing sensitive data from being written to files intended for version control. (commit 742c289f7, #1362)
+- Security check and mitigation commands (`frodo security check`, `mitigate`, `revert`, `describe`, `profile`) have been enhanced to report assisted/manual mitigations, show PKCE and token signing values, and require options instead of positional arguments. (PR #1931, #1935, #1937, #1852)
+- Credentials are never saved or output if only provided via environment variables or if a host contains user information. (commit 06cdfdfe0, #1851)
+- Security commands now display progress and group findings by check ID, and security scan outputs only name a profile if it is not the default. (PR #1712, #1916)
+- Security outputs and baseline tools now clarify which findings have cryptography deadlines, and security scan summaries no longer name the default profile. (PR #1916, #1791)
+- Security commands now support listing and describing security profiles, and `frodo security mitigate`/`revert` can modify or revert tenant security settings. (commit d941fc0d6, PR #1878)
+- Updated to `frodo-lib` 5.0.0-112, which ensures failed writes are reported, and all security-related fixes from the prerelease cycle are included. (PR #1952, #1959)
+- **Security Baseline and Scan:** Security baseline and scan commands now display progress, group findings by check ID, and support assisted/manual mitigation reporting. (PR #1712, #1721, #1931)
+- **frodo-lib Pinned to 5.0.0:** All configuration, security, and workflow operations now use the stable 5.0.0 release of `frodo-lib`, bringing all enhancements, bug fixes, and compatibility improvements from the prerelease cycle. (PR #1959)
+
 ## [v5.0.0-52] - 2026-12-31
 
 ### Added
@@ -3725,6 +3794,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-52...v5.0.0
 [v5.0.0-52]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-51...v5.0.0-52
 [v5.0.0-51]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-50...v5.0.0-51
 [v5.0.0-50]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-49...v5.0.0-50
