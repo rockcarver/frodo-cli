@@ -10,7 +10,7 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### The npm package needs Node.js 26
 
-- **What changed**: 4.x ran on Node.js 20. The package (and a build from source) now needs Node.js 26. The release binaries embed it and need none.
+- **What changed**: 4.x needed Node.js 20 or later. The package (and a build from source) now needs Node.js 26. The release binaries embed it and need none.
 - **What to do**: Upgrade Node.js, or install a release binary.
 
 ### Published builds cannot record or replay HTTP traffic
@@ -87,8 +87,8 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### `-d` is the dry run on the import commands
 
-- **What changed**: `-d` no longer means `--default` on `config import`, `script import` and `server import`.
-- **What to do**: Write `--default`. A script that keeps `-d` now imports nothing.
+- **What changed**: `-d` no longer means `--default`: on `config import` it is the dry run, and `script import` and `server import` refuse it.
+- **What to do**: Write `--default`.
 
 ### `-f` no longer means `--force`
 
@@ -214,7 +214,7 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### Header overrides from the environment are not saved
 
-- **What changed**: `'{}'` removes saved ones.
+- **What changed**: Header overrides set by environment variables are no longer written into profiles; `'{}'` removes saved ones.
 - **What to do**: Check `frodo conn describe`, and remove unwanted headers with `conn set --configuration-header-overrides '{}'`.
 
 ### Saved header overrides are encrypted
@@ -388,8 +388,8 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### Selectors must be plain names
 
-- **What changed**: `-i`, `-n`, `-s`, `-p` and similar values with characters such as `/`, `?` or `..` are refused.
-- **What to do**: Pass the plain name that the tenant lists. There is no override.
+- **What changed**: Outside `config pull`, `push`, `promote` and `migrate`, ids (`-i`, `--...-id`) with `/`, `\`, `?`, `#`, `%`, `;` or `..` are refused (some IDM, mapping, service and feature ids may hold `/`). Names are refused only when blank or with control characters.
+- **What to do**: Pass the plain id that the tenant lists. There is no override.
 
 ### `authz set delete -a` keeps a set with policies left
 
@@ -450,8 +450,8 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### `agent` commands no longer see AI agents
 
-- **What changed**: They are handled by `frodo aiagent` only.
-- **What to do**: Use `aiagent`, and read `aiAgent` in full exports.
+- **What changed**: `frodo agent` leaves them to `frodo aiagent`, and `config pull` and `push agents` and `oauth2-agents` skip them.
+- **What to do**: Use `aiagent`, read `aiAgent` in full exports, and also run `config pull aiagents` and `config push aiagents`.
 
 ### `agent` commands leave out JWT issuers and CIMD profiles
 
@@ -568,7 +568,7 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 ### `feature install -i aiagent` can refuse
 
 - **What changed**: It refuses when the feature definitions in the tenant differ from the original.
-- **What to do**: Run `frodo feature validate -i aiagent --repair` first.
+- **What to do**: Run `frodo feature validate -i aiagent --repair --backup-dir <dir>` first.
 
 ### `feature validate -i aiagent` exits 1 on problems
 
@@ -624,8 +624,8 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### `dcc session` waits with a time limit
 
-- **What changed**: `init`, `apply` and `abort` wait up to 45 minutes, and every session status is known.
-- **What to do**: Pass `--timeout` for longer waits, and read `--json` instead of matching text.
+- **What changed**: With `-w, --wait`, `init`, `apply` and `abort` stop after 45 minutes, and every session status is known.
+- **What to do**: Pass `--timeout` with `--wait` for longer waits, and read `--json` rather than matching text.
 
 ### `config pull all` pulls agents and clients as two steps
 
@@ -635,12 +635,12 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 ### A realm limits what `config push` and `pull` write
 
 - **What changed**: A realm argument or `FRODO_REALM` used to be ignored.
-- **What to do**: Leave the realm out to cover every realm.
+- **What to do**: To cover every realm, leave the realm out and unset `FRODO_REALM`.
 
 ### `frodo promote` is removed
 
 - **What changed**: It never ran a platform promotion.
-- **What to do**: Use `frodo config promote`.
+- **What to do**: Replace it with `frodo config import -A -D <dir>` or the `config push` commands, and delete removed objects with the `delete -i` command of each group; there is no automatic delete. `frodo config promote` is only the platform's own promotion.
 
 ### The `test` commands were removed
 
@@ -675,7 +675,7 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 ### Journey pulls and pushes include dependencies
 
 - **What changed**: `--pull-dependencies` and `--push-dependencies` are gone.
-- **What to do**: Add `--no-deps` for the old scope, and drop the two old options.
+- **What to do**: Drop `--pull-dependencies` and `--push-dependencies`. Add `--no-deps` only where you passed neither and want the old scope.
 
 ### Selectors are `-i` and `-n`
 
@@ -699,13 +699,13 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### A pull writes no private key sets
 
-- **What changed**: A `jwkSet` with a private or secret key becomes `${<ID>_JWKSET}`.
-- **What to do**: Set the variable when you push.
+- **What changed**: A `jwkSet` with a private or secret key becomes `${APP_<REALM>_<ID>_JWKSET}`.
+- **What to do**: Give the variable, the key set as JSON text, when you push.
 
 ### Application clients hold no private key set
 
-- **What changed**: It becomes `${APP_<NAME>_JWKSET}`.
-- **What to do**: Set the variable when you push.
+- **What changed**: It becomes `${APP_<REALM>_<CLIENT ID>_JWKSET}`.
+- **What to do**: Give the variable, the key set as JSON text, when you push.
 
 ### Several `config` commands changed their plain form
 
@@ -715,7 +715,7 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 ### `push all-static` asks before replacing `sync`
 
 - **What changed**: The `connector-mappings` step deletes mappings the folder lacks.
-- **What to do**: Add `-y`, or preview with `-d`.
+- **What to do**: Preview with `-d`. Add `-y` only when you mean it: it also agrees to deleting what the folder lacks from managed object types, security questions, terms and conditions, connector servers and organization privileges.
 
 ### A push fails on a broken symbolic link
 
