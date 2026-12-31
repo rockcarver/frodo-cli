@@ -81,11 +81,20 @@ function readServiceNameOf(error: unknown): string | undefined {
  * only that one service, which would be other requests than the ones of a pull of all services that the command has always sent.
  */
 
+// The folder of a sub-realm is a path (`alpha/sub`). No part of it below the first is taken for `services`: a folder of next
+// descendents, `services/<name>`, could be taken for the folder of the services of a realm otherwise.
+const REALM_FOLDER = String.raw`[^/]+(?:/(?!services(?:/|$))[^/]+)*`;
+
 /** The folder of the services of one realm in the file set of the library: `realms/<realm folder>/services`. */
-const SERVICES_FOLDER = /^realms\/([^/]+)\/services$/;
+const SERVICES_FOLDER = new RegExp(`^realms/(${REALM_FOLDER})/services$`);
 
 /** The file of a service in the file set of the library (a next descendent is in a folder below it). */
-const SERVICE_FILE = /^realms\/[^/]+\/services\/[^/]+\.json$/;
+const SERVICE_FILE = new RegExp(
+  `^realms/${REALM_FOLDER}/services/[^/]+\\.json$`
+);
+
+/** The folder of the services that a file is in or below. */
+const SERVICES_OF_FILE = new RegExp(`^(realms/${REALM_FOLDER}/services)/`);
 
 /** The realm that a command names, or undefined for every realm (the default realm key is no name). */
 const namedRealm = (realm?: string): string | undefined =>
@@ -245,7 +254,7 @@ function readerOfServices(
       : (service: JsonObject) => ({ keep: true, found: isNamed(service) });
   return {
     readFile: (filePath) => {
-      const folder = /^(realms\/[^/]+\/services)\//.exec(filePath)?.[1];
+      const folder = SERVICES_OF_FILE.exec(filePath)?.[1];
       return (
         folder === undefined ? reader : (folders.get(folder) ?? reader)
       ).readFile(filePath);

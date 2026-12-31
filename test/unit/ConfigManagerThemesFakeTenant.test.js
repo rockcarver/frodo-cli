@@ -1284,12 +1284,47 @@ add(
   }
 );
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// a sub-realm (frodo-cli#1812)
+// ---------------------------------------------------------------------------------------------------------------------------
+const subWorld = () => ({ 'alpha/sub': fewThemes().alpha });
+const subTree = treeOf('alpha/sub', [oracle, matrix]);
+add(
+  {
+    id: 'themes pull: a sub-realm',
+    exit: 1,
+    args: ['pull', 'themes', 'alpha/sub'],
+    deploy: 'forgeops',
+    world: subWorld(),
+  },
+  // the library handles no theme of a sub-realm: the themes are kept under the name of a realm, which another one can have too
+  {
+    id: 'themes push: a sub-realm',
+    exit: 1,
+    args: ['push', 'themes', 'alpha/sub'],
+    deploy: 'forgeops',
+    world: subWorld(),
+    files: subTree,
+  },
+  {
+    id: 'themes push: a theme by its name in a sub-realm',
+    exit: 1,
+    args: ['push', 'themes', 'alpha/sub', '-n', 'Oracle'],
+    deploy: 'forgeops',
+    world: subWorld(),
+    files: subTree,
+  }
+);
+
 defineTypeTable(
   'config pull and push of themes against a fake tenant',
   SCENARIOS,
   (scenario, forgeops) => {
     const world = scenario.world ?? defaultWorld();
-    const realms = forgeops ? ['/', ...REALMS] : REALMS;
+    const named = Object.keys(world).filter(
+      (realm) => realm !== '/' && realm.includes('/')
+    );
+    const realms = [...(forgeops ? ['/'] : []), ...REALMS, ...named];
     return {
       realms,
       idmEntities: {
