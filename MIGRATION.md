@@ -1,5 +1,7 @@
 # Frodo CLI Migration Guide
 
+**Upgrading from 4.x?** Start with the short [upgrade guide](docs/UPGRADING-5.md); this file holds the full detail.
+
 This page summarizes the breaking changes between major versions of
 `@rockcarver/frodo-cli` — everything you need to migrate scripts and
 automation from one major version to the next without deciphering the full

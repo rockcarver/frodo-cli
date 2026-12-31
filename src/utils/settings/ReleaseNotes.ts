@@ -54,7 +54,7 @@ export function formatReleaseNotes(version: string = pkg.version): string {
       /^(New|Breaking): /.test(line) ? `  - ${line}` : `  ${line}`
     ),
     `All changes:   ${DOCS}/CHANGELOG.md`,
-    `Upgrading:     ${DOCS}/MIGRATION.md`,
+    `Upgrading:     ${DOCS}/docs/UPGRADING-5.md`,
     // the tags of the releases are `v<version>`
     `Release notes: ${REPOSITORY}/releases/tag/v${version}`,
   ].join('\n');

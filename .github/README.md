@@ -131,6 +131,10 @@ token refresh, better error handling, and more.
 
 ### Breaking changes
 
+Upgrading from 4.x? The
+[upgrade guide](https://github.com/rockcarver/frodo-cli/blob/main/docs/UPGRADING-5.md)
+lists every breaking change and what to do about it.
+
 **5.0.0 does not save the credentials of an upper environment next to the
 master key**: on Advanced Identity Cloud, a UAT, staging or production tenant
 needs the master key to be held elsewhere, or `--allow-local-master-key`. See
