@@ -12,7 +12,7 @@ import { isTruthyOptInValue } from './EnvFlags.js';
  * Telling a user what a new release brought: `frodo --release-notes`, the
  * highlights under `frodo -v`, and a short notice on the first commands after
  * an update. The text is written by hand, one list per release, in
- * `src/help/ReleaseHighlights.json`, new features first. It is bundled, so
+ * `src/help/ReleaseHighlights.json`, a headline, then new features first. It is bundled, so
  * the npm package, the binaries and Homebrew all have it.
  */
 
@@ -48,7 +48,10 @@ export function formatReleaseNotes(version: string = pkg.version): string {
     lines.length
       ? `What is new in frodo ${version.split('-')[0]}:`
       : `There are no highlights for frodo ${version}.`,
-    ...lines.map((line) => `  - ${line}`),
+    // a line without a label is the headline of the release
+    ...lines.map((line) =>
+      /^(New|Breaking): /.test(line) ? `  - ${line}` : `  ${line}`
+    ),
     `All changes: ${DOCS}/CHANGELOG.md`,
     `Upgrading:   ${DOCS}/MIGRATION.md`,
   ].join('\n');

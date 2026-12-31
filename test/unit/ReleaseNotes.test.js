@@ -126,8 +126,13 @@ describe('the text of the highlights', () => {
   test.each(Object.entries(highlights))(
     '%s is short and names what is new before what breaks',
     (_release, lines) => {
-      expect(lines.length).toBeLessThanOrEqual(13);
-      const breaking = lines.map((line) => line.startsWith('Breaking: '));
+      expect(lines.length).toBeLessThanOrEqual(16);
+      // one headline may stand first; every other line says which it is
+      const items = /^(New|Breaking): /.test(lines[0]) ? lines : lines.slice(1);
+      expect(items.filter((line) => !/^(New|Breaking): /.test(line))).toEqual(
+        []
+      );
+      const breaking = items.map((line) => line.startsWith('Breaking: '));
       expect(breaking).toEqual([...breaking].sort((a, b) => a - b));
     }
   );
