@@ -4146,6 +4146,101 @@ describe('startHttpTransport serves many requests to one running server', () => 
       expect(next.status).toBe(200);
     }, 30000);
 
+    // The other routes answer it the same way, also in OAuth mode.
+    test.each([
+      '/.well-known/oauth-protected-resource/mcp',
+      '/.well-known/oauth-authorization-server',
+      '/oauth2/authorize',
+      '/health',
+      '/mcp',
+    ])(
+      'in OAuth mode, a GET of %s with a Host header that is no host and port is answered 400',
+      async (path) => {
+        const port = await startWith(identityService(new Map()), {
+          options: (listening) => ({
+            oauthResourceServer: oauthServer(listening, {
+              resourceServerUrlIsExplicit: false,
+              registeredClientId: 'registered-client',
+            }),
+          }),
+        });
+        for (const host of [
+          'user:HOSTSECRET123@localhost',
+          'HOSTSECRET123@localhost',
+          'user:HOSTSECRET123@local host',
+          'user:HOSTSECRET123@localhost:notaport',
+        ]) {
+          const res = await rawRequest(port, 'GET', path, { host });
+          expect(res.status).toBe(400);
+          expect(JSON.stringify(res)).not.toContain('HOSTSECRET123');
+        }
+        expect(JSON.stringify(printed)).not.toContain('HOSTSECRET123');
+        expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+      },
+      30000
+    );
+
+    test.each([
+      'u:HOSTTEXT123%40localhost',
+      'a b HOSTTEXT123',
+      'localhost:HOSTTEXT123',
+      'localhost/HOSTTEXT123',
+    ])(
+      'in OAuth mode, the Host header "%s" is answered 400 on a GET and is no error of the server',
+      async (host) => {
+        const port = await startWith(identityService(new Map()), {
+          options: (listening) => ({
+            oauthResourceServer: oauthServer(listening, {
+              resourceServerUrlIsExplicit: false,
+            }),
+          }),
+        });
+        for (const path of [
+          '/.well-known/oauth-protected-resource/mcp',
+          '/x',
+          '/health',
+        ]) {
+          const res = await rawRequest(port, 'GET', path, { host });
+          expect(res.status).toBe(400);
+          expect(JSON.stringify(res)).not.toContain('HOSTTEXT123');
+        }
+        expect(JSON.stringify(printed)).not.toContain('HOSTTEXT123');
+        expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+      },
+      30000
+    );
+
+    test.each([
+      ['a request target', 'http://u:HOSTTEXT123@localhost/x', {}],
+      ['a path of two slashes', '//u:HOSTTEXT123@localhost/x', {}],
+      ['an Origin', '/mcp', { origin: 'http://u:HOSTTEXT123@evil.example' }],
+    ])(
+      'the debug lines of %s leave out its user info',
+      async (_label, path, headers) => {
+        const port = await startPlain();
+        await rawRequest(port, 'GET', path, headers);
+        expect(JSON.stringify(printed)).not.toContain('HOSTTEXT123');
+      },
+      30000
+    );
+
+    test('in OAuth mode, a request target that makes no address is answered 400 and is no error of the server', async () => {
+      const port = await startWith(identityService(new Map()), {
+        options: (listening) => ({
+          oauthResourceServer: oauthServer(listening),
+        }),
+      });
+      const res = await rawRequest(
+        port,
+        'GET',
+        'http://u:HOSTTEXT123@localhost/x',
+        {}
+      );
+      expect(res.status).toBeLessThan(500);
+      expect(JSON.stringify(printed)).not.toContain('HOSTTEXT123');
+      expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+    }, 30000);
+
     // The check of a Host header with credentials comes first: before the Origin
     // check, before the token and before the OAuth gate (whose 401 would put the
     // credentials of the Host header into its challenge).
@@ -4245,7 +4340,7 @@ describe('startHttpTransport serves many requests to one running server', () => 
         ['user:HOSTSECRET123@localhost', 400, 'localhost'],
         ['user:HOSTSECRET123@evilhost', 400, 'evilhost'],
         ['evil.example:8080', 403, 'evil.example:8080'],
-        ['not a host HOSTSECRET123', 403, '(not a host)'],
+        ['not a host HOSTSECRET123', 400, '(not a host)'],
       ]) {
         const res = await rawRequest(
           port,

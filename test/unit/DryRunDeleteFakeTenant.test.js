@@ -547,3 +547,45 @@ describe('a dry run of a list that cannot be read', () => {
     );
   });
 });
+
+// the delete itself, not its dry run: https://github.com/rockcarver/frodo-cli/issues/1829
+describe('authz set delete of a set with a policy that cannot be deleted', () => {
+  const failRequests = [{ method: 'DELETE', path: '/policies/policy-a' }];
+
+  it.each([
+    ['-i set-a', 1],
+    ['-i set-a --allow-failures', 0],
+    ['-a -y', 1],
+    ['-a -y --allow-failures', 0],
+  ])(
+    '%s sends no delete of the set and exits with %i',
+    (flags, status) =>
+      useFake({ authz: AUTHZ(), failRequests }, async ({ run, writes }) => {
+        const result = run(`authz set delete ${flags}`);
+
+        expect(result.output).toContain('Policy set set-a was not deleted');
+        expect(result.status).toBe(status);
+        expect(result.output.includes('--allow-failures was given')).toBe(
+          status === 0
+        );
+        expect(writes().filter((w) => /applications\/set-a/.test(w))).toEqual(
+          []
+        );
+      }),
+    60000
+  );
+
+  it.each(['-i no-such', '-i no-such --allow-failures'])(
+    '%s, a set that the tenant does not hold, exits with 1 as its dry run does',
+    (flags) =>
+      useFake({ authz: AUTHZ() }, async ({ run }) => {
+        const preview = run(`authz set delete ${flags} -d`);
+        const result = run(`authz set delete ${flags}`);
+
+        expect(preview.status).toBe(1);
+        expect(result.status).toBe(1);
+        expect(result.output).not.toContain('--allow-failures was given');
+      }),
+    60000
+  );
+});

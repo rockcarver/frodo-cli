@@ -84,7 +84,10 @@ export default function setup() {
             return;
           }
           verboseMessage('Deleting authorization policy set...');
-          const outcome = await deletePolicySetById(options.setId);
+          const outcome = await deletePolicySetById(
+            options.setId,
+            options.allowFailures
+          );
           if (!outcome) process.exitCode = 1;
         }
         // --all -a

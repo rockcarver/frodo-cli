@@ -18091,6 +18091,54 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 }
 `;
 
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a sub-realm is named on a ForgeOps tenant : what the command printed 1`] = `
+{
+  "stderr": "Updating password policy
+Error importing password policies
+password policies of a sub-realm are not supported, only those of the root realm and of the realms directly below it
+1 of 1 realm failed:
+  - realms/alpha/sub/password-policy/alpha%2Fsub_user-password-policy.json: password policies of a sub-realm are not supported, only those of the root realm and of the realms directly below it",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a sub-realm is named on a ForgeOps tenant : what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/password-policy/alpha_user-password-policy.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a sub-realm is named on a ForgeOps tenant --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Updating password policy
+Error importing password policies
+password policies of a sub-realm are not supported, only those of the root realm and of the realms directly below it
+1 of 1 realm failed:
+  - realms/alpha/sub/password-policy/alpha%2Fsub_user-password-policy.json: password policies of a sub-realm are not supported, only those of the root realm and of the realms directly below it",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a sub-realm is named on a ForgeOps tenant --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/password-policy/alpha_user-password-policy.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: every realm of a ForgeOps tenant: what the command printed 1`] = `
 {
   "stderr": "Updating password policy",

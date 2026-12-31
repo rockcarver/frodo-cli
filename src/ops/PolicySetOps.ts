@@ -13,7 +13,7 @@ import { saveJsonToFile } from '../utils/configtree/ExportFiles';
 import { refuseImportLinkOut } from '../utils/configtree/TreeLinks';
 import { printDryRunDelete } from '../utils/operation/DeletePreview';
 import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
-import { OperationRun } from '../utils/OperationRun';
+import { ALLOW_FAILURES_OPTION, OperationRun } from '../utils/OperationRun';
 import {
   createObjectTable,
   createProgressIndicator,
@@ -42,6 +42,10 @@ const {
   importPolicySets,
   deletePolicySet,
 } = frodo.authz.policySet;
+
+/** What a delete says about a policy set that it leaves because a policy of it may still be there. */
+const setKept = (policySetId: string): string =>
+  `Policy set ${policySetId} was not deleted, because not all of its policies could be deleted.`;
 
 /**
  * List policy sets
@@ -87,12 +91,14 @@ export async function describePolicySet(
 }
 
 /**
- * Delete policy set
+ * Delete a policy set and the policies in it. The set is deleted only when every policy in it was.
  * @param {string} policySetId policy set id/name
- * @returns {Promise<boolean>} true if successful, false otherwise
+ * @param {boolean} allowFailures true to report what could not be deleted but still succeed. Default: false
+ * @returns {Promise<boolean>} true if successful (or failures are allowed), false otherwise
  */
 export async function deletePolicySetById(
-  policySetId: string
+  policySetId: string,
+  allowFailures = false
 ): Promise<boolean> {
   debugMessage(`cli.PolicySetOps.deletePolicySet: begin`);
   const indicatorId = createProgressIndicator(
@@ -124,6 +130,7 @@ export async function deletePolicySetById(
     for (const error of errors) {
       printError(error);
     }
+    printMessage(setKept(policySetId), allowFailures ? 'warn' : 'error');
   } else {
     try {
       debugMessage(`Deleting policy set ${policySetId}`);
@@ -138,9 +145,17 @@ export async function deletePolicySetById(
         'fail'
       );
       printError(error);
+      // a named set that is not there is no operation that failed: the option does not forgive it
+      if ((error as FrodoError).httpStatus === 404) return false;
     }
   }
-  return false;
+  if (allowFailures) {
+    printMessage(
+      `The exit code stays 0 because ${ALLOW_FAILURES_OPTION} was given.`,
+      'warn'
+    );
+  }
+  return allowFailures;
 }
 
 /**
@@ -238,6 +253,7 @@ export async function deletePolicySets(
       );
     for (const policySet of policySets) {
       const policySetId = policySet.name;
+      let everyPolicyDeleted = true;
       try {
         const policies: PolicySkeleton[] =
           await readPoliciesByPolicySet(policySetId);
@@ -247,6 +263,7 @@ export async function deletePolicySets(
             await deletePolicy(policy._id);
             run.recordSuccess();
           } catch (error) {
+            everyPolicyDeleted = false;
             errors.push(
               new FrodoError(
                 `Error deleting policy ${policy._id} in policy set ${policySetId}`,
@@ -260,8 +277,14 @@ export async function deletePolicySets(
           }
         }
       } catch (error) {
+        everyPolicyDeleted = false;
         errors.push(error);
         run.recordFailure(`policies of policy set ${policySetId}`, error);
+      }
+      if (!everyPolicyDeleted) {
+        printMessage(setKept(policySetId), allowFailures ? 'warn' : 'error');
+        updateProgressIndicator(indicatorId2, `Kept ${policySetId}`);
+        continue;
       }
       try {
         debugMessage(`Deleting policy set ${policySetId}`);

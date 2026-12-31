@@ -231,3 +231,75 @@ describe.each(CASES)('$name', (c) => {
     expect(printMessage).not.toHaveBeenCalled(); // the error is shown once, no summary
   });
 });
+
+// a set is deleted only when every policy in it is gone, with -a as with -i
+// (https://github.com/rockcarver/frodo-cli/issues/1829)
+describe('authz set delete: a policy that cannot be deleted', () => {
+  const ops = () => modules['src/ops/PolicySetOps.ts'];
+  let deleteSet;
+  let readPolicies;
+  let deletePolicy;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    deleteSet = frodo.authz.policySet.deletePolicySet;
+    deleteSet.mockReset().mockResolvedValue(undefined);
+    frodo.authz.policySet.readPolicySets
+      .mockReset()
+      .mockResolvedValue([{ name: 'a' }, { name: 'b' }]);
+    readPolicies = frodo.authz.policy.readPoliciesByPolicySet;
+    readPolicies
+      .mockReset()
+      .mockImplementation(async (set) => [{ _id: `${set}1` }]);
+    deletePolicy = frodo.authz.policy.deletePolicy;
+    deletePolicy.mockReset().mockImplementation(async (id) => {
+      if (id === 'a1') throw new Error('could not delete a1');
+    });
+  });
+
+  const deletedSets = () => deleteSet.mock.calls.map(([name]) => name);
+
+  test.each([false, true])(
+    '-a keeps the set and says so (--allow-failures: %s)',
+    async (allowFailures) => {
+      expect(await ops().deletePolicySets(allowFailures)).toBe(allowFailures);
+
+      expect(deletedSets()).toEqual(['b']);
+      expect(summary()).toContain('Policy set a was not deleted');
+      expect(summary()).toContain('policy a1 in policy set a');
+    }
+  );
+
+  test('-a keeps a set whose policies cannot be read', async () => {
+    readPolicies.mockImplementation(async (set) => {
+      if (set === 'a') throw new Error('read failed');
+      return [];
+    });
+
+    expect(await ops().deletePolicySets(true)).toBe(true);
+    expect(deletedSets()).toEqual(['b']);
+    expect(summary()).toContain('Policy set a was not deleted');
+  });
+
+  test.each([false, true])(
+    '-i keeps the set and follows --allow-failures (%s)',
+    async (allowFailures) => {
+      expect(await ops().deletePolicySetById('a', allowFailures)).toBe(
+        allowFailures
+      );
+      expect(deletedSets()).toEqual([]);
+      expect(printError).toHaveBeenCalled();
+    }
+  );
+
+  test.each([false, true])(
+    '-i follows --allow-failures when the set itself cannot be deleted (%s)',
+    async (allowFailures) => {
+      deleteSet.mockRejectedValue(new Error('refused'));
+
+      expect(await ops().deletePolicySetById('b', allowFailures)).toBe(
+        allowFailures
+      );
+    }
+  );
+});
