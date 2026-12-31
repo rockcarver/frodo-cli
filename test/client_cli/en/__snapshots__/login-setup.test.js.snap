@@ -9,12 +9,16 @@ script for --browser/--device login.
 Cloud needs no setup. --login-client-id defaults to "frodo-browser-login" if
 omitted; --login-redirect-uri defaults to a wildcard loopback pattern matching
 any local port (if the target AM's version supports it) or a fixed URI otherwise
-— pass --login-redirect-uri explicitly to force a specific value. This is an
-ordinary (non-interactive) admin login, not a --browser login itself — a host
-with a saved connection profile (identified by its full URL, a unique substring,
-or a saved alias) works with no extra arguments; a brand-new host with no saved
-profile yet needs a username/password (or service account) on the command line.
-See docs/BROWSER_LOGIN.md.
+— pass --login-redirect-uri explicitly to force a specific value. Setup also
+needs one class on the script allow list of the server (a server-wide setting):
+it is listed in the plan when it is missing and added only after the
+confirmation (-y approves the listed plan). --device enables the device grant on
+the client; a device login has no AM session, so Access Management commands need
+a browser login. This is an ordinary (non-interactive) admin login, not a
+--browser login itself — a host with a saved connection profile (identified by
+its full URL, a unique substring, or a saved alias) works with no extra
+arguments; a brand-new host with no saved profile yet needs a username/password
+(or service account) on the command line. See docs/BROWSER_LOGIN.md.
 
 Arguments:
   host                                 AM base URL, e.g.:

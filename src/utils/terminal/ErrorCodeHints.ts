@@ -55,7 +55,7 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   BROWSER_LOGIN_REDIRECT_URI_NOT_SUPPORTED: `Pass --login-client-id with your own registered OAuth2 client if you need a different redirect URI.`,
   BROWSER_LOGIN_FORGEOPS_CLIENT_ID_REQUIRED: `Pass --login-client-id (or set FRODO_LOGIN_CLIENT_ID) with a public client registered in the realm's own OAuth2 provider. 'frodo login setup' creates one. See ${BROWSER_LOGIN_DOC}`,
   BROWSER_LOGIN_CLASSIC_CLIENT_ID_REQUIRED: `Pass --login-client-id (or set FRODO_LOGIN_CLIENT_ID) with a public client registered in the realm's own OAuth2 provider; it needs a session-capture script. 'frodo login setup' creates both. See ${BROWSER_LOGIN_DOC}`,
-  BROWSER_LOGIN_CLASSIC_SESSION_CAPTURE_REQUIRED: `Configure a session-capture script on the OAuth2 client; 'frodo login setup' does it. See ${BROWSER_LOGIN_DOC}`,
+  BROWSER_LOGIN_CLASSIC_SESSION_CAPTURE_REQUIRED: `Use --browser, not --device, and run 'frodo login setup' to set up the client and its session-capture script. See ${BROWSER_LOGIN_DOC}`,
   LOG_API_CREDENTIAL_MISSING: `Set FRODO_LOG_KEY and FRODO_LOG_SECRET for the server, or add the key and secret to the connection profile with 'frodo conn set --log-api-key <key> --log-api-secret <secret>'.`,
   PROXY_AUTHENTICATION_REQUIRED: `Check the user name and password in the proxy URL of ${PROXY_VARIABLES} (http://user:password@host:port, special characters percent-encoded). If the tenant is reachable without the proxy, list its host in NO_PROXY.`,
   PROXY_TUNNEL_REFUSED: `Check that the proxy allows connections to the tenant's host and port. If the tenant is reachable without the proxy, list its host in NO_PROXY.`,

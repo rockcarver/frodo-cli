@@ -131,7 +131,7 @@ const otpCallbackHandler: CallbackHandler = (callback: Callback) => {
  */
 let useDeviceFlowOverride: boolean | undefined;
 
-export function setUseDeviceFlow(value: boolean): void {
+export function setUseDeviceFlow(value: boolean | undefined): void {
   useDeviceFlowOverride = value;
 }
 

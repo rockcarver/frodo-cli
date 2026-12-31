@@ -18,6 +18,8 @@ const {
   client: { readOAuth2Client, createOAuth2Client, updateOAuth2Client },
 } = frodo.oauth2oidc;
 const { readScript, createScript, updateScript } = frodo.script;
+const { readScriptingEngineConfiguration, updateScriptingEngineConfiguration } =
+  frodo.scriptType;
 const { getInfo } = frodo.info;
 
 /**
@@ -105,14 +107,85 @@ async function resolveRedirectUri(
 }
 
 /**
- * The one-line session-capture script BROWSER_LOGIN.md documents: captures
- * the real AM SSO session id onto the OAuth2 token response, which is what
- * lets Frodo's existing session-based AM code paths run unchanged after a
- * browser login (see AuthenticateOps.ts's applySessionCaptureToken()).
+ * The session-capture script BROWSER_LOGIN.md documents: puts the AM session
+ * id on the OAuth2 token response, which is what lets Frodo's session-based AM
+ * code paths run unchanged after a browser login (see frodo-lib's
+ * applySessionCaptureToken()). A device authorization login has no session, so
+ * the script adds nothing then. AM versions differ in the second parameter of
+ * addExtraData: a String on some, a Supplier on others. A String is tried
+ * first, because it is refused with an error where a Supplier is expected,
+ * while a function that is passed where a String is expected may be turned
+ * into its source text.
  */
-const SESSION_CAPTURE_SCRIPT_BODY = [
-  "accessToken.addExtraData('sessionId', session.getTokenID());",
+export const SESSION_CAPTURE_SCRIPT_BODY = [
+  "if (typeof session !== 'undefined' && session) {",
+  '  var sessionId = String(session.getTokenID().toString());',
+  '  try {',
+  "    accessToken.addExtraData('sessionId', sessionId);",
+  '  } catch (e) {',
+  "    accessToken.addExtraData('sessionId', function () {",
+  '      return sessionId;',
+  '    });',
+  '  }',
+  '}',
 ];
+
+/** The script context of the session-capture script. */
+const SCRIPT_CONTEXT = 'OAUTH2_ACCESS_TOKEN_MODIFICATION';
+
+/**
+ * The class that `session.getTokenID()` returns a value of. The script engine
+ * of the context refuses the script unless its allow list names it.
+ */
+export const SESSION_TOKEN_ID_CLASS =
+  'com.iplanet.sso.providers.dpro.SSOTokenIDImpl';
+
+/** Where a person finds the allow list in the AM admin console. */
+const ALLOW_LIST_LOCATION = `the AM admin console under Configure > Global Services > Scripting > Secondary Configurations > ${SCRIPT_CONTEXT} > Secondary Configurations > engineConfiguration > Java class whitelist`;
+
+/**
+ * Whether the allow list already has the class, lacks it, or could not be
+ * read (too few privileges, or a deployment without this setting).
+ */
+async function readAllowListState(): Promise<
+  { state: 'present' | 'missing' } | { state: 'unreadable'; reason: string }
+> {
+  try {
+    const configuration =
+      await readScriptingEngineConfiguration(SCRIPT_CONTEXT);
+    if (!Array.isArray(configuration?.whiteList)) {
+      return { state: 'unreadable', reason: 'it has no allow list' };
+    }
+    return {
+      state: configuration.whiteList.includes(SESSION_TOKEN_ID_CLASS)
+        ? 'present'
+        : 'missing',
+    };
+  } catch (error) {
+    return { state: 'unreadable', reason: (error as Error).message };
+  }
+}
+
+/**
+ * Adds the one class to the allow list and keeps everything else. The
+ * configuration is read again first, so that a change made while the
+ * confirmation was open is kept.
+ * @returns whether this call added the class: false when it was there already
+ */
+async function addToAllowList(): Promise<boolean> {
+  const configuration = await readScriptingEngineConfiguration(SCRIPT_CONTEXT);
+  if (configuration.whiteList.includes(SESSION_TOKEN_ID_CLASS)) return false;
+  await updateScriptingEngineConfiguration(SCRIPT_CONTEXT, {
+    ...configuration,
+    whiteList: [...configuration.whiteList, SESSION_TOKEN_ID_CLASS],
+  });
+  return true;
+}
+
+/** What to tell a person who has to add the class to the allow list. */
+function allowListByHand(): string {
+  return `Add the class ${SESSION_TOKEN_ID_CLASS} to the script allow list of ${SCRIPT_CONTEXT} scripts by hand, in ${ALLOW_LIST_LOCATION}. Without it the server cannot issue tokens to this client for a browser login.`;
+}
 
 export type SetupBrowserLoginOptions = {
   clientId: string;
@@ -149,7 +222,7 @@ function buildDesiredScript(
   const base = existing ? cloneDeep(existing) : ({} as ScriptSkeleton);
   base.script = SESSION_CAPTURE_SCRIPT_BODY;
   base.language = 'JAVASCRIPT';
-  base.context = 'OAUTH2_ACCESS_TOKEN_MODIFICATION';
+  base.context = SCRIPT_CONTEXT;
   base.evaluatorVersion = '1.0';
   base.default = false;
   base.description =
@@ -202,6 +275,11 @@ function buildDesiredClient(
     providerOverridesEnabled: true,
     accessTokenModificationPluginType: 'SCRIPTED',
     accessTokenModificationScript: options.scriptId,
+    // Server-side tokens cannot carry the session id that the script adds.
+    statelessTokensEnabled: true,
+    // The override settings replace those of the provider, and they refuse
+    // implied consent (isConsentImplied) unless this allows it.
+    clientsCanSkipConsent: true,
   };
   return base;
 }
@@ -261,6 +339,14 @@ export async function setupBrowserLogin(
     grantTypes.push('urn:ietf:params:oauth:grant-type:device_code');
   }
 
+  const allowList = await readAllowListState();
+  if (allowList.state === 'unreadable') {
+    printMessage(
+      `Could not read the script allow list (${allowList.reason}). ${allowListByHand()}`,
+      'warn'
+    );
+  }
+
   printMessage(
     `This will ${existingScript ? 'update' : 'create'} script "${options.scriptId}" and ${existingClient ? 'update' : 'create'} OAuth2 client "${options.clientId}":`,
     'info'
@@ -268,8 +354,14 @@ export async function setupBrowserLogin(
   const summary = [
     `- Script: ${existingScript ? 'update' : 'create'} "${options.scriptId}" (${options.scriptName}) — OAUTH2_ACCESS_TOKEN_MODIFICATION, legacy evaluator`,
     `- Client: ${existingClient ? 'update' : 'create'} "${options.clientId}" — public client, grant types [${grantTypes.join(', ')}], scope "${options.scope}", redirect URI "${resolved.redirectUri}"${resolved.wildcardLoopback ? ' (wildcard loopback port, matches any local port frodo picks)' : ''}`,
-    `- Client: wire the session-capture script onto the client (providerOverridesEnabled: true, accessTokenModificationPluginType: SCRIPTED)`,
+    `- Client: wire the session-capture script onto the client (providerOverridesEnabled: true, accessTokenModificationPluginType: SCRIPTED, statelessTokensEnabled: true, clientsCanSkipConsent: true)`,
+    `- Client: implied consent (isConsentImplied: true, allowed by clientsCanSkipConsent): nobody is asked for consent when they log in through this client`,
   ];
+  if (allowList.state === 'missing') {
+    summary.push(
+      `- Server: add the class ${SESSION_TOKEN_ID_CLASS} to the script allow list of ${SCRIPT_CONTEXT} scripts. This is a server-wide setting that applies to every such script in every realm.`
+    );
+  }
   printMessage(summary.join('\n'), 'data');
 
   if (!options.assumeYes) {
@@ -287,6 +379,26 @@ export async function setupBrowserLogin(
     }
   }
 
+  // First, and alone: without the class the script cannot work, so when it
+  // cannot be added nothing else is written and a client that works stays as
+  // it is. What was added is said at once, so that it is known even when a
+  // later write fails.
+  if (allowList.state === 'missing') {
+    try {
+      if (await addToAllowList()) {
+        printMessage(
+          `Added ${SESSION_TOKEN_ID_CLASS} to the script allow list. To remove it again, delete that entry in ${ALLOW_LIST_LOCATION}.`,
+          'info'
+        );
+      }
+    } catch (error) {
+      printMessage(
+        `Could not change the script allow list (${(error as Error).message}), so neither the script nor the client was written. ${allowListByHand()} Then run this setup again.`,
+        'error'
+      );
+      return false;
+    }
+  }
   if (existingScript) {
     await updateScript(options.scriptId, desiredScript);
   } else {
@@ -305,6 +417,16 @@ export async function setupBrowserLogin(
   const loginCommand = resolved.wildcardLoopback
     ? `frodo login --browser --login-client-id ${options.clientId} --type ${deploymentType} <host>`
     : `frodo login --browser --login-client-id ${options.clientId} --login-redirect-uri ${resolved.redirectUri} --type ${deploymentType} <host>`;
-  printMessage(`Done. Log in with:\n  ${loginCommand}`, 'info');
+  const deviceNote = options.enableDeviceGrant
+    ? '\nA device login (--device in place of --browser) works too, but it has no AM session, so Access Management commands need a browser login.'
+    : '';
+  if (allowList.state === 'unreadable') {
+    printMessage(
+      `The script and the client are written, but the script allow list could not be checked. ${allowListByHand()} If it is there already, nothing else is needed. Log in with:\n  ${loginCommand}${deviceNote}`,
+      'warn'
+    );
+    return false;
+  }
+  printMessage(`Done. Log in with:\n  ${loginCommand}${deviceNote}`, 'info');
   return true;
 }
