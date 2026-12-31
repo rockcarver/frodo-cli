@@ -1,10 +1,11 @@
 {
   "5.0.0": [
-    "5.0.0 is a security-focused release, with new features and breaking changes.",
+    "5.0.0 is a security-focused release with full CI/CD support, new features and breaking changes.",
     "New: frodo security checks and hardens your configuration, including post-quantum checks (experimental).",
     "New: recognized secrets no longer sit in clear text in exports and pulls; MCP masks them by default.",
     "New: hardening throughout: upper-environment credentials, the MCP server, sign-in tokens.",
-    "New: frodo config: JSON export/import, and pull, push and promote in fr-config-manager compatible format.",
+    "New: full CI/CD support: frodo config pulls, pushes and promotes configuration, one file per object, in fr-config-manager compatible format.",
+    "New: Direct Configuration Control (DCC) is fully supported (cloud only): the CI/CD commands work inside a DCC session with --dcc.",
     "New: interactive mode helps you complete incomplete commands (--no-prompt turns it off).",
     "New: aiagent, connector, feature and iga event commands.",
     "New: frodo shell is a JavaScript console, also as a web page with --web.",
