@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-52] - 2026-12-31
+
+### Added
+- Introduced `frodo --release-notes` to display release highlights. After an update, the first five `frodo -v` runs and other commands will notify users of new highlights. (PR #1950)
+
+### Changed
+- `frodo mcp server start --transport http` now returns a 400 error for requests with an invalid `Host` header, enhancing request validation. (PR #1945)
+
+### Fixed
+- Corrected `config push password-policy` to properly handle sub-realm scenarios by informing users when the library does not support the operation, instead of searching for non-existent files. (PR #1951)
+- Resolved an issue where `frodo authz set delete` would incorrectly delete policy sets even if some policies could not be deleted. The command now retains the set and provides appropriate messaging. (PR #1942)
+- Addressed a bug in `config pull services` and `config push services` where services in sub-realms were not correctly identified, ensuring accurate service management. (PR #1944)
+- Improved `app delete -n` to consistently refuse IDs that are not plain names, aligning behavior between dry runs and actual deletions. (PR #1947)
+- Prevented overwriting of a defaults file that cannot be read, with clear error messaging when defaults are not applied. (PR #1943)
+- Enhanced `frodo login setup` to function correctly with current ForgeOps, accommodating changes in session handling and client-side tokens. (PR #1940)
+
+### Security
+- Upgraded to `frodo-lib` version 5.0.0-112, improving error reporting for writes that do not receive proper responses from tenants. (PR #1952)
+
 ## [v5.0.0-51] - 2026-12-31
 
 ### Changed
@@ -3706,6 +3725,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-52]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-51...v5.0.0-52
 [v5.0.0-51]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-50...v5.0.0-51
 [v5.0.0-50]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-49...v5.0.0-50
 [v5.0.0-49]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-48...v5.0.0-49
