@@ -473,6 +473,48 @@ exports[`config pull and push of services against a fake tenant services pull: a
 }
 `;
 
+exports[`config pull and push of services against a fake tenant services pull: a service by its id in a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id in a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realms/sub/realm-config/services/DataStoreService",
+    "GET /json/realms/root/realms/alpha/realms/sub/realm-config/services/email",
+    "GET /json/realms/root/realms/alpha/realms/sub/realm-config/services/id-repositories",
+    "GET /json/realms/root/realms/alpha/realms/sub/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services/DataStoreService?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services/email?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services/id-repositories?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services/oauth-oidc?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/sub/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
+  }
+}
+",
+  },
+}
+`;
+
 exports[`config pull and push of services against a fake tenant services pull: a service by its id that every realm has: what the command printed 1`] = `
 {
   "stderr": "",
@@ -1581,6 +1623,92 @@ exports[`config pull and push of services against a fake tenant services pull: a
     "_id": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
     "collection": true,
     "name": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "services 'alpha/sub/DataStoreService': this service is never written to a file set",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realms/sub/realm-config/services/DataStoreService",
+    "GET /json/realms/root/realms/alpha/realms/sub/realm-config/services/email",
+    "GET /json/realms/root/realms/alpha/realms/sub/realm-config/services/id-repositories",
+    "GET /json/realms/root/realms/alpha/realms/sub/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services/DataStoreService?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services/email?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services/id-repositories?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realms/sub/realm-config/services/oauth-oidc?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/sub/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/sub/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/sub/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/sub/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+    "realms/alpha/sub/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
   }
 }
 ",
@@ -4075,6 +4203,43 @@ exports[`config pull and push of services against a fake tenant services push: a
 }
 `;
 
+exports[`config pull and push of services against a fake tenant services push: a service by its id in a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id in a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realms/sub/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realms/sub/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/sub/services/email.json",
+    "realms/alpha/sub/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds, a file cannot be read, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Error importing services
@@ -5313,6 +5478,101 @@ exports[`config pull and push of services against a fake tenant services push: a
   ],
   "untouched": [
     "realms/alpha/services/brand-new.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service with the name of its folder of services: what the command printed 1`] = `
+{
+  "stderr": "✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service with the name of its folder of services: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/services #92720ab7ee": {
+        "_id": "",
+        "_type": {
+          "_id": "services",
+          "collection": true,
+          "name": "services",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/services/T/services #4b32d2e248": {
+        "_id": "services",
+        "_type": {
+          "_id": "T",
+          "collection": true,
+          "name": "T",
+        },
+        "a": 1,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/services #92720ab7ee",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/services/T/services #4b32d2e248",
+  ],
+  "untouched": [
+    "realms/alpha/services/services.json",
+    "realms/alpha/services/services/services.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realms/sub/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realms/sub/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realms/sub/realm-config/services/email #ceef734c98",
+    "PUT /json/realms/root/realms/alpha/realms/sub/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/sub/services/email.json",
+    "realms/alpha/sub/services/oauth-oidc.json",
   ],
   "written": {},
 }
@@ -8392,6 +8652,39 @@ exports[`config pull and push of services against a fake tenant services push: t
   "untouched": [
     "realms/alpha/services/email.json",
     "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: two files of a sub-realm hold one id: what the command printed 1`] = `
+{
+  "stderr": "Error importing services
+Error processing realms/alpha/sub/services/copy.json
+  Error reading file realms/alpha/sub/services/copy.json
+    The file realms/alpha/sub/services/copy.json holds the same _type._id as the file realms/alpha/sub/services/email.json.
+Error importing services
+Error processing realms/alpha/sub/services/email.json
+  Error reading file realms/alpha/sub/services/email.json
+    The file realms/alpha/sub/services/email.json holds the same _type._id as the file realms/alpha/sub/services/copy.json.
+✖ Service import completed with failures.
+2 of 2 services failed:
+  - realms/alpha/sub/services/copy.json: The file realms/alpha/sub/services/copy.json holds the same _type._id as the file realms/alpha/sub/services/email.json.
+  - realms/alpha/sub/services/email.json: The file realms/alpha/sub/services/email.json holds the same _type._id as the file realms/alpha/sub/services/copy.json.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: two files of a sub-realm hold one id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/sub/services/copy.json",
+    "realms/alpha/sub/services/email.json",
+    "realms/alpha/sub/services/oauth-oidc.json",
   ],
   "written": {},
 }
