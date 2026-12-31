@@ -1,7 +1,14 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, describe, expect, it } from '@jest/globals';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 import { Command, Option } from 'commander';
 import { serializeCommand } from '../../src/utils/interactive/CommandPreview';
 import {
@@ -604,17 +611,17 @@ describe('an option with a tenant effect is never saved', () => {
       fs.writeFileSync(getDefaultsPath(), text);
     };
 
-    it('a file that is not JSON reads as an empty store: nothing is applied, and a save writes a valid file without them', () => {
+    it('a file that is not JSON reads as an empty store: nothing is applied, and a save leaves the file as it is', () => {
       isolateHome();
       const command = makeTenantEffectCommand();
       writeRaw('{ "service import": { "insecure": true, ');
       expect(applicableCommandDefaults(command)).toEqual({});
       expect(
         saveCommandDefaults(command, { insecure: true, long: true })
-      ).toEqual(['long']);
-      expect(JSON.parse(fs.readFileSync(getDefaultsPath(), 'utf8'))).toEqual({
-        'service import': { long: true },
-      });
+      ).toEqual([]);
+      expect(fs.readFileSync(getDefaultsPath(), 'utf8')).toBe(
+        '{ "service import": { "insecure": true, '
+      );
     });
 
     it.each([
@@ -681,4 +688,82 @@ describe('an option with a tenant effect is never saved', () => {
       );
     });
   });
+});
+
+// https://github.com/rockcarver/frodo-cli/issues/1768
+describe('a store file that cannot be read', () => {
+  let printed: string[];
+  let stderr: jest.SpiedFunction<typeof process.stderr.write>;
+
+  beforeEach(() => {
+    isolateHome();
+    fs.mkdirSync(path.dirname(getDefaultsPath()), { recursive: true });
+    printed = [];
+    stderr = jest.spyOn(process.stderr, 'write').mockImplementation((text) => {
+      printed.push(String(text));
+      return true;
+    });
+  });
+
+  afterEach(() => {
+    stderr.mockRestore();
+  });
+
+  it.each(['{ not json', '', '[]', '[{"a":1}]', 'null', '7', '"text"'])(
+    'holding %j is never written over, and that is said',
+    (content) => {
+      fs.writeFileSync(getDefaultsPath(), content);
+      const command = makeJourneyListCommand();
+
+      expect(applicableCommandDefaults(command)).toEqual({});
+      expect(saveCommandDefaults(command, { long: true })).toEqual([]);
+      expect(() => clearDefaultsByPath('journey list')).toThrow(
+        getDefaultsPath()
+      );
+      expect(() => clearCommandDefaults(command)).toThrow(getDefaultsPath());
+
+      expect(fs.readFileSync(getDefaultsPath(), 'utf8')).toBe(content);
+      expect(printed.join('')).toContain(getDefaultsPath());
+      expect(printed.join('')).toContain('left as it is');
+      // once, however often the file is read
+      expect(printed).toHaveLength(1);
+    }
+  );
+
+  it('that is a folder is reported and left there', () => {
+    fs.mkdirSync(getDefaultsPath());
+
+    expect(
+      saveCommandDefaults(makeJourneyListCommand(), { long: true })
+    ).toEqual([]);
+    expect(printed.join('')).toContain('EISDIR');
+    expect(fs.statSync(getDefaultsPath()).isDirectory()).toBe(true);
+  });
+
+  it('does not show what the file holds', () => {
+    fs.writeFileSync(getDefaultsPath(), 'made-up-secret');
+
+    applicableCommandDefaults(makeJourneyListCommand());
+
+    expect(printed.join('')).not.toContain('made-up');
+  });
+
+  it.each([null, 'text', 7, ['long']])(
+    'with the entry %j for a command skips it, says so and saves a new one over it',
+    (entry) => {
+      fs.writeFileSync(
+        getDefaultsPath(),
+        JSON.stringify({ 'journey list': entry, other: { long: true } })
+      );
+      const command = makeJourneyListCommand();
+
+      expect(applicableCommandDefaults(command)).toEqual({});
+      expect(printed.join('')).toContain("'journey list'");
+      expect(saveCommandDefaults(command, { long: true })).toEqual(['long']);
+      expect(readDefaultsStore()).toEqual({
+        'journey list': { long: true },
+        other: { long: true },
+      });
+    }
+  );
 });

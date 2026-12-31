@@ -9,7 +9,8 @@ import { isSecretOption } from './SecretOptions';
  * values committed through the invocation editor with --save-defaults
  * land here and become the starting values for FUTURE runs of the same
  * command. Deliberately a sibling of SettingsStore (plain user
- * preferences, not secrets; corrupt file = empty, never a failure):
+ * preferences, not secrets; a file that cannot be read applies nothing
+ * and is never written over, and the run goes on):
  * ~/.frodo/Defaults.json, keyed by the command's full path with the root
  * word ("frodo journey list"), then by the option's attributeName:
  *
@@ -206,14 +207,65 @@ export function getDefaultsPath(): string {
   );
 }
 
-/** Reads the store; missing/corrupt file = empty store. */
-export function readDefaultsStore(): DefaultsStore {
+/** Whether the value is an object that is no list: what the store, and each entry of it, has to be. */
+export function isDefaultsEntry(value: unknown): value is CommandDefaults {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The store as the file holds it. A missing file is an empty store. A file that is there and cannot be used (it cannot
+ * be opened, is not JSON, or holds something else than an object) is an empty store with a `problem`: the sentence that
+ * says so. It names the file and never quotes what it holds.
+ */
+export function readDefaultsFile(): {
+  store: DefaultsStore;
+  problem?: string;
+} {
+  const file = getDefaultsPath();
+  const unusable = (why: string) => ({
+    store: {},
+    problem: `The saved defaults in ${file} ${why}. They are not applied and the file is left as it is: correct it or delete it.`,
+  });
+  let text: string;
   try {
-    const parsed = JSON.parse(fs.readFileSync(getDefaultsPath(), 'utf8'));
-    return typeof parsed === 'object' && parsed !== null ? parsed : {};
-  } catch {
-    return {};
+    text = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    return code === 'ENOENT'
+      ? { store: {} }
+      : unusable(`cannot be opened (${code})`);
   }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return unusable('are not valid JSON');
+  }
+  return isDefaultsEntry(parsed)
+    ? { store: parsed as DefaultsStore }
+    : unusable('are not a JSON object');
+}
+
+/** Reads the store; missing or unusable file = empty store. */
+export function readDefaultsStore(): DefaultsStore {
+  return readDefaultsFile().store;
+}
+
+/** What this run has already said, so that it says each thing once. */
+const warned = new Set<string>();
+
+/** Says a problem of the store on stderr. No Console: this module loads without frodo-lib. */
+function warn(sentence: string): void {
+  if (warned.has(sentence)) return;
+  warned.add(sentence);
+  process.stderr.write(`${sentence}\n`);
+}
+
+/** The store to change and write back; throws when the file cannot be used, so that it is never written over. */
+function readStoreToWrite(): DefaultsStore {
+  const { store, problem } = readDefaultsFile();
+  if (problem) throw new Error(problem);
+  return store;
 }
 
 /** Writes the store (creating ~/.frodo as needed). */
@@ -244,7 +296,16 @@ export function commandStoreKey(command: Command): string {
 
 /** The persisted defaults for one command (empty when none). */
 export function readCommandDefaults(command: Command): CommandDefaults {
-  return readDefaultsStore()[commandStoreKey(command)] ?? {};
+  const { store, problem } = readDefaultsFile();
+  if (problem) warn(problem);
+  const key = commandStoreKey(command);
+  if (!Object.hasOwn(store, key)) return {};
+  const entry = store[key];
+  if (isDefaultsEntry(entry)) return entry;
+  warn(
+    `The entry '${key}' in ${getDefaultsPath()} is not a set of options and is ignored.`
+  );
+  return {};
 }
 
 /**
@@ -270,16 +331,21 @@ export function saveCommandDefaults(
     )
   );
   if (Object.keys(safe).length === 0) return [];
-  const store = readDefaultsStore();
+  const { store, problem } = readDefaultsFile();
+  if (problem) {
+    warn(problem);
+    return [];
+  }
   const key = commandStoreKey(command);
-  store[key] = { ...(store[key] ?? {}), ...safe };
+  const previous = Object.hasOwn(store, key) ? store[key] : undefined;
+  store[key] = { ...(isDefaultsEntry(previous) ? previous : {}), ...safe };
   writeDefaultsStore(store);
   return Object.keys(safe);
 }
 
 /** Drops one command's defaults entirely (frodo settings defaults --clear). */
 export function clearCommandDefaults(command: Command): void {
-  const store = readDefaultsStore();
+  const store = readStoreToWrite();
   delete store[commandStoreKey(command)];
   writeDefaultsStore(store);
 }
@@ -291,7 +357,7 @@ export function clearCommandDefaults(command: Command): void {
  * option set changed since the save.
  */
 export function clearDefaultsByPath(commandPath: string): void {
-  const store = readDefaultsStore();
+  const store = readStoreToWrite();
   delete store[commandPath];
   writeDefaultsStore(store);
 }

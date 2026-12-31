@@ -47,6 +47,8 @@ hook, before the action body, and fills missing input in order:
    `-I, --ignore-encrypted-secrets`) and an option that changes what a run
    does to a tenant, its connection or what it shows of a secret (the list
    below) are never saved and never applied.
+   A `Defaults.json` that is not a JSON object, or cannot be opened,
+   applies nothing, is never written over, and the run says so.
 2. **Connection arguments** — missing `host` (dropdown of saved
    profiles, single profile auto-assumed, free-text entry when none),
    then `username`/`password` — only when no saved profile can supply
