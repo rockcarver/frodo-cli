@@ -4146,6 +4146,40 @@ describe('startHttpTransport serves many requests to one running server', () => 
       expect(next.status).toBe(200);
     }, 30000);
 
+    // The other routes answer it the same way, also in OAuth mode.
+    test.each([
+      '/.well-known/oauth-protected-resource/mcp',
+      '/.well-known/oauth-authorization-server',
+      '/oauth2/authorize',
+      '/health',
+      '/mcp',
+    ])(
+      'in OAuth mode, a GET of %s with a Host header that is no host and port is answered 400',
+      async (path) => {
+        const port = await startWith(identityService(new Map()), {
+          options: (listening) => ({
+            oauthResourceServer: oauthServer(listening, {
+              resourceServerUrlIsExplicit: false,
+              registeredClientId: 'registered-client',
+            }),
+          }),
+        });
+        for (const host of [
+          'user:HOSTSECRET123@localhost',
+          'HOSTSECRET123@localhost',
+          'user:HOSTSECRET123@local host',
+          'user:HOSTSECRET123@localhost:notaport',
+        ]) {
+          const res = await rawRequest(port, 'GET', path, { host });
+          expect(res.status).toBe(400);
+          expect(JSON.stringify(res)).not.toContain('HOSTSECRET123');
+        }
+        expect(JSON.stringify(printed)).not.toContain('HOSTSECRET123');
+        expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+      },
+      30000
+    );
+
     // The check of a Host header with credentials comes first: before the Origin
     // check, before the token and before the OAuth gate (whose 401 would put the
     // credentials of the Host header into its challenge).

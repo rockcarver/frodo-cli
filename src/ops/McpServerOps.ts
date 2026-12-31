@@ -2100,6 +2100,11 @@ async function handleHttpRequest(
     }
     return true;
   };
+  // Such a Host header is a bad request on every route and in every mode.
+  if (hostHeaderCarriesCredentials(req.headers.host)) {
+    passesHostAndOriginGate(req, res);
+    return;
+  }
   // Route matching ignores the query string: a request to `/mcp?x=y` names
   // the same endpoint (RFC 9110 — the query is not part of the path). The
   // health probe keeps its exact match; it has no query-bearing caller and
@@ -2779,16 +2784,10 @@ function getSingleHeaderValue(
 
 /**
  * Whether a Host header carries credentials (`user@host`, `user:password@host`).
- * A header that is not a host at all is the allow-list's to refuse (403).
+ * A host and port never holds an `@`, whether or not the rest parses.
  */
 function hostHeaderCarriesCredentials(hostHeader: string | undefined): boolean {
-  if (!hostHeader) return false;
-  try {
-    const { username, password } = new URL(`http://${hostHeader}`);
-    return username !== '' || password !== '';
-  } catch {
-    return false;
-  }
+  return hostHeader?.includes('@') ?? false;
 }
 
 /**
