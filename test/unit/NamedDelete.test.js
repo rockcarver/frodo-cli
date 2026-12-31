@@ -80,6 +80,7 @@ describe('--allow-failures of a delete', () => {
   it.each([
     ['frodo app delete', 'appId', { deep: true }, true],
     ['frodo app delete', 'appName', { deep: false }, false],
+    ['frodo authz set delete', 'setId', {}, true],
     ['frodo connector delete', 'connectorId', { deep: true }, true],
     ['frodo connector delete', 'connectorId', { deep: false }, false],
     ['frodo esv secret version prune', 'secretId', {}, true],
