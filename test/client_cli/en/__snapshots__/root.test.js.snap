@@ -4,6 +4,7 @@ exports[`CLI help interface for 'frodo' root command should be expected english 
 "Usage: frodo [options] [command]
 
 Options:
+  --release-notes   Show what is new in this release.
   -v, --version     output the version number
   -h, --help        Help
   -hh, --help-more  Help with all options.

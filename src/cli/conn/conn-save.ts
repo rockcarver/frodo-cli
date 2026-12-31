@@ -107,8 +107,8 @@ export default function setup() {
         `The service account then signs in and asks for all its default scopes, not only for the saved ones. It does not ` +
         `sign in with --no-validate, with a user name and password, or when the profile prefers another credential ` +
         `(--credential svcacct makes it sign in): the saved scopes then stay as they are, and the command says so.\n\n` +
-        `Storing credentials: a PingOne Advanced Identity Cloud environment other than development or sandbox (and one ` +
-        `that cannot be determined, as with --no-validate of a new connection) does not save a password, a service account ` +
+        `Storing credentials: a PingOne Advanced Identity Cloud environment other than development or other (sandbox, demo), and one ` +
+        `that cannot be determined, as with --no-validate of a new connection, does not save a password, a service account ` +
         `key, a log API key or an Amster key while the master key is a file on this computer. Nothing is then saved or ` +
         `created in the tenant. Give the key in FRODO_MASTER_KEY or in a memory file system, with no copy of it on the ` +
         `disk, sign in with 'frodo login --browser --save', or add --allow-local-master-key. A browser session reaches only AM, IDM, ESVs and monitoring; with --device it cannot reach AM either.\n\n` +

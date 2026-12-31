@@ -304,6 +304,9 @@ minute, most of it `npm ci`. The same command runs locally.
 - Resolves the release type; computes the next version with
   `gearsnlevers/version-bump-action`; guards against duplicate tag/version
 - Updates manifests with `gearsnlevers/manifest-version-update-action`
+- Refuses a final release that has no highlights in
+  `src/help/ReleaseHighlights.json` (`tools/check-release-highlights.mjs`; a
+  prerelease passes), before anything is built or published
 - Runs the MCP SDK track check, the npm bundle build (`tsdown` + `tsc`),
   `npm run check` (ESLint 10 + Prettier, including import order — see
   [BUILD-ENV.md](BUILD-ENV.md) §5 — and the pull request rules, below), and a

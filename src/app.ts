@@ -69,6 +69,11 @@ import { applyEscapeSequenceTimeout } from './utils/interactive/EscapeSequenceTi
 import { EXIT_ALL_SIGNAL } from './utils/interactive/ExitAll';
 import { reportNamesTakenFromEnvironment } from './utils/operation/EnvironmentNames';
 import {
+  asksForReleaseNotes,
+  printReleaseNotes,
+  registerReleaseNotes,
+} from './utils/settings/ReleaseNotes';
+import {
   activatePersistedTheme,
   ensureThemeDetectedIfNeeded,
 } from './utils/settings/ThemeConfig';
@@ -136,11 +141,17 @@ process.argv = normalizeExpandedHelpArgv(process.argv);
     enableTemplateCatalogCache();
     await ensureThemeDetectedIfNeeded();
     activatePersistedTheme();
+    // `frodo --release-notes` needs no connection and no update check
+    if (asksForReleaseNotes()) {
+      printReleaseNotes();
+      return;
+    }
 
     const program = new FrodoStubCommand('frodo').version(
       await getVersions(false),
       '-v, --version'
     );
+    registerReleaseNotes(program);
     const utilitiesCommandsHeading = 'Utilities:';
     const ciCommandsHeading = 'Continuous integration:';
 
