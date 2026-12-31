@@ -1692,15 +1692,9 @@ export async function startHttpTransport(
   // (`user@localhost`) passes it, and the SDK adapter then cannot build the
   // request URL from it. It is a bad request, and it is answered as one here.
   const validateHost = (req: IncomingMessage, res: ServerResponse): boolean => {
-    if (hostHeaderCarriesCredentials(req.headers.host)) {
-      writeJsonRpcErrorResponse(res, 400, {
-        jsonrpc: '2.0',
-        id: null,
-        error: {
-          code: -32000,
-          message: 'Bad Request: the Host header must not carry credentials',
-        },
-      });
+    const problem = hostHeaderProblem(req.headers.host);
+    if (problem) {
+      writeBadRequest(res, problem);
       return false;
     }
     return validateAllowedHost(req, res);
@@ -2077,8 +2071,9 @@ async function handleHttpRequest(
   // routing decision, and a caller that put secret material in a query
   // parameter (`/mcp?token=...`) must not see it echoed into the log.
   const routePath = req.url?.split('?')[0] ?? '';
+  const loggedPath = withoutUserInfo(routePath);
   debug?.(
-    `${req.method} ${routePath} from ${req.socket?.remoteAddress ?? 'unknown'}`
+    `${req.method} ${loggedPath} from ${req.socket?.remoteAddress ?? 'unknown'}`
   );
   // Each validator writes its own 403 response when it rejects, so call each
   // at most once; the debug line names which gate and what it saw.
@@ -2094,14 +2089,14 @@ async function handleHttpRequest(
     }
     if (!validateOrigin(req, res)) {
       debug?.(
-        `rejected: invalid Origin header ${req.headers.origin ?? '(none)'}`
+        `rejected: invalid Origin header ${withoutUserInfo(req.headers.origin ?? '(none)')}`
       );
       return false;
     }
     return true;
   };
   // Such a Host header is a bad request on every route and in every mode.
-  if (hostHeaderCarriesCredentials(req.headers.host)) {
+  if (hostHeaderProblem(req.headers.host)) {
     passesHostAndOriginGate(req, res);
     return;
   }
@@ -2118,7 +2113,15 @@ async function handleHttpRequest(
   // documents are always fetched with GET, and toWebRequest() would
   // otherwise consume a POST /mcp body meant for the transport below.
   if (req.method === 'GET' && oauthResourceServer) {
-    const webRequest = await toWebRequest(req);
+    let webRequest: Awaited<ReturnType<typeof toWebRequest>>;
+    try {
+      webRequest = await toWebRequest(req);
+    } catch {
+      // the error of an address that does not parse quotes it
+      debug?.('rejected: 400 the request has no valid address');
+      writeBadRequest(res, 'the request has no valid address');
+      return;
+    }
     const resolvedResourceServerUrl = resolveResourceServerUrl(
       req,
       bindHost,
@@ -2479,7 +2482,7 @@ async function handleHttpRequest(
   }
 
   if (routePath !== '/mcp') {
-    debug?.(`rejected: 404 ${routePath} is not the MCP endpoint`);
+    debug?.(`rejected: 404 ${loggedPath} is not the MCP endpoint`);
     res.writeHead(404).end('Not found');
     return;
   }
@@ -2783,11 +2786,31 @@ function getSingleHeaderValue(
 }
 
 /**
- * Whether a Host header carries credentials (`user@host`, `user:password@host`).
- * A host and port never holds an `@`, whether or not the rest parses.
+ * Why a Host header is refused, or undefined for one that is a host and port,
+ * and for none at all. A host and port holds no `@`, `/`, `?`, `#` or `\`.
  */
-function hostHeaderCarriesCredentials(hostHeader: string | undefined): boolean {
-  return hostHeader?.includes('@') ?? false;
+function hostHeaderProblem(hostHeader: string | undefined): string | undefined {
+  if (!hostHeader) return undefined;
+  if (hostHeader.includes('@')) {
+    return 'the Host header must not carry credentials';
+  }
+  if (/[/?#\\]/.test(hostHeader) || !URL.canParse(`http://${hostHeader}`)) {
+    return 'the Host header is not a host and port';
+  }
+  return undefined;
+}
+
+/** A request target or an origin as it may be logged: without user info. */
+function withoutUserInfo(text: string): string {
+  return text.replace(/(\/\/)[^/]*@/g, '$1');
+}
+
+function writeBadRequest(res: ServerResponse, problem: string): void {
+  writeJsonRpcErrorResponse(res, 400, {
+    jsonrpc: '2.0',
+    id: null,
+    error: { code: -32000, message: `Bad Request: ${problem}` },
+  });
 }
 
 /**
