@@ -1,7 +1,7 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
-import { getTokens } from '../../ops/AuthenticateOps';
+import { getTokens, setUseDeviceFlow } from '../../ops/AuthenticateOps';
 import { setupBrowserLogin } from '../../ops/LoginSetupOps';
 import { checkProceed } from '../../utils/BulkDeleteGuard';
 import c from '../../utils/terminal/ColorTheme';
@@ -42,7 +42,7 @@ export default function setup() {
     // collapsing them, so this renders as two separate wrapped paragraphs.
     .description(
       `${shortSummary}\n\n` +
-        `Cloud needs no setup. --login-client-id defaults to "${DEFAULT_LOGIN_CLIENT_ID}" if omitted; --login-redirect-uri defaults to a wildcard loopback pattern matching any local port (if the target AM's version supports it) or a fixed URI otherwise — pass --login-redirect-uri explicitly to force a specific value. This is an ordinary (non-interactive) admin login, not a --browser login itself — a host with a saved connection profile (identified by its full URL, a unique substring, or a saved alias) works with no extra arguments; a brand-new host with no saved profile yet needs a username/password (or service account) on the command line. See docs/BROWSER_LOGIN.md.`
+        `Cloud needs no setup. --login-client-id defaults to "${DEFAULT_LOGIN_CLIENT_ID}" if omitted; --login-redirect-uri defaults to a wildcard loopback pattern matching any local port (if the target AM's version supports it) or a fixed URI otherwise — pass --login-redirect-uri explicitly to force a specific value. Setup also needs one class on the script allow list of the server (a server-wide setting): it is listed in the plan when it is missing and added only after the confirmation (-y approves the listed plan). --device enables the device grant on the client; a device login has no AM session, so Access Management commands need a browser login. This is an ordinary (non-interactive) admin login, not a --browser login itself — a host with a saved connection profile (identified by its full URL, a unique substring, or a saved alias) works with no extra arguments; a brand-new host with no saved profile yet needs a username/password (or service account) on the command line. See docs/BROWSER_LOGIN.md.`
     )
     .addOption(
       new Option(
@@ -96,6 +96,17 @@ classic:  "openid"'
     )
     .action(async (host, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(host, user, password, options, command);
+      // --device, --login-client-id and --login-redirect-uri describe the
+      // client to set up, which may not exist yet: the sign-in of this command
+      // must not use them.
+      if (!options.browser) {
+        if (options.device) {
+          setUseDeviceFlow(false);
+          state.setAuthMode(undefined);
+        }
+        state.setAdminClientId(undefined);
+        state.setAdminClientRedirectUri(undefined);
+      }
 
       // nobody to ask and no --yes: refused before the login (record 0037)
       if (

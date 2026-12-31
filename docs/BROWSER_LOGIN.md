@@ -46,13 +46,16 @@ With `--browser`/`--device`, or for a profile that prefers browser login, every 
 
 ## ForgeOps setup
 
+`frodo login setup <host>` does all of the steps below. It lists what it will change and asks before it writes (`-y` approves the listed plan). Sign in to it as an administrator who may change global configuration.
+
 ### 1. Register an OAuth2 client
 
 Create a public OAuth2 client in the realm your admin (or delegated end-user) login journey lives in. It needs:
 
 - The authorization code grant with PKCE, and/or the device authorization grant if you want `--device` to work.
 - A loopback redirect URI. Frodo binds an ephemeral local port by default (`http://127.0.0.1:<port>`) and sends back the exact `redirect_uri` it used, so a wildcard/pattern-matched registration (e.g. `http://127.0.0.1:*`, if your AM version supports it) covers it. If your client's redirect URI must instead be registered as one exact, literal value, pass `--login-redirect-uri` with that exact value — its port is used for the local listener, and the URI itself is sent to AM verbatim rather than reconstructed. (PingOne Advanced Identity Cloud's own built-in browser-login client needs exactly this: AM only accepts its one registered, literal redirect URI, no wildcard support — confirmed empirically, not assumed.)
-- Scope `openid fr:idm:*` by default (override with `--login-scope`).
+- Scope `openid fr:idm:*` by default (override with `--login-scope`). A request for `openid` carries a `nonce`, which frodo sends.
+- Implied consent (`isConsentImplied` under the advanced settings), or the person has to answer a consent screen. The override settings of step 2 must allow it (`clientsCanSkipConsent`).
 
 ### 2. Recommended: the session-capture script
 
@@ -65,16 +68,37 @@ On the client, set:
   "overrideOAuth2ClientConfig": {
     "providerOverridesEnabled": true,
     "accessTokenModificationPluginType": "SCRIPTED",
-    "accessTokenModificationScript": "<your-script-id>"
+    "accessTokenModificationScript": "<your-script-id>",
+    "statelessTokensEnabled": true,
+    "clientsCanSkipConsent": true
   }
 }
 ```
 
+`statelessTokensEnabled` is required: a server-side token cannot carry extra data. With `providerOverridesEnabled`, the override settings of the client replace those of the OAuth2 provider.
+
 And the script itself (legacy evaluator, `OAUTH2_ACCESS_TOKEN_MODIFICATION` context):
 
 ```javascript
-accessToken.addExtraData('sessionId', session.getTokenID());
+if (typeof session !== 'undefined' && session) {
+  var sessionId = String(session.getTokenID().toString());
+  try {
+    accessToken.addExtraData('sessionId', sessionId);
+  } catch (e) {
+    accessToken.addExtraData('sessionId', function () {
+      return sessionId;
+    });
+  }
+}
 ```
+
+The script adds nothing when there is no `session` (the device grant has none), and it tries a `String` value before a function because AM versions differ in what `addExtraData` takes.
+
+### 3. Allow the session id class in the script engine
+
+`session.getTokenID()` returns a `com.iplanet.sso.providers.dpro.SSOTokenIDImpl`. The script engine refuses it, and AM answers the token request with a 500, unless that class is on the allow list of `OAUTH2_ACCESS_TOKEN_MODIFICATION` scripts. In the AM admin console: Configure > Global Services > Scripting > Secondary Configurations > `OAUTH2_ACCESS_TOKEN_MODIFICATION` > Secondary Configurations > `engineConfiguration` > Java class whitelist.
+
+This is a server-wide setting: it applies to every script of that type in every realm. `frodo login setup` lists the change in its plan when the class is missing, adds only that class after the confirmation, and tells you how to remove it. If it cannot read or write the setting, it tells you to add the class by hand.
 
 This only captures the identity of whoever authenticates through *that specific client*, in *that client's realm* — exactly the behavior you want for both an admin client and a separate, more restricted delegated-user client. Frodo detects the `sessionId` field on the token response automatically; no CLI flag is needed to opt in.
 
@@ -89,7 +113,7 @@ The session-capture script avoids this uncertainty entirely, so it's the recomme
 
 ## Classic setup
 
-Classic has no bearer-token concept at all today — it's session-cookie only. Browser login on classic therefore supports **only** the session-capture script (step 2 above); there is no bearer-token fallback, because classic has no IDM to fall back to for Tier A the way ForgeOps does. A token response with no `sessionId` fails with a clear error rather than silently leaving you with a session that can't do anything.
+Classic has no bearer-token concept at all today — it's session-cookie only. Browser login on classic therefore supports **only** the session-capture script (steps 2 and 3 above); there is no bearer-token fallback, because classic has no IDM to fall back to for Tier A the way ForgeOps does. A token response with no `sessionId` fails with a clear error rather than silently leaving you with a session that can't do anything.
 
 Two differences from the ForgeOps setup above:
 
@@ -98,7 +122,7 @@ Two differences from the ForgeOps setup above:
 
 ## Device flow
 
-`--device` uses the OAuth2 Device Authorization Grant instead of a loopback redirect — useful for headless or SSH sessions with no local browser to open. It requires your OAuth2 provider to have the device grant enabled on the client; this is optional, not required, for browser login to work. To persist this as a profile's default (so a headless/SSH host doesn't need `--device` repeated on every command), save it explicitly with `frodo conn save --preferred-credential browser --preferred-device-flow <host>` — see `--preferred-credential` above.
+`--device` uses the OAuth2 Device Authorization Grant instead of a loopback redirect — useful for headless or SSH sessions with no local browser to open. A device login has no AM session, so on ForgeOps only the bearer-token fallback below applies to it (Access Management commands may fail), and it cannot be used on classic. With `frodo login setup`, `--device` only enables the grant on the client that it sets up. It requires your OAuth2 provider to have the device grant enabled on the client; this is optional, not required, for browser login to work. To persist this as a profile's default (so a headless/SSH host doesn't need `--device` repeated on every command), save it explicitly with `frodo conn save --preferred-credential browser --preferred-device-flow <host>` — see `--preferred-credential` above.
 
 ## What a browser or device login can do
 
