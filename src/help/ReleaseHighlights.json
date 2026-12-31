@@ -5,7 +5,7 @@
     "New: recognized secrets no longer sit in clear text in exports and pulls; MCP masks them by default.",
     "New: hardening throughout: upper-environment credentials, the MCP server, sign-in tokens.",
     "New: full CI/CD support: frodo config pull, push and promote (fr-config-manager format), with Direct Configuration Control via --dcc (cloud only).",
-    "New: frodo config delete --all removes your configuration (add --reset to reset some settings too); config reset only resets (experimental; asks first, -d previews).",
+    "New: frodo config delete --all removes your configuration (add --reset to reset some settings too); config reset only resets (resets are cloud only; experimental; asks first, -d previews).",
     "New: interactive mode helps you complete incomplete commands (--no-prompt turns it off).",
     "New: aiagent, connector and iga event commands; much more capable frodo shell (also as a web page with --web) and frodo feature (uninstall, repair).",
     "Breaking: the npm package needs Node.js 26. The release binaries need no Node.js.",
