@@ -273,7 +273,7 @@ function skippedRealm(realm: string): boolean {
  * @param {Candidate[]} candidates the applications of the realm
  * @param {string} realmName the realm, for the lines
  * @param {() => Promise<ApplicationOwnership>} readOwnership reads the ownership of the realm, once
- * @param {OperationRun | undefined} run the run of the plan of a delete of all applications: an application whose id is not a plain name is named as the delete names it, and counted as a failed item of it. Undefined for one named application, which has no check of its id
+ * @param {OperationRun} run the run of the plan: an application whose id is not a plain name is named as the delete names it, and counted as a failed item of it
  * @param {boolean} inSummary true to name the realm in the summary of the failed items (a plan for more than one realm)
  * @param {SpareOwnedObject} [spare] why a preset keeps an owned object
  * @returns {Promise<number>} how many applications a run would refuse because their connector is active
@@ -282,7 +282,7 @@ async function printPlan(
   candidates: Candidate[],
   realmName: string,
   readOwnership: () => Promise<ApplicationOwnership>,
-  run: OperationRun | undefined,
+  run: OperationRun,
   inSummary: boolean,
   spare?: SpareOwnedObject
 ): Promise<number> {
@@ -290,7 +290,7 @@ async function printPlan(
   let ownership: ApplicationOwnership | undefined;
   for (const candidate of candidates) {
     const { record } = candidate;
-    if (run && refuseListedApplication(run, record, realmName, inSummary)) {
+    if (refuseListedApplication(run, record, realmName, inSummary)) {
       continue;
     }
     const head = `Dry run: application "${record.name}" in realm ${realmName}`;
@@ -383,7 +383,7 @@ async function preview(
         candidates,
         currentRealm,
         async () => (ownership ??= await frodo.app.readApplicationOwnership()),
-        name || id ? undefined : run,
+        run,
         realms.length > 1,
         keeps.owned
       );
@@ -505,10 +505,9 @@ export async function configManagerDeleteApplications(
           realms.length > 1
             ? `application ${record.name} in realm ${currentRealm}`
             : `application ${record.name}`;
-        // a delete of all applications puts each id into the path of the delete as the tenant listed it: no request is
-        // sent for one that is not a plain name
+        // the delete puts the id into its path as the tenant gave it, listed or looked up by name: no delete is sent for
+        // one that is not a plain name, and the plan above says the same
         if (
-          !selected &&
           refuseListedApplication(run, record, currentRealm, realms.length > 1)
         ) {
           continue;
