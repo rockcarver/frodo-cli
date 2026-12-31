@@ -126,6 +126,26 @@ exports[`config pull and push of themes against a fake tenant themes pull: a rea
 }
 `;
 
+exports[`config pull and push of themes against a fake tenant themes pull: a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "themes 'alpha/sub': themes of a sub-realm are not supported, only those of the root realm and of the realms directly below it
+1 of 1 theme failed:
+  - alpha/sub: themes of a sub-realm are not supported, only those of the root realm and of the realms directly below it",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes pull: a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of themes against a fake tenant themes pull: a tenant that does not serve the configuration of the themes: what the command printed 1`] = `
 {
   "stderr": "themes 'alpha': the realm could not be read (HTTP 404)
@@ -4159,6 +4179,31 @@ exports[`config pull and push of themes against a fake tenant themes push: a rea
 }
 `;
 
+exports[`config pull and push of themes against a fake tenant themes push: a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Error importing themes
+themes of a sub-realm are not supported, only those of the root realm and of the realms directly below it
+1 of 1 theme failed:
+  - alpha/sub: themes of a sub-realm are not supported, only those of the root realm and of the realms directly below it",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes push: a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/sub/themes/Matrix/Matrix.json",
+    "realms/alpha/sub/themes/Matrix/journeyHeader.html",
+    "realms/alpha/sub/themes/Oracle/Oracle.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of themes against a fake tenant themes push: a tenant that does not serve the configuration of the themes: what the command printed 1`] = `
 {
   "stderr": "Error importing themes
@@ -4479,6 +4524,31 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
     "realms/alpha/themes/Zion/journeyJustifiedContent/en.html",
     "realms/bravo/themes/Neo/Neo.json",
     "realms/bravo/themes/Neo/journeyFooter.html",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes push: a theme by its name in a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Error importing themes
+themes of a sub-realm are not supported, only those of the root realm and of the realms directly below it
+1 of 1 theme failed:
+  - alpha/sub: themes of a sub-realm are not supported, only those of the root realm and of the realms directly below it",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes push: a theme by its name in a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/sub/themes/Matrix/Matrix.json",
+    "realms/alpha/sub/themes/Matrix/journeyHeader.html",
+    "realms/alpha/sub/themes/Oracle/Oracle.json",
   ],
   "written": {},
 }

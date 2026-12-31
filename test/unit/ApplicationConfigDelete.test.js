@@ -631,22 +631,27 @@ describe('the dry run', () => {
     expect(order()).toEqual([]);
   });
 
-  test('a named application is not checked: the id that the tenant gives for its name is used as it is, in the plan and in the delete', async () => {
-    // the application was looked up by its name, not listed, and this change leaves that command alone: a flipped test is a
-    // decision to cover it (see MIGRATION.md)
-    world.apps.alpha = [app('a?b', 'Hostile')];
+  // https://github.com/rockcarver/frodo-cli/issues/1833
+  test.each(['a?b', 'a;b', 'a/b'])(
+    'a named application whose id is %j is refused in the plan and in the delete alike, and nothing is sent for it',
+    async (id) => {
+      world.apps.alpha = [app(id, 'Hostile')];
+      const refusal = `Application '${id}' is listed in realm 'alpha' with an id that is not a plain name`;
 
-    expect(await showApplicationDeletePlan('Hostile', 'alpha')).toBe(true);
-    expect(output()).toContain('Dry run: application "Hostile"');
-    expect(output()).not.toContain('is listed');
+      expect(
+        await configManagerDeleteApplications('Hostile', 'alpha', true)
+      ).toBe(false);
+      expect(output()).toContain(refusal);
+      expect(output()).not.toContain('would be deleted');
 
-    printed = [];
-    expect(await configManagerDeleteApplications('Hostile', 'alpha')).toBe(
-      true
-    );
-    expect(order()[0]).toBe('deleteApplication a?b deep=false');
-    expect(output()).not.toContain('is listed');
-  });
+      printed = [];
+      expect(await configManagerDeleteApplications('Hostile', 'alpha')).toBe(
+        false
+      );
+      expect(output()).toContain(refusal);
+      expect(order()).toEqual([]);
+    }
+  );
 
   test('the plan of a delete of all applications in more than one realm names the realm of a refused application in the summary', async () => {
     world.realms = ['alpha', 'bravo'];
@@ -874,7 +879,13 @@ describe('one application by id', () => {
   test('an id never deletes all applications of the realm', async () => {
     world.apps.alpha = [app('a1', 'One'), app('a2', 'Two'), app('a3', 'Three')];
 
-    await configManagerDeleteApplications(undefined, 'alpha', false, false, 'a3');
+    await configManagerDeleteApplications(
+      undefined,
+      'alpha',
+      false,
+      false,
+      'a3'
+    );
 
     expect(calls.filter((c) => c.startsWith('deleteApplication '))).toEqual([
       'deleteApplication a3 deep=false',
@@ -887,7 +898,13 @@ describe('one application by id', () => {
     for (const id of ['a2', 'a', 'A1']) {
       printed = [];
       expect(
-        await configManagerDeleteApplications(undefined, 'alpha', false, false, id)
+        await configManagerDeleteApplications(
+          undefined,
+          'alpha',
+          false,
+          false,
+          id
+        )
       ).toBe(false);
       expect(output()).toContain(`application '${id}' in realm 'alpha'`);
     }
@@ -952,7 +969,12 @@ describe('one application by id', () => {
 
   test('an active application is refused by id as by name, and nothing of it is deleted', async () => {
     world.apps.alpha = [
-      app('a1', 'Zion Portal', [ref('connector', 'ZionDirectory')], 'ZionDirectory'),
+      app(
+        'a1',
+        'Zion Portal',
+        [ref('connector', 'ZionDirectory')],
+        'ZionDirectory'
+      ),
     ];
     world.status.a1 = 'active';
 
@@ -978,7 +1000,13 @@ describe('one application by id', () => {
     ];
 
     expect(
-      await configManagerDeleteApplications(undefined, 'alpha', true, false, 'a1')
+      await configManagerDeleteApplications(
+        undefined,
+        'alpha',
+        true,
+        false,
+        'a1'
+      )
     ).toBe(true);
 
     expect(order()).toEqual([]);
@@ -990,7 +1018,13 @@ describe('one application by id', () => {
     world.apps.alpha = [app('a1', 'Zion Portal')];
 
     expect(
-      await configManagerDeleteApplications(undefined, 'alpha', true, true, 'a9')
+      await configManagerDeleteApplications(
+        undefined,
+        'alpha',
+        true,
+        true,
+        'a9'
+      )
     ).toBe(false);
     expect(output()).toContain("Application with id 'a9' not found");
   });
