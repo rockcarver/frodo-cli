@@ -6,7 +6,7 @@ decision-makers:
 applies-to:
   - src/ops/LoginSetupOps.ts
 issues:
-  - rockcarver/frodo-cli#1315
+  - rockcarver/frodo-cli#1940
 ---
 
 # Login setup changes a shared server setting only as a listed and approved plan item
