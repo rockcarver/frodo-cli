@@ -359,6 +359,14 @@ $ frodo security scan --profile pqc-strict matrix
 
 **Choosing the profile.** `--profile <name|file>` of the command, else the `"profile"` of `.frodo/security-scan/config.json`, else `nist`. The name is the id of a bundled profile, the id of a profile in `.frodo/security-scan/profiles/*.json`, or the path of a profile file. A profile that is unknown or cannot be used ends the run with exit code 1: it is never left out, which would lower risks without a word. A printed output, that of a scan, `check list -l` or `check status` among them, names the profile only when it is not `nist`; their `--json` output always holds it, and `security profile list -l` shows which profile is in force. A run warns about every check that the profile lowers below `nist` or does not run.
 
+For a team, commit `.frodo/security-scan/config.json`:
+
+```json
+{ "profile": "matrix.payments" }
+```
+
+A profile file, such as `.frodo/security-scan/profiles/payments.json`, holds the document below.
+
 **Policy values.** A threshold or a list of the policy that is loosened drops findings, so a run warns about every value that the profile or the [policy file](#the-policy-file) sets differently from the default, and names it: `WARNING profile matrix.payments sets policy crypto.minRsaBits to 3072, which is not the default`. A stricter value is named too. Keys of your own, under the namespace of a layer, have no default and are not named.
 
 **A profile of your own** changes one bundled profile. Its id has a dot, and it can replace a schedule, give a check a fixed risk (which ends its dates), select checks and change policy values:
@@ -471,6 +479,59 @@ A check reads one source. When a source cannot be read, the scan is incomplete (
 | `secret-mapping-targets` | The mappings of the `ESV` store of a realm and the list of the ESV secrets (their names, no value), to find a mapping that names a secret that does not exist. Cloud only, with the scope `fr:idc:esv:read`. |
 | `idm-access` | The access rules of Identity Management (Cloud and ForgeOps). |
 | `env-certificates` | The certificates of a Cloud Environment that are active or live: expired, or about to expire. The key of a certificate cannot be read. |
+
+## Checks of your own
+
+A **layer** is a JSON file with checks that you write. frodo reads every `.json` file of `.frodo/security-scan/layers` in the working directory (`-D, --directory` moves it), plus the files of `--catalogue <file...>`. For example, `acme.json` flags a realm that allows more than 5 failed logins:
+
+```json
+{
+  "schema": 1,
+  "namespace": "acme",
+  "checks": [
+    {
+      "id": "acme.lockout-count",
+      "family": "XAT",
+      "title": "Lockout allows more than 5 failed logins",
+      "risk": "medium",
+      "explanation": "Many tries help an attacker guess a password.",
+      "riskRationale": "A higher count allows more guesses.",
+      "requires": { "lib": "5.0.0-71" },
+      "applies": { "deployments": ["cloud", "forgeops", "classic"] },
+      "read": "authn-settings",
+      "evaluate": {
+        "type": "property",
+        "path": "accountlockout.loginFailureCount",
+        "op": "gt",
+        "value": 5
+      },
+      "subject": { "type": "authn-settings", "id": "{realm}" },
+      "evidence": ["accountlockout.loginFailureCount"],
+      "mitigation": [
+        {
+          "level": 1,
+          "strategy": "manual",
+          "summary": "Lower the failure count.",
+          "reversible": true,
+          "manual": { "console": "Realm > Authentication > Settings" },
+          "preconditions": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+The namespace must not be one of the bundled catalogue, every check id starts with it, and a family of your own starts with `X`. `read` is one of the sources of [The checks](#the-checks). `manual` needs a console path, a REST call or documentation. Validate the file before you move it into the layers folder (a file that is there already is loaded twice and reported as defined twice):
+
+```console
+$ frodo security check validate -f acme.json
+$ mkdir -p .frodo/security-scan/layers && mv acme.json .frodo/security-scan/layers/
+$ frodo security check list -l
+$ frodo security scan --checks acme.lockout-count matrix
+```
+
+A finding of your own check is marked as custom, and every run warns that a custom layer is in use.
 
 ## What each command reads and writes
 
