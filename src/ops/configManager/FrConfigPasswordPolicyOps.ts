@@ -68,7 +68,7 @@ export async function configManagerExportPasswordPolicy(
  * are still imported. A realm folder without the file is skipped with a note.
  * @param {string} realm the realm to import into
  * @param {boolean} allowFailures True to succeed although some realms could not be imported (the failures are still summarised)
- * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise. A realm that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a password policy file, or a config folder without a realms folder, fails the command whatever the option says; a realm folder without the file is skipped with a note. The root realm of a Cloud deployment has no password policy: naming it needs no file.
+ * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise. A realm that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named sub-realm fails with the library's words and needs no file. A named realm without a password policy file, or a config folder without a realms folder, fails the command whatever the option says; a realm folder without the file is skipped with a note. The root realm of a Cloud deployment has no password policy: naming it needs no file.
  */
 export async function configManagerImportPasswordPolicy(
   realm?: string,
@@ -76,7 +76,17 @@ export async function configManagerImportPasswordPolicy(
 ): Promise<boolean> {
   printMessage('Updating password policy');
   const named = namedRealm(realm);
-  const run = new OperationRun({ unit: 'realm', allowFailures });
+  // a sub-realm (a path of names, where the deployment has them) is the library's to answer: it does not handle its password policy and says so, without a
+  // request, so no file is looked for. A named realm that cannot be pushed fails whatever the option says
+  const subRealm =
+    named !== undefined &&
+    named !== '/' &&
+    named.includes('/') &&
+    frodo.state.getDeploymentType() !== CLOUD_DEPLOYMENT_TYPE_KEY;
+  const run = new OperationRun({
+    unit: 'realm',
+    allowFailures: allowFailures && !subRealm,
+  });
   let missing: { words: string } | undefined;
   const succeeded = await pushIntoFolder(
     async (folderReader) => {
@@ -95,7 +105,8 @@ export async function configManagerImportPasswordPolicy(
         !(
           named === '/' &&
           frodo.state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
-        )
+        ) &&
+        !subRealm
       ) {
         const path = passwordPolicyPath(named);
         if (
