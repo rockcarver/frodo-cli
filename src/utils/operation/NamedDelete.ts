@@ -14,6 +14,8 @@ export const DELETES_OF_SEVERAL_OPERATIONS: Readonly<
 > = {
   // the objects that the application owns, unless --no-deep
   'frodo app delete': (options) => options.deep !== false,
+  // the policies in the set, then the set
+  'frodo authz set delete': () => true,
   // the mappings of the connector
   'frodo connector delete': (options) => options.deep === true,
   // every version of the secret
