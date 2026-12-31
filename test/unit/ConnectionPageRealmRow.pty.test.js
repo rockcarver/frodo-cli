@@ -44,6 +44,14 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * The request log of the fake tenant is the proof of what happened when: a
  * login is the authenticate call that starts a journey (FakeAmLog.js).
  */
+/**
+ * The note of a page that resolves a new host, and after it a whole frame, from
+ * its keys to its Done row, without the note. A frame without the note is also
+ * drawn before the first one with it, and the keys show while it resolves.
+ */
+const RESOLVED_FRAME =
+  're-resolving[\\s\\S]*?ENTER\\] edit(?:(?!re-resolving|┌ Navigate)[\\s\\S])*?Done —';
+
 const hasPty =
   process.platform !== 'win32' &&
   cp.spawnSync('python3', ['-c', 'import pty']).status === 0;
@@ -662,7 +670,7 @@ suite('the realm is a row of the connection page, on a real terminal', () => {
             ENTER,
             // the cursor can move again once the new host is resolved; keys
             // sent before that are ignored
-            { type: 'wait_plain', regex: 'ENTER\\] edit', timeoutMs: 30000 },
+            { type: 'wait_plain', regex: RESOLVED_FRAME, timeoutMs: 30000 },
             { type: 'sleep', ms: 500 },
             DOWN,
             ...fillCredentials(),
