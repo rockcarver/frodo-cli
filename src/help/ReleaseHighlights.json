@@ -1,7 +1,7 @@
 {
   "5.0.0": [
     "New: frodo config: JSON export/import, and pull, push and promote in fr-config-manager compatible format.",
-    "New: prompts and pickers ask for what is missing (--no-prompt turns them off).",
+    "New: interactive mode helps you complete incomplete commands (--no-prompt turns it off).",
     "New: frodo security checks and hardens your configuration (experimental).",
     "New: aiagent, connector, feature and iga event commands.",
     "New: frodo shell is a JavaScript console, also as a web page with --web.",
