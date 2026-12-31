@@ -24,15 +24,16 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * dot, a hyphen, an underscore, a blank inside, non-ASCII, a digit first, 300 characters, `x-2`) hold the request log that
  * the build of origin/main 045ae2154 sent for them, and the same file passes against that build.
  *
- * Two commands that look an object up by its name are pinned as they are, because this change leaves them alone: the library
- * deletes the node that `frodo node delete -n` names inside one call, and `frodo app delete -n` gets the id of the
- * application for its name from the tenant. `frodo app delete -n` sends that id as it is, apart from what the request layer
- * of the library refuses: since frodo-lib 5.0.0-94 (https://github.com/rockcarver/frodo-lib/pull/1469) it refuses to delete
- * an id that holds a slash, a `?` or a `;`. Since frodo-lib 5.0.0-83
+ * One command that looks an object up by its name is pinned as it is, because this change leaves it alone: the library
+ * deletes the node that `frodo node delete -n` names inside one call. Since frodo-lib 5.0.0-83
  * (https://github.com/rockcarver/frodo-lib/pull/1391, the delete of a custom node refuses an id that is not a plain id) the
  * library refuses the listed id of `frodo node delete -n` itself: that is a fact about the library, the command still has no
- * check of its own, and https://github.com/rockcarver/frodo-cli/issues/1639 is not closed by it. A change of what they send
- * flips those tests on purpose.
+ * check of its own, and https://github.com/rockcarver/frodo-cli/issues/1639 is not closed by it. A change of what it sends
+ * flips that test on purpose.
+ *
+ * `frodo app delete -n` gets the id of the application for its name from the tenant. It checks that id as it checks a listed
+ * one (https://github.com/rockcarver/frodo-cli/issues/1833), except with `--no-deep`, where the id is sent as it is, apart
+ * from what the request layer of the library refuses.
  */
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -514,11 +515,12 @@ describe.each([
   ['%2e%2e', '%2e%2e', 'everything'],
   ['a\u0001b', 'a%01b', 'everything'],
 ])(
-  'app delete -n, which this change leaves alone, for the application that the tenant gives the id %j for its name',
+  'app delete -n, for the application that the tenant gives the id %j for its name',
   (id, segment, refused) => {
-    // the id comes back from the tenant for a typed name, so it is not a listed id of a delete of all applications: the
-    // command sends it as it is (the read of the status and the delete, only the delete with --no-deep), apart from what
-    // the library refuses: nothing, the delete of the id, or every request that holds it
+    // the id comes back from the tenant for a typed name. With the objects that the application owns, the command checks it as
+    // it checks a listed one, in the plan as in the delete, after the read of the status
+    // (https://github.com/rockcarver/frodo-cli/issues/1833). With --no-deep it is sent as it is, apart from what the library
+    // refuses: nothing, the delete of the id, or every request that holds it
     const tenant = useTenant(() => ({
       realms: ['alpha', 'bravo'],
       idmEntities: {
@@ -560,42 +562,33 @@ describe.each([
     const idRequests = () =>
       tenant.log().filter((entry) => entry.includes('/alpha_application/'));
 
-    // each row: the requests that hold the id, and those that are left when the delete of it is refused (null for a
-    // plan, which deletes nothing)
+    // where the library refuses every request that holds the id, the read of the application fails before the command
+    // gets to check it
     test.each([
-      [
-        'the delete with the objects that the application owns',
-        ['-y'],
-        [byId, deleted],
-        [byId],
-      ],
-      [
-        'the delete of the record alone (--no-deep)',
-        ['-y', '--no-deep'],
-        [deleted],
-        [],
-      ],
-      ['the plan (-d)', ['-d'], [byId], null],
-    ])('%s', (_what, flags, requests, leftOfRefusedDelete) => {
+      ['the delete with the objects that the application owns', ['-y']],
+      ['the plan (-d)', ['-d']],
+    ])('%s sends no delete and exits 1', (_what, flags) => {
       const run = tenant.run(['app', 'delete', '-n', 'Target', ...flags], {
         realm: 'alpha',
       });
 
-      // not refused by the command, whatever the library does with the id
+      expect(run.status).toBe(1);
+      expect(run.output).not.toContain('would be deleted');
+      expect(run.output.includes('is not a plain name')).toBe(
+        refused !== 'everything'
+      );
+      expect(idRequests()).toEqual(refused === 'everything' ? [] : [byId]);
+    });
+
+    test('the delete of the record alone (--no-deep) is not checked by the command', () => {
+      const run = tenant.run(
+        ['app', 'delete', '-n', 'Target', '-y', '--no-deep'],
+        { realm: 'alpha' }
+      );
+
       expect(run.output).not.toContain('is not a plain name');
-      expect(run.output).not.toContain('is listed');
-      const deleteRefused =
-        refused === 'the delete' && leftOfRefusedDelete !== null;
-      expect(run.status).toBe(
-        refused === 'everything' || deleteRefused ? 1 : 0
-      );
-      expect(idRequests()).toEqual(
-        refused === 'everything'
-          ? []
-          : deleteRefused
-            ? leftOfRefusedDelete
-            : requests
-      );
+      expect(run.status).toBe(refused === 'nothing' ? 0 : 1);
+      expect(idRequests()).toEqual(refused === 'nothing' ? [deleted] : []);
     });
   }
 );
