@@ -164,7 +164,7 @@ suite('release notes', () => {
       const notes = piped(['--release-notes']);
       expect(notes.status).toBe(0);
       expect(notes.stdout).toContain(HIGHLIGHTS);
-      expect(notes.stdout).toContain('MIGRATION.md');
+      expect(notes.stdout).toContain('docs/UPGRADING-5.md');
       const { version: running } = JSON.parse(
         fs.readFileSync('package.json', 'utf8')
       );
