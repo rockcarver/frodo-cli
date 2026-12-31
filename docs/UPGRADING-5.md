@@ -250,6 +250,7 @@ For commands that run many items, `--allow-failures` turns most failures into ex
 | `pull` and `push remote-servers`        | `connector-servers`          |
 | `pull` and `push oauth2-agents`         | `oauth-clients` and `agents` |
 | `agent ai`                              | `aiagent`                    |
+| `settings theme show`                   | `describe`                   |
 
 Only 5.0.0 prereleases had these names; 4.x did not:
 
@@ -259,7 +260,7 @@ Only 5.0.0 prereleases had these names; 4.x did not:
 | `config promote check-locked-status`, `lock-tenants`, `unlock-tenants` | `lock-status`, `lock`, `unlock` |
 | `config promote check-promotion-status`, `check-promotion-reports`     | `status`, `report`              |
 | `config promote run-promotion`, `run-dryrun-promotion`                 | `run`, `dry-run`                |
-| `settings theme show`, `airgap show`, `update-check show`              | `describe`                      |
+| `settings airgap show`, `update-check show`                            | `describe`                      |
 
 | Command                                          | Old option         | New option               |
 | ------------------------------------------------ | ------------------ | ------------------------ |
