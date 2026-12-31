@@ -270,6 +270,11 @@ jobs:
         with:
           release-type: ${{ steps.release-type.outputs.value }}
 
+      # frodo tells its users what a new release brought (src/utils/settings/ReleaseNotes.ts),
+      # so a final release is not built without the text. A prerelease passes.
+      - name: Check the release highlights
+        run: node tools/check-release-highlights.mjs "${{ steps.version-bump.outputs.newVersion }}"
+
       - name: Release preflight checks
         if: github.event_name != 'pull_request'
         uses: gearsnlevers/release-preflight-action@c5b6bf27adcd3b0da9088841b22aecba47a3fa17 # v1.0.4

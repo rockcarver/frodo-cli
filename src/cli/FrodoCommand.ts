@@ -974,7 +974,7 @@ export const preferredCredentialOption = withHelpGroup(
 export const allowLocalMasterKeyOption = withHelpGroup(
   new Option(
     '--allow-local-master-key',
-    'Save the credentials of an upper environment (any but development and sandbox) on this computer although the master key that encrypts them is a file on its disk. At a terminal the tenant URL has to be typed. The connection profile records it, so later saves do not ask.'
+    'Save the credentials of an upper environment (any but development and other, such as a sandbox or demo environment) on this computer although the master key that encrypts them is a file on its disk. At a terminal the tenant URL has to be typed. The connection profile records it, so later saves do not ask.'
   ),
   AUTHENTICATION_OPTIONS_HEADING,
   OptionCategory.Authentication
@@ -1658,6 +1658,12 @@ const environmentVariables: EnvironmentVariableDescriptor[] = [
     name: 'FRODO_AIRGAPPED',
     description:
       'Set to 1, true, yes, or on (case-insensitive) to switch on air-gapped mode: frodo makes no request to a host you did not name. The tenant and the hosts and URLs you give stay allowed; the update check and the application template catalog are not made. This also disables the update check. Persist this preference with frodo settings airgap enable.',
+    group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
+  },
+  {
+    name: 'FRODO_NO_RELEASE_NOTES',
+    description:
+      "Set to 1, true, yes, or on (case-insensitive) to stop frodo telling you what a new release brought: the notice after an update and the highlights under 'frodo -v'. 'frodo --release-notes' still prints them.",
     group: RUNTIME_ENVIRONMENT_VARIABLES_HEADING,
   },
   {

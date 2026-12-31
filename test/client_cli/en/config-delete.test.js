@@ -107,9 +107,9 @@ test("the help of 'config delete' says that circles of trust are deleted by 'fro
     );
 });
 
-test("the help of 'config' does not list the hidden 'delete'", async () => {
+test("the help of 'config' lists 'delete' as experimental", async () => {
     const { stdout: group } = await exec('frodo config --help');
-    expect(group).not.toMatch(/^\s+delete\s/m);
+    expect(group).toMatch(/^\s+delete\s+\[Experimental\]/m);
 });
 
 test("the help of 'config delete' says that the values of the ESV secrets are left in place unless --include secrets is given, and says it the same way everywhere", async () => {
