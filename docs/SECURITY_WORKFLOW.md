@@ -528,7 +528,7 @@ The namespace must not be one of the bundled catalogue, every check id starts wi
 $ frodo security check validate -f acme.json
 $ mkdir -p .frodo/security-scan/layers && mv acme.json .frodo/security-scan/layers/
 $ frodo security check list -l
-$ frodo security scan --checks acme.lockout-count matrix
+$ frodo security scan matrix --checks acme.lockout-count
 ```
 
 A finding of your own check is marked as custom, and every run warns that a custom layer is in use.

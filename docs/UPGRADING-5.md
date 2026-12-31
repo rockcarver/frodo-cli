@@ -24,7 +24,7 @@ v22.19.0          # enough for 4.x, too old for the 5.0.0 npm package (v26 or la
 - **What to do**: Add `-y, --yes` to unattended runs. For a user with a second factor, use a service account.
 
 ```console
-$ frodo esv apply matrix       # 4.x: asked, and waited in a pipeline
+$ frodo esv apply matrix       # 4.x: asked, also in a pipeline
 $ frodo esv apply -y matrix    # 5.0.0: without -y it exits 1 where nobody can answer
 ```
 
@@ -36,9 +36,9 @@ $ frodo esv apply -y matrix    # 5.0.0: without -y it exits 1 where nobody can a
 More: [Scripts and pipelines without a terminal](#scripts-and-pipelines-without-a-terminal).
 
 ```sh
-frodo journey delete --all matrix alpha && frodo journey import --all matrix alpha
-# 4.x: a "no" or a cancel could exit 0, so the import ran anyway
-# 5.0.0: it exits 1, so the import does not run
+frodo esv apply matrix && ./next-step.sh
+# 4.x: answering "no" exited 0, so next-step.sh ran anyway
+# 5.0.0: it exits 1, so next-step.sh does not run
 ```
 
 ### Extra arguments are refused
@@ -125,13 +125,13 @@ $ frodo journey delete -a -y matrix alpha
 ### `config-manager` is now `frodo config`
 
 - **What changed**: `config-manager` moved into `frodo config`; the old name still works and prints a notice on stderr.
-- **What to do**: Use `frodo config` when convenient. [Renamed commands and options](#renamed-commands-and-options) has the full list.
+- **What to do**: Use `frodo config` when convenient. [Renamed commands and options](#renamed-commands-and-options) lists the main renames.
 
 ```console
-$ frodo config-manager pull applications -D config matrix
+$ frodo config-manager pull authentication -D config matrix
 'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
-'applications' is now called 'apps'. The old name still works and will be removed in a future major release.
-$ frodo config pull apps -D config matrix                      # 5.0.0
+'authentication' is now called 'authn'. The old name still works and will be removed in a future major release.
+$ frodo config pull authn -D config matrix                      # 5.0.0
 ```
 
 ### `-d` is the dry run on the import commands
@@ -140,8 +140,8 @@ $ frodo config pull apps -D config matrix                      # 5.0.0
 - **What to do**: Write `--default`.
 
 ```console
-$ frodo config import -a -d matrix           # 4.x: --default. 5.0.0: dry run
-$ frodo config import -a --default matrix    # 5.0.0: what -d meant
+$ frodo config import -a -f all.json -d matrix           # 4.x: --default. 5.0.0: dry run
+$ frodo config import -a -f all.json --default matrix    # 5.0.0: what -d meant
 ```
 
 ### `frodo info` hides the tokens
@@ -162,7 +162,7 @@ $ frodo info --json --show-secrets matrix | jq -r .bearerToken     # the token
 ```console
 $ frodo login --save <host> <username> <password>                       # 4.x; 5.0.0 refuses on an upper environment
 $ frodo login --browser --save <host>                                   # saves no password or key
-$ frodo login --save --allow-local-master-key <host> <username> <password>   # or save it anyway, once
+$ frodo login --save --allow-local-master-key <host> <username> <password>   # or save it anyway; at a terminal you type the tenant URL
 ```
 
 ### A chosen sign-in is the only one
@@ -207,7 +207,7 @@ A pull writes `${NAME}` where an object holds a secret, and for the values of ES
 
 **Odd characters and long names.** Where a name holds characters that the variable cannot say (a blank, a dot), they become `_` and the name ends with a checksum of 8 characters, so two objects never share a variable: the clients `zion-hr`, `Zion HR` and `zion.hr` get `APP_ALPHA_ZION_HR_CLIENT_SECRET`, `..._CLIENT_SECRET_2D8B7551` and `..._CLIENT_SECRET_A46809D3`. A name longer than 100 characters is cut and ends with a checksum too.
 
-**Giving values.** `-E NAME=value` wins over `--env-file`, which wins over the environment variable `NAME`. The file format, with an example, and the variables that are never read from the environment are in [Giving values to a push](FRODO_IN_CI.md#giving-values-to-a-push). A push that took values from the environment lists their names on stderr. A variable without a value fails that item:
+**Giving values.** `-E NAME=value` wins over `--env-file`, which wins over the environment variable `NAME`. The file format, with an example, and the variables that are never read from the environment are in [Giving values to a push](FRODO_IN_CI.md#giving-values-to-a-push). A push that took values from the environment lists their names on stderr. In a JSON file, a variable without a value fails that item (in a script or text file of `endpoints`, `schedules`, managed objects and terms and conditions, the text is sent as it is):
 
 ```console
 $ frodo config push variables -D config matrix
@@ -241,20 +241,25 @@ For commands that run many items, `--allow-failures` turns most failures into ex
 
 `config-manager` is `config`, and these commands were renamed. The old names work and print a notice:
 
-| Old                                                             | New                             |
-| --------------------------------------------------------------- | ------------------------------- |
-| `pull` and `push applications`                                  | `apps`                          |
-| `pull` and `push authentication`                                | `authn`                         |
-| `pull` and `push custom-nodes`                                  | `nodes`                         |
-| `pull` and `push connector-definitions`                         | `connectors`                    |
-| `pull` and `push secret-mappings`                               | `secretstore-mappings`          |
-| `pull` and `push remote-servers`                                | `connector-servers`             |
-| `pull` and `push oauth2-agents`                                 | `oauth-clients` and `agents`    |
-| `promote check-locked-status`, `lock-tenants`, `unlock-tenants` | `lock-status`, `lock`, `unlock` |
-| `promote check-promotion-status`, `check-promotion-reports`     | `status`, `report`              |
-| `promote run-promotion`, `run-dryrun-promotion`                 | `run`, `dry-run`                |
-| `settings theme show`, `airgap show`, `update-check show`       | `describe`                      |
-| `agent ai`                                                      | `aiagent`                       |
+| Old                                     | New                          |
+| --------------------------------------- | ---------------------------- |
+| `pull` and `push authentication`        | `authn`                      |
+| `pull` and `push custom-nodes`          | `nodes`                      |
+| `pull` and `push connector-definitions` | `connectors`                 |
+| `pull` and `push secret-mappings`       | `secretstore-mappings`       |
+| `pull` and `push remote-servers`        | `connector-servers`          |
+| `pull` and `push oauth2-agents`         | `oauth-clients` and `agents` |
+| `agent ai`                              | `aiagent`                    |
+
+Only 5.0.0 prereleases had these names; 4.x did not:
+
+| Old (prerelease)                                                       | New                             |
+| ---------------------------------------------------------------------- | ------------------------------- |
+| `pull` and `push applications`                                         | `apps`                          |
+| `config promote check-locked-status`, `lock-tenants`, `unlock-tenants` | `lock-status`, `lock`, `unlock` |
+| `config promote check-promotion-status`, `check-promotion-reports`     | `status`, `report`              |
+| `config promote run-promotion`, `run-dryrun-promotion`                 | `run`, `dry-run`                |
+| `settings theme show`, `airgap show`, `update-check show`              | `describe`                      |
 
 | Command                                          | Old option         | New option               |
 | ------------------------------------------------ | ------------------ | ------------------------ |
@@ -264,6 +269,10 @@ For commands that run many items, `--allow-failures` turns most failures into ex
 | `config push scripts`                            | `--filenameFilter` | `--filename-filter`      |
 | `conn service-account add`, `describe`, `remove` | `--name`           | `--service-account-name` |
 | `info`                                           | `--scriptFriendly` | `--script-friendly`      |
+| `config pull` and `push nodes`                   | `--name`           | `--node-name`            |
+| `config pull` and `push internal-roles`          | `--name`           | `--role-name`            |
+| `config pull` and `push iga-workflows`           | `--name`           | `--workflow-name`        |
+| `config push scripts`                            | `--name`           | `--script-name`          |
 
 These are gone, with no old name: the aliases `direct-configuration-control` (`dcc`), `logs` (`log`), `connection` and `connections` (`conn`), `policyset` (`authz set`), `details` (`realm describe`) and `ig` (`agent gateway`); `frodo promote`; the `test` and `direct-control` commands; and several short letters of the `config` commands, for example `-f` for `--config-file` and `-p` for `--prune`. All removed letters are listed under "Short forms of the `config-manager` options" in [MIGRATION.md](https://github.com/rockcarver/frodo-cli/blob/main/MIGRATION.md).
 
@@ -1102,7 +1111,7 @@ $ frodo config push variables -E DIR='C:\\temp' ...     # the tenant gets C:\tem
 
 ### An escaped `\${` is read back in every file
 
-- **What changed**: A pull writes a `${` that the tenant holds as `\${`, so that it is not taken for a variable; every push turns it back into `${`.
+- **What changed**: In a JSON file, a pull writes a `${` that the tenant holds as `\${`, so that it is not taken for a variable; every push turns it back into `${`. Script and text files are different, see [IDM placeholders are filled once](#idm-placeholders-are-filled-once).
 - **What to do**: Nothing. Leave the backslash in the file.
 
 ### `kba` runs on the library
