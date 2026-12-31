@@ -1913,7 +1913,10 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
       fake: spec.fake([welcome], {
         idmEntities: {
           [spec.idOf(welcome)]: spec.tenant(welcome),
-          emailTemplateSettings: { _id: 'emailTemplateSettings', enabled: true },
+          emailTemplateSettings: {
+            _id: 'emailTemplateSettings',
+            enabled: true,
+          },
         },
       }),
     },
@@ -2790,6 +2793,21 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
         args: ['push', 'password-policy', '/'],
         files: policy.files(['alpha']),
       },
+      // the library does not handle the password policy of a sub-realm and says so: no file of another name is asked for
+      // (https://github.com/rockcarver/frodo-cli/issues/1501), and the option does not forgive a named realm
+      ...['', '--allow-failures'].map((option) => ({
+        id: `password-policy push: a sub-realm is named on a ForgeOps tenant ${option}`,
+        ...forgeops,
+        names: realms,
+        args: [
+          'push',
+          'password-policy',
+          'alpha/sub',
+          ...(option ? [option] : []),
+        ],
+        files: policy.files(['alpha']),
+        never: ['fieldPolicy'],
+      })),
       {
         id: `org-privileges pull: every configuration of a ForgeOps tenant`,
         ...forgeops,
