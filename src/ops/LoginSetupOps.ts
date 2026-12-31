@@ -170,14 +170,16 @@ async function readAllowListState(): Promise<
  * Adds the one class to the allow list and keeps everything else. The
  * configuration is read again first, so that a change made while the
  * confirmation was open is kept.
+ * @returns whether this call added the class: false when it was there already
  */
-async function addToAllowList(): Promise<void> {
+async function addToAllowList(): Promise<boolean> {
   const configuration = await readScriptingEngineConfiguration(SCRIPT_CONTEXT);
-  if (configuration.whiteList.includes(SESSION_TOKEN_ID_CLASS)) return;
+  if (configuration.whiteList.includes(SESSION_TOKEN_ID_CLASS)) return false;
   await updateScriptingEngineConfiguration(SCRIPT_CONTEXT, {
     ...configuration,
     whiteList: [...configuration.whiteList, SESSION_TOKEN_ID_CLASS],
   });
+  return true;
 }
 
 /** What to tell a person who has to add the class to the allow list. */
@@ -353,6 +355,7 @@ export async function setupBrowserLogin(
     `- Script: ${existingScript ? 'update' : 'create'} "${options.scriptId}" (${options.scriptName}) — OAUTH2_ACCESS_TOKEN_MODIFICATION, legacy evaluator`,
     `- Client: ${existingClient ? 'update' : 'create'} "${options.clientId}" — public client, grant types [${grantTypes.join(', ')}], scope "${options.scope}", redirect URI "${resolved.redirectUri}"${resolved.wildcardLoopback ? ' (wildcard loopback port, matches any local port frodo picks)' : ''}`,
     `- Client: wire the session-capture script onto the client (providerOverridesEnabled: true, accessTokenModificationPluginType: SCRIPTED, statelessTokensEnabled: true, clientsCanSkipConsent: true)`,
+    `- Client: implied consent (isConsentImplied: true, allowed by clientsCanSkipConsent): nobody is asked for consent when they log in through this client`,
   ];
   if (allowList.state === 'missing') {
     summary.push(
@@ -376,18 +379,24 @@ export async function setupBrowserLogin(
     }
   }
 
-  let allowListAdded = false;
-  let allowListFailed = false;
+  // First, and alone: without the class the script cannot work, so when it
+  // cannot be added nothing else is written and a client that works stays as
+  // it is. What was added is said at once, so that it is known even when a
+  // later write fails.
   if (allowList.state === 'missing') {
     try {
-      await addToAllowList();
-      allowListAdded = true;
+      if (await addToAllowList()) {
+        printMessage(
+          `Added ${SESSION_TOKEN_ID_CLASS} to the script allow list. To remove it again, delete that entry in ${ALLOW_LIST_LOCATION}.`,
+          'info'
+        );
+      }
     } catch (error) {
-      allowListFailed = true;
       printMessage(
-        `Could not change the script allow list (${(error as Error).message}). ${allowListByHand()}`,
+        `Could not change the script allow list (${(error as Error).message}), so neither the script nor the client was written. ${allowListByHand()} Then run this setup again.`,
         'error'
       );
+      return false;
     }
   }
   if (existingScript) {
@@ -408,18 +417,12 @@ export async function setupBrowserLogin(
   const loginCommand = resolved.wildcardLoopback
     ? `frodo login --browser --login-client-id ${options.clientId} --type ${deploymentType} <host>`
     : `frodo login --browser --login-client-id ${options.clientId} --login-redirect-uri ${resolved.redirectUri} --type ${deploymentType} <host>`;
-  if (allowListAdded) {
-    printMessage(
-      `Added ${SESSION_TOKEN_ID_CLASS} to the script allow list. To remove it again, delete that entry in ${ALLOW_LIST_LOCATION}.`,
-      'info'
-    );
-  }
   const deviceNote = options.enableDeviceGrant
     ? '\nA device login (--device in place of --browser) works too, but it has no AM session, so Access Management commands need a browser login.'
     : '';
-  if (allowListFailed) {
+  if (allowList.state === 'unreadable') {
     printMessage(
-      `The script and the client are written. After the class is added, log in with:\n  ${loginCommand}${deviceNote}`,
+      `The script and the client are written, but the script allow list could not be checked. ${allowListByHand()} If it is there already, nothing else is needed. Log in with:\n  ${loginCommand}${deviceNote}`,
       'warn'
     );
     return false;

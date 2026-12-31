@@ -64,6 +64,7 @@ test('adds only the missing class and keeps everything else', async () => {
     maxThreads: 7,
   });
   expect(printed()).toContain('server-wide setting');
+  expect(printed()).toContain('isConsentImplied: true');
   expect(printed()).toContain('To remove it again');
   expect(
     createClient.mock.calls[0][1].overrideOAuth2ClientConfig
@@ -94,19 +95,41 @@ test('changes nothing when the plan is not approved', async () => {
 test('says what to add by hand when the list cannot be read', async () => {
   read.mockRejectedValue(new Error('403'));
 
-  await expect(setupBrowserLogin(options)).resolves.toBe(true);
+  await expect(setupBrowserLogin(options)).resolves.toBe(false);
 
   expect(write).not.toHaveBeenCalled();
+  expect(createClient).toHaveBeenCalled();
   expect(printed()).toContain(`Add the class ${CLASS}`);
+  expect(printed()).not.toContain('Done.');
 });
 
-test('says what to add by hand, and fails, when the list cannot be written', async () => {
+test('writes nothing else, and fails, when the list cannot be written', async () => {
   write.mockRejectedValue(new Error('403'));
 
   await expect(setupBrowserLogin(options)).resolves.toBe(false);
 
-  expect(createClient).toHaveBeenCalled();
+  expect(createClient).not.toHaveBeenCalled();
+  expect(frodo.script.createScript).not.toHaveBeenCalled();
   expect(printed()).toContain(`Add the class ${CLASS}`);
+});
+
+test('says how to undo the addition even when a later write fails', async () => {
+  createClient.mockRejectedValueOnce(new Error('500'));
+
+  await expect(setupBrowserLogin(options)).rejects.toThrow('500');
+
+  expect(printed()).toContain('To remove it again');
+});
+
+test('claims no addition when the class appeared while the plan was open', async () => {
+  read
+    .mockResolvedValueOnce({ whiteList: [] })
+    .mockResolvedValue({ whiteList: [CLASS] });
+
+  await expect(setupBrowserLogin(options)).resolves.toBe(true);
+
+  expect(write).not.toHaveBeenCalled();
+  expect(printed()).not.toContain('To remove it again');
 });
 
 describe('the session-capture script', () => {

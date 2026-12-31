@@ -98,7 +98,7 @@ The script adds nothing when there is no `session` (the device grant has none), 
 
 `session.getTokenID()` returns a `com.iplanet.sso.providers.dpro.SSOTokenIDImpl`. The script engine refuses it, and AM answers the token request with a 500, unless that class is on the allow list of `OAUTH2_ACCESS_TOKEN_MODIFICATION` scripts. In the AM admin console: Configure > Global Services > Scripting > Secondary Configurations > `OAUTH2_ACCESS_TOKEN_MODIFICATION` > Secondary Configurations > `engineConfiguration` > Java class whitelist.
 
-This is a server-wide setting: it applies to every script of that type in every realm. `frodo login setup` lists the change in its plan when the class is missing, adds only that class after the confirmation, and tells you how to remove it. If it cannot read or write the setting, it tells you to add the class by hand.
+This is a server-wide setting: it applies to every script of that type in every realm. `frodo login setup` lists the change in its plan when the class is missing, adds only that class after the confirmation, and tells you how to remove it. If it cannot write the setting, it writes nothing else, tells you to add the class by hand and exits with an error. If it cannot read the setting, it writes the script and the client, tells you to check the class by hand and exits with an error, because it cannot tell whether the login will work.
 
 This only captures the identity of whoever authenticates through *that specific client*, in *that client's realm* — exactly the behavior you want for both an admin client and a separate, more restricted delegated-user client. Frodo detects the `sessionId` field on the token response automatically; no CLI flag is needed to opt in.
 

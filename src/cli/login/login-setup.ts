@@ -101,7 +101,8 @@ classic:  "openid"'
       // must not use them.
       if (!options.browser) {
         if (options.device) {
-          setUseDeviceFlow(false);
+          // back to what FRODO_LOGIN_DEVICE_FLOW says, not to false
+          setUseDeviceFlow(undefined);
           state.setAuthMode(undefined);
         }
         state.setAdminClientId(undefined);
