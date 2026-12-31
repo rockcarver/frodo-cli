@@ -4,8 +4,7 @@
     "New: frodo security checks and hardens your configuration, including post-quantum checks (experimental).",
     "New: recognized secrets no longer sit in clear text in exports and pulls; MCP masks them by default.",
     "New: hardening throughout: upper-environment credentials, the MCP server, sign-in tokens.",
-    "New: full CI/CD support: frodo config pulls, pushes and promotes configuration, one file per object, in fr-config-manager compatible format.",
-    "New: Direct Configuration Control (DCC) is fully supported (cloud only): the CI/CD commands work inside a DCC session with --dcc.",
+    "New: full CI/CD support: frodo config pull, push and promote (fr-config-manager format), with Direct Configuration Control via --dcc (cloud only).",
     "New: frodo config delete --all removes configuration; --reset or config reset --all (cloud only) returns some settings to default (experimental; asks first, -d previews).",
     "New: interactive mode helps you complete incomplete commands (--no-prompt turns it off).",
     "New: aiagent, connector, feature and iga event commands.",
@@ -14,9 +13,6 @@
     "Breaking: exit codes follow one rule; unknown arguments and conflicting options are refused.",
     "Breaking: without a terminal a command that would ask is refused: add -y, --yes to scripts.",
     "Breaking: exports encrypt secrets, and pulls write variables in their place.",
-    "Breaking: upper-environment credentials are not saved next to a local master key.",
-    "Breaking: info shows tokens only with --show-secrets, and frodo promote is removed.",
-    "Breaking: the MCP server over HTTP needs a bearer token, and its results mask secrets.",
-    "Breaking: config-manager is now frodo config (the old name still works, with a notice)."
+    "Breaking: upper-environment credentials are not saved next to a local master key."
   ]
 }
