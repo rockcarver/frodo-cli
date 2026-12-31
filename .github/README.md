@@ -133,7 +133,9 @@ token refresh, better error handling, and more.
 
 Upgrading from 4.x? The
 [upgrade guide](https://github.com/rockcarver/frodo-cli/blob/main/docs/UPGRADING-5.md)
-lists every breaking change and what to do about it.
+lists every breaking change and what to do about it. The
+[Migration Guide](../MIGRATION.md) holds the full text; GitHub shows it as raw
+text because of its size.
 
 **5.0.0 does not save the credentials of an upper environment next to the
 master key**: on Advanced Identity Cloud, a UAT, staging or production tenant
@@ -394,7 +396,7 @@ gets its own row.
 
 The CI commands integrate frodo into automated pipelines:
 `config pull`, `push`, `migrate` and `promote` work on
-[fr-config-manager](https://github.com/rockcarver/fr-config-manager)
+[fr-config-manager](https://github.com/ForgeRock/fr-config-manager)
 format: tenant configuration as code, one file per object, `dcc` manages staged,
 session-based configuration changes that can be reviewed and applied (or
 aborted) in one step. The promotion of Advanced Identity Cloud itself
@@ -745,6 +747,7 @@ frodo help
 Usage: frodo [options] [command]
 
 Options:
+  --release-notes   Show what is new in this release.
   -v, --version     output the version number
   -h, --help        Help
   -hh, --help-more  Help with all options.
@@ -809,8 +812,8 @@ Continuous integration:
   config            Manage configuration: export and import it as JSON, pull,
                     push, migrate and promote it as one file per object for
                     CI/CD pipelines (format compatible with fr-config-manager),
-                    or reset the settings to their default. (formerly:
-                    config-manager)
+                    delete it, or reset the settings to their default.
+                    (formerly: config-manager)
   dcc               [Cloud-only] Direct Configuration Control (DCC) commands.
 
 
