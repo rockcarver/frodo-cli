@@ -210,6 +210,21 @@ const ALLOWED = [
     call: 'fs.rmSync(root, { recursive: true, force: true })',
     why: 'the temporary folder that the test made with `mkdtempSync` in the temporary folder of the machine',
   },
+  {
+    module: 'src/utils/settings/ReleaseNotes.ts',
+    call: 'fs.renameSync(temporary, file)',
+    via: [
+      'const file = path.join(folder, RELEASE_NOTES_STATE_FILE);',
+      "temporary = `${file}.${randomBytes(6).toString('hex')}.tmp`;",
+    ],
+    why: 'the temporary file that the module made itself, with a random name, is renamed onto its own state file in the config directory: a constant file name, nothing from a tenant',
+  },
+  {
+    module: 'src/utils/settings/ReleaseNotes.ts',
+    call: 'fs.rmSync(temporary, { force: true })',
+    via: ["temporary = `${file}.${randomBytes(6).toString('hex')}.tmp`;"],
+    why: 'the temporary file that the module made itself, with a random name, next to its state file, when writing it failed',
+  },
 ];
 
 /** The text without white space and without a comma before a closing bracket, as a formatter may write it. */
