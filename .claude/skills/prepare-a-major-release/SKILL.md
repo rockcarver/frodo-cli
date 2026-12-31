@@ -77,7 +77,7 @@ Do not rely on the generated notes for a major. The changelog action of the `Rel
   ```
 
   **[maintainer]** dispatches (or approves the dispatch).
-- [ ] Do a first dry run of both repositories well before the date. The notes step runs in a dry run, and in a real release it runs **after** npm has the package, so a failure there (for example input over the model's limit) leaves a published package without a GitHub release.
+- [ ] Do a first dry run of both repositories well before the date. The CLI's `Build` job checks the highlights of step 4 in a dry run too, so a first `X.0.0` entry must be on `main` before the CLI dry run. The notes step runs in a dry run, and in a real release it runs **after** npm has the package, so a failure there (for example input over the model's limit) leaves a published package without a GitHub release.
 - [ ] In the log, check the computed version (`X.0.0`), and read the generated notes under `--- Generated Unreleased content ---`.
 - [ ] A dry run publishes nothing, pushes nothing and skips Homebrew, so the formula update is first proved by the real release.
 
@@ -98,7 +98,7 @@ CLI: `Build` (refuses a real release off `main`, checks the highlights), then te
 | Fails                                                  | What is left                                                                                                     | What to do                                                                                                                  |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Anything before `npm-release` publishes                | Nothing published                                                                                                | Fix, then dispatch again                                                                                                    |
-| `npm-release` between the companion and the stable one | `next` has the companion prerelease `X.0.0-n`, `latest` still has the old major                                  | **[maintainer]** "Re-run failed jobs"; do not dispatch a new run without looking at what npm has                            |
+| `npm-release` between the companion and the stable one | `next` has the companion prerelease `X.0.0-n`, `latest` still has the old major                                  | **[maintainer]** "Re-run failed jobs" (it publishes a further companion number). If `main` has moved, the re-run stops; check npm, then dispatch again |
 | `Release`                                              | npm has `X.0.0`; no GitHub release, so no binaries, no Homebrew update, and every `vX.0.0` link is dead          | **Never dispatch again.** Follow "When the run fails" in [release-the-cli](../release-the-cli/SKILL.md). **[maintainer]**   |
 | Homebrew update                                        | npm and GitHub are complete; the tap still has the old formulas                                                  | **[maintainer]** "Re-run failed jobs"                                                                                       |
 
