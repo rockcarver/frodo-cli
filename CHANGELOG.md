@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-51] - 2026-12-31
+
+### Changed
+- Updated `frodo info` to print session and bearer tokens only when the `--show-secrets` flag is used, aligning with `conn describe`. This is a breaking change. (PR #1932)
+
+### Fixed
+- Clarified messaging when refusing to save credentials for upper environments, providing users with clearer guidance on how to proceed. (PR #1934)
+
+### Security
+- Introduced the `--profile security` option for all `mcp server` commands, standardizing the available profile options across `info`, `capabilities`, `tools`, and `start` commands. (PR #1933)
+- Enhanced `security mitigate` to clearly state when a change cannot be made by Frodo, providing guidance on manual execution for certain security levels. (PR #1935)
+- Improved `security revert` to correctly display PKCE and token signing values when reverting changes, ensuring transparency in the revert process. (PR #1937)
+- Updated `security describe` and `security check describe` to indicate whether a security mitigation is assisted or manual, enhancing clarity in risk assessments. (PR #1931)
+- Upgraded to `frodo-lib` version 5.0.0-110, which includes enhancements for handling security mitigations and masking sensitive values. (PR #1935)
+
 ## [v5.0.0-50] - 2026-12-30
 
 ### Added
@@ -3691,6 +3706,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-51]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-50...v5.0.0-51
 [v5.0.0-50]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-49...v5.0.0-50
 [v5.0.0-49]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-48...v5.0.0-49
 [v5.0.0-48]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-47...v5.0.0-48
