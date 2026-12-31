@@ -137,6 +137,10 @@ needs the master key to be held elsewhere, or `--allow-local-master-key`. See
 [Storing credentials](#storing-credentials) and the
 [Migration Guide](../MIGRATION.md).
 
+**5.0.0 prints the session token and the bearer token of `frodo info` only with
+`--show-secrets`**: add the option to a script that reads `sessionToken` or
+`bearerToken`. See the [Migration Guide](../MIGRATION.md).
+
 **5.0.0 removes the legacy command aliases** deprecated-by-name below;
 scripts and automation must use the canonical command names. The `add`
 alias of `frodo conn save` is retained. Full detail in the
@@ -927,10 +931,10 @@ A policy is the safety posture applied to every capability before it can be expo
 
 | Policy      | Default | Can do                                                          | Cannot do                                                                                | Tools (canonical + discovery) | Active capabilities / inventory |
 | ----------- | ------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------- |
-| `read-only` |         | count, read, search, list                                       | create, update, delete, import, export; critical-risk capabilities; special capabilities | 5 (4 + 1)                     | 230 / 793                       |
-| `agentic`   | yes     | create, count, read, update, search, list; special capabilities | delete, import, export; critical-risk capabilities                                       | 5 (4 + 1)                     | 403 / 793                       |
-| `standard`  |         | everything `agentic` allows, plus export                        | delete, import; critical-risk capabilities                                               | 5 (4 + 1)                     | 499 / 793                       |
-| `admin`     |         | every operation and risk class, including special capabilities  | nothing                                                                                  | 5 (4 + 1)                     | 793 / 793                       |
+| `read-only` |         | count, read, search, list                                       | create, update, delete, import, export; critical-risk capabilities; special capabilities | 5 (4 + 1)                     | 231 / 795                       |
+| `agentic`   | yes     | create, count, read, update, search, list; special capabilities | delete, import, export; critical-risk capabilities                                       | 5 (4 + 1)                     | 404 / 795                       |
+| `standard`  |         | everything `agentic` allows, plus export                        | delete, import; critical-risk capabilities                                               | 5 (4 + 1)                     | 500 / 795                       |
+| `admin`     |         | every operation and risk class, including special capabilities  | nothing                                                                                  | 5 (4 + 1)                     | 795 / 795                       |
 
 Counts measured with the default `all` profile and no tenant connection (`frodo mcp server info --policy <preset> --profile all`); they scale down with a narrower profile, so check `info` for your exact combination. "Inventory" is the profile's unfiltered capability pool; "active capabilities" is what survives the policy and backs the tools (frodo reports the same number as "backing capabilities"). The five-tool surface is fixed at every policy -- `frodo_dispatch` stays registered even under `read-only`; it just has no mutating capabilities to reach.
 
@@ -942,7 +946,7 @@ A profile scopes the surface by _subject area_ instead of by danger: it selects 
 
 | Profile           | Default | Scopes the surface to                                                                                                           | Typical use                                | Active capabilities / inventory (agentic policy) |
 | ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------ |
-| `all`             | yes     | every non-disabled domain -- the full derived universe                                                                          | broad agent sessions; exploratory work     | 403 / 793                                        |
+| `all`             | yes     | every non-disabled domain -- the full derived universe                                                                          | broad agent sessions; exploratory work     | 404 / 795                                        |
 | `authentication`  |         | journeys, nodes, OAuth/OIDC, login, sessions (`authn`, `oauth2oidc`, `login`, `session`)                                        | end-to-end authentication administration   | 60 / 118                                         |
 | `journey-dev`     |         | journey engineering only: journeys, nodes, journey settings (`authn.journey`, `authn.node`, `authn.settings`)                   | building and tuning login journeys         | 28 / 44                                          |
 | `authorization`   |         | access control, policy sets, resource types, roles, user-adjacent operations (`authz`, `role`, `user`)                          | access-control administration              | 27 / 66                                          |
@@ -951,9 +955,9 @@ A profile scopes the surface by _subject area_ instead of by danger: it selects 
 | `apps`            |         | application lifecycle, SSO/provisioning apps, AI-agent app workflows (`app`, `cloud.env.enableAIAgentFeature`, `cloud.feature`) | app onboarding and access-app workflows    | 26 / 278                                         |
 | `managed-objects` |         | IDM object model and lifecycle: managed objects, mappings, recon, connectors, organization, config, system, script (`idm.*`)    | identity data modeling and synchronization | 67 / 142                                         |
 | `security`        |         | security findings and checks, reads only: nothing is written and no mitigation is offered (`security`)                          | looking up findings and checks             | 3 (none with `read-only`)                        |
-| `self-service`    |         | only the capabilities marked safe for a caller who is not an administrator, from all domains                                    | delegated-user sessions                    | 18 / 793                                         |
+| `self-service`    |         | only the capabilities marked safe for a caller who is not an administrator, from all domains                                    | delegated-user sessions                    | 18 / 795                                         |
 
-Counts use the default `agentic` policy and no tenant connection (`frodo mcp server info --profile <profile>`; `info`, `capabilities` and `tools` do not accept `security`, so its count is the one of `frodo mcp server start --profile security --dry-run --json`); the pool behind each profile (the inventory number) is larger than what a policy activates. Internal frodo domains (`state`, `cache`, `factory`, `utils`) are never exposed by any profile -- `--include-domains` and `--exclude-domains` override the profile's top-level domain selection, and `--include-utils` affects the inventory pool only; no profile or policy exposes utils capabilities.
+Counts use the default `agentic` policy and no tenant connection (`frodo mcp server info --profile <profile>`); the pool behind each profile (the inventory number) is larger than what a policy activates. Internal frodo domains (`state`, `cache`, `factory`, `utils`) are never exposed by any profile -- `--include-domains` and `--exclude-domains` override the profile's top-level domain selection, and `--include-utils` affects the inventory pool only; no profile or policy exposes utils capabilities.
 
 ### Large results
 
