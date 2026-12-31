@@ -1,6 +1,6 @@
 {
   "5.0.0": [
-    "5.0.0 is a security-focused release with full CI/CD support, new features and breaking changes.",
+    "5.0.0 is a security-focused release with full CI/CD support.",
     "New: frodo security checks and hardens your configuration, including post-quantum checks (experimental).",
     "New: recognized secrets no longer sit in clear text in exports and pulls; MCP masks them by default.",
     "New: hardening throughout: upper-environment credentials, the MCP server, sign-in tokens.",
