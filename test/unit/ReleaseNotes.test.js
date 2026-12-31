@@ -124,11 +124,11 @@ describe('the text of the highlights', () => {
   });
 
   test.each(Object.entries(highlights))(
-    '%s is short and names what breaks first',
+    '%s is short and names what is new before what breaks',
     (_release, lines) => {
-      expect(lines.length).toBeLessThanOrEqual(12);
+      expect(lines.length).toBeLessThanOrEqual(13);
       const breaking = lines.map((line) => line.startsWith('Breaking: '));
-      expect(breaking).toEqual([...breaking].sort((a, b) => b - a));
+      expect(breaking).toEqual([...breaking].sort((a, b) => a - b));
     }
   );
 

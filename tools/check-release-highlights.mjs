@@ -23,7 +23,7 @@ if (!version.includes('-')) {
   )[version];
   if (!Array.isArray(highlights) || highlights.length === 0) {
     console.error(
-      `::error::Release ${version} has no highlights. Add them to src/help/ReleaseHighlights.json, breaking changes first.`
+      `::error::Release ${version} has no highlights. Add them to src/help/ReleaseHighlights.json.`
     );
     process.exit(1);
   }

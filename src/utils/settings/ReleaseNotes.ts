@@ -12,7 +12,7 @@ import { isTruthyOptInValue } from './EnvFlags.js';
  * Telling a user what a new release brought: `frodo --release-notes`, the
  * highlights under `frodo -v`, and a short notice on the first commands after
  * an update. The text is written by hand, one list per release, in
- * `src/help/ReleaseHighlights.json`, breaking changes first. It is bundled, so
+ * `src/help/ReleaseHighlights.json`, new features first. It is bundled, so
  * the npm package, the binaries and Homebrew all have it.
  */
 
