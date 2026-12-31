@@ -179,4 +179,47 @@ suite('frodo settings defaults lists an entry that is never applied', () => {
     expect(text).not.toContain(TENANT_NOTE);
     expect(text).toContain(NOTE);
   });
+
+  const file = () => path.join(home, '.frodo', 'Defaults.json');
+
+  // https://github.com/rockcarver/frodo-cli/issues/1768
+  it.each([[[]], [['--clear', 'frodo journey list']]])(
+    'a file that is not a JSON object is reported and left alone (%j)',
+    (args) => {
+      fs.writeFileSync(file(), '[]');
+
+      const result = frodoDefaults(args);
+
+      expect(result.status).toBe(1);
+      expect(result.stdout + result.stderr).toContain(file());
+      expect(fs.readFileSync(file(), 'utf8')).toBe('[]');
+    }
+  );
+
+  it('skips a null entry with a sentence, lists the others and clears it', () => {
+    fs.writeFileSync(
+      file(),
+      JSON.stringify({
+        'frodo config pull': null,
+        'frodo journey list': { long: true },
+      })
+    );
+
+    const listing = frodoDefaults([]);
+    const text = listing.stdout + listing.stderr;
+    expect(listing.status).toBe(0);
+    expect(text).toContain("'frodo config pull'");
+    expect(text).not.toContain('TypeError');
+    expect(text).toContain('long = true');
+
+    expect(frodoDefaults(['--clear', 'frodo config pull']).status).toBe(0);
+    expect(stored()).toEqual({ 'frodo journey list': { long: true } });
+  });
+
+  it('--clear of a name that every object has is a command without saved defaults', () => {
+    const result = frodoDefaults(['--clear', 'constructor']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout + result.stderr).toContain('No saved defaults');
+  });
 });

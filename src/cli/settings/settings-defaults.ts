@@ -1,10 +1,12 @@
 import { Option, type Command } from 'commander';
 import {
   clearDefaultsByPath,
+  getDefaultsPath,
   isConfirmationBypassAttribute,
+  isDefaultsEntry,
   isNeverSavedOption,
   isTenantEffectAttribute,
-  readDefaultsStore,
+  readDefaultsFile,
 } from '../../utils/interactive/DefaultsStore';
 import {
   isSecretOption,
@@ -64,9 +66,15 @@ export default function setup() {
     .action(async (options, command) => {
       command.handleDefaultArgsAndOpts(options, command);
       try {
+        const { store, problem } = readDefaultsFile();
+        if (problem) {
+          errorMessage(problem);
+          process.exitCode = 1;
+          return;
+        }
         if (options.clear) {
           const target = String(options.clear).trim();
-          if (!readDefaultsStore()[target]) {
+          if (!Object.hasOwn(store, target)) {
             errorMessage(`No saved defaults for '${target}'.`);
             process.exitCode = 1;
             return;
@@ -78,7 +86,6 @@ export default function setup() {
           successMessage(`Cleared saved defaults for '${target}'.`);
           return;
         }
-        const store = readDefaultsStore();
         const paths = Object.keys(store).sort();
         if (paths.length === 0) {
           printMessage(
@@ -87,6 +94,13 @@ export default function setup() {
           return;
         }
         for (const storePath of paths) {
+          if (!isDefaultsEntry(store[storePath])) {
+            printMessage(
+              `The entry '${storePath}' in ${getDefaultsPath()} is not a set of options and is ignored. --clear "${storePath}" removes it.`,
+              'warn'
+            );
+            continue;
+          }
           printMessage(`${storePath}:`);
           for (const [name, value] of Object.entries(store[storePath])) {
             // An entry that an earlier version saved is still in the file but

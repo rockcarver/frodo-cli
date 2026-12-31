@@ -30,6 +30,8 @@ frodo login --browser --login-client-id my-browser-client --type classic https:/
 
 `--preferred-credential` (`user`/`svcacct`/`amster`/`browser`) is the one persisted preference for which credential type later implicit commands against a host should use — it replaces the old `--default-credential`, now also covering browser login. View or change it at any time with `frodo conn <host>` (an interactive picker offering only what that profile actually has configured) or `frodo conn save --preferred-credential <type> <host>` directly. For device flow specifically, `--preferred-device-flow`/`--no-preferred-device-flow` on `conn save` persists that choice too, so a headless/SSH profile doesn't need `--device` repeated on every command.
 
+When `FRODO_USERNAME` and `FRODO_PASSWORD` are both set, and `FRODO_SA_ID` and `FRODO_SA_JWK` are not, the preferred sign-in method of a saved connection is not applied.
+
 Cloud uses a fixed, built-in OAuth2 client and needs no further setup — just `--browser`/`--device` and the host. ForgeOps and classic are fully customer-controlled and need the setup below.
 
 ## How frodo finds the deployment type and your session
