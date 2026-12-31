@@ -133,6 +133,34 @@ A pull writes a `${...}` variable in the place of a secret and names it in a war
 
 The files of `variables` and `secrets` hold a variable for each value: give the plain value, frodo encodes it. A new or changed value that a placeholder or a script reads takes effect after `frodo esv apply -y`, which restarts services and can take ten minutes. A secret behind a secret label [can be read as soon as the ESV is set](https://docs.pingidentity.com/pingoneaic/tenants/esvs.html).
 
+### Giving values to a push
+
+frodo takes the value of `${NAME}` from, in this order:
+
+1. `-E NAME=value` (repeat `-E` for more),
+2. a file given with `--env-file` (repeat it; a later file wins),
+3. the environment variable `NAME` (except the [variables that a push never reads](#variables-that-a-push-never-reads)).
+
+The file of `--env-file` holds one `NAME=value` per line. For example, `dev.env`:
+
+```properties
+# one value per line; no quotes, no "export"
+APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET=not-a-real-secret
+ESV_ZION_URL=https://zion.example.com
+APP_ALPHA_MATRIX_CLIENT_JWKSET={"keys":[{"kty":"RSA","kid":"example","n":"AQAB","e":"AQAB","d":"AQAB"}]}
+```
+
+```console
+$ frodo config push oauth-clients -D config --env-file dev.env zion
+```
+
+- Spaces around the name and the value are cut off. Lines that start with `#` are comments; a `#` later in a line is part of the value.
+- Quotes are part of the value, and `export NAME=value` does not set `NAME`.
+- `${OTHER}` in a value is not expanded. Do not use `[section]` lines: they change the names that follow.
+- A value stands on one line, also a key set.
+- Where the placeholder stands inside quotes in the pulled file, a backslash in the value can read as an escape (`\t` becomes a tab). Write `C:\\temp` to get `C:\temp`. This holds for `-E` and environment variables too.
+- The file holds secrets: keep it out of Git.
+
 ### OAuth2 clients
 
 - A confidential client gets `"userpassword": "${APP_<REALM>_<CLIENT ID>_CLIENT_SECRET}"`, for example `${APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET}` for `matrix-client` in realm `alpha`. Give the value to each push.
@@ -153,6 +181,109 @@ Journey nodes that can take a secret from a label (CAPTCHA, OTP email and SMS se
 A placeholder is never filled from the environment variable of frodo's own credentials (`FRODO_SA_JWK`, `FRODO_PASSWORD`, `FRODO_MASTER_KEY` and others), or of a CI system, cloud provider or package registry (`GITHUB_TOKEN`, `GH_TOKEN`, `ACTIONS_RUNTIME_TOKEN`, `CI_JOB_TOKEN`, `NPM_TOKEN`, `AWS_SECRET_ACCESS_KEY`, `AZURE_CLIENT_SECRET`, `GOOGLE_APPLICATION_CREDENTIALS` and others). A file that names one fails; [the full lists](https://github.com/rockcarver/frodo-lib/blob/main/src/utils/secrets/SecretNames.ts). A value given with `-E` or `--env-file` is used whatever its name is. A push names on stderr the environment variables whose values it took.
 
 The JSON `export` commands are a different format: they encrypt secrets with `FRODO_EXPORT_KEY`, else with frodo's master key. A runner has no lasting master key, so set `FRODO_EXPORT_KEY` if a job exports.
+
+## Config files of a pull and reset presets
+
+A `config pull` command takes `--config-file <file>`, a JSON file that says what to pull. `config pull all` reads the files with the names below from the config folder (`-C`, default the working directory); keep a file that must not narrow that run somewhere else. Every `overrides` value is written as you give it, so a `${NAME}` in it is a placeholder that a push fills.
+
+| Command, and its file name for `pull all`                                                                                                                                                            | What the file holds                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `pull oauth-clients` (`oauth-clients.json`)                                                                                                                                                          | realm, then agent type `OAuth2Client`, then `id` and `overrides`       |
+| `pull agents` (`agents.json`)                                                                                                                                                                        | realm, then agent type (such as `WebAgent`), then `id` and `overrides` |
+| `pull oauth-issuers` (`oauth-issuers.json`), `oauth-cimd-profiles` (`oauth-cimd-profiles.json`), `oauth-software-publishers` (`oauth-software-publishers.json`), `aiagents` (not read by `pull all`) | realm, then a list of `id` and `overrides`                             |
+| `pull saml` (`saml.json`)                                                                                                                                                                            | realm, then `samlProviders` and `circlesOfTrust`                       |
+| `pull authz-policies` (`authz-policies.json`)                                                                                                                                                        | realm, then a list of policy set names                                 |
+| `pull service-objects` (`service-objects.json`)                                                                                                                                                      | managed object type, then a list of searches                           |
+| `pull raw` (`raw.json`)                                                                                                                                                                              | a list of API paths                                                    |
+| `pull csp` (`csp-overrides.json`)                                                                                                                                                                    | values to merge into `enforced` and `report-only`                      |
+
+An example of each shape (the OAuth2 client one is under [What differs between environments](#what-differs-between-environments)):
+
+`oauth-issuers.json`
+
+```json
+{
+  "alpha": [
+    {
+      "id": "matrix-issuer",
+      "overrides": { "allowedSubjects": ["${SUBJECT}"] }
+    }
+  ]
+}
+```
+
+`saml.json`: `fileName` names the file of a provider, and `replacements` swaps text in its configuration.
+
+```json
+{
+  "alpha": {
+    "samlProviders": [
+      {
+        "entityId": "zion-idp",
+        "fileName": "idp",
+        "replacements": [{ "search": "zion-idp", "replacement": "${IDP_ID}" }]
+      }
+    ],
+    "circlesOfTrust": ["zion-cot"]
+  }
+}
+```
+
+`authz-policies.json`
+
+```json
+{ "alpha": ["zionPolicies"] }
+```
+
+`service-objects.json`: each search has to match exactly one object; `fields` and `overrides` are optional.
+
+```json
+{
+  "alpha_organization": [
+    {
+      "searchField": "name",
+      "searchValue": "Zion",
+      "fields": ["name", "mail"],
+      "overrides": { "mail": "${ADMIN_MAIL}" }
+    }
+  ]
+}
+```
+
+`raw.json` (an item can also hold `pushApiVersion`, see `frodo config pull raw -h`):
+
+```json
+[
+  {
+    "path": "/openidm/config/external.email",
+    "overrides": { "host": "${SMTP_HOST}" }
+  }
+]
+```
+
+`csp-overrides.json`
+
+```json
+{ "enforced": { "directives": { "frame-ancestors": ["${APP_URL}"] } } }
+```
+
+A **preset** of your own says what `config delete` and `config reset` keep (`--preset <file>`, experimental). `frodo config preset describe -i sandbox --json` prints the built-in one in the file format. For example, `keep.preset.json`:
+
+```json
+{
+  "kind": "preset",
+  "schema": 1,
+  "title": "Sandbox, and keep the themes",
+  "extends": "sandbox",
+  "exclude": ["themes"],
+  "keep": { "objects": { "services": ["baseurl"] } }
+}
+```
+
+```console
+$ frodo config preset check -f keep.preset.json
+$ frodo config delete --all --reset --preset keep.preset.json --dry-run zion
+```
 
 ## Push order
 

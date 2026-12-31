@@ -1,17 +1,283 @@
 # Upgrading from Frodo CLI 4.x to 5.0.0
 
-A short guide to what 5.0.0 changes for 4.x users, one entry per change. The full text, with every detail, is in [MIGRATION.md](https://github.com/rockcarver/frodo-cli/blob/main/MIGRATION.md) (GitHub shows it as raw text because of its size).
+A short guide to what 5.0.0 changes for 4.x users, one entry per change. The entries most likely to affect you come first, then three short topics, then everything else. In examples, `matrix` stands for your host or connection profile. The full text, with every detail, is in [MIGRATION.md](https://github.com/rockcarver/frodo-cli/blob/main/MIGRATION.md) (GitHub shows it as raw text because of its size).
 
 ## Before you upgrade
 
 For scripts and pipelines check first: add `-y` where a command asks; handle the exit codes; add `--show-secrets` where a script reads a token; give values for the variables that pulls now write; and keep the key (`FRODO_EXPORT_KEY` or the master key) with export files. After installing, pull your configuration trees again, export again anything that a 5.0.0 prerelease encrypted, and do not import a 5.0.0 export with a 4.x version.
 
-## Platform, installation and environment
+## Most likely to affect you
 
 ### The npm package needs Node.js 26
 
-- **What changed**: 4.x needed Node.js 20 or later. The package (and a build from source) now needs Node.js 26. The release binaries embed it and need none.
+- **What changed**: 4.x needed Node.js 20 or later. The npm package (and a build from source) now needs Node.js 26. The release binaries embed it and need none.
 - **What to do**: Upgrade Node.js, or install a release binary.
+
+```console
+$ node --version
+v22.19.0          # enough for 4.x, too old for the 5.0.0 npm package (v26 or later)
+```
+
+### A command that would ask is refused without a terminal
+
+- **What changed**: Without a terminal, or with `--no-prompt`/`FRODO_NO_PROMPT`, commands such as `esv apply`, `login setup`, `feature install` and schema changes no longer wait or take a piped `y`; they exit 1.
+- **What to do**: Add `-y, --yes` to unattended runs. For a user with a second factor, use a service account.
+
+```console
+$ frodo esv apply matrix       # 4.x: asked, also in a pipeline
+$ frodo esv apply -y matrix    # 5.0.0: without -y it exits 1 where nobody can answer
+```
+
+### Exit codes follow one rule
+
+- **What changed**: 0 done, 1 not done (failed, refused, or you said no), 2 could not check everything, 130 interrupted.
+- **What to do**: Handle exit code 1 where a script relied on 0 after a "no", a cancel or a delete that did not happen.
+
+More: [Scripts and pipelines without a terminal](#scripts-and-pipelines-without-a-terminal).
+
+```sh
+frodo esv apply matrix && ./next-step.sh
+# 4.x: answering "no" exited 0, so next-step.sh ran anyway
+# 5.0.0: it exits 1, so next-step.sh does not run
+```
+
+### Extra arguments are refused
+
+- **What changed**: An argument that a command does not take now ends the command with exit code 1 instead of a warning.
+- **What to do**: Remove the extra argument.
+
+```console
+$ frodo conn list extra
+error: too many arguments for 'list'. Expected 0 arguments but got 1.
+```
+
+4.x warned and ran the command.
+
+### Options that cannot be combined are refused
+
+- **What changed**: Command lines that silently ignored one of two options now exit 1.
+- **What to do**: Drop the option that had no effect.
+
+```console
+$ frodo script describe -i <script-id> -n <name> matrix     # 4.x: one of the two was ignored
+error: option '-i, --script-id <uuid>' cannot be used with option '-n, --script-name <name>'
+```
+
+### `config pull` writes variables in place of secrets
+
+- **What changed**: Where an object holds a secret, the file holds `${NAME}`.
+- **What to do**: Give each variable to the push with `-E`, `--env-file` or the environment. A push fails an object whose variable has no value.
+
+The files hold the variable names; [Variables and secrets in pulled files](#variables-and-secrets-in-pulled-files) says how they are formed and how to give values.
+
+```json
+"userpassword": "${APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET}"
+```
+
+```console
+$ frodo config push oauth-clients -D config --env-file dev.env matrix
+```
+
+### Exports encrypt secrets
+
+- **What changed**: `export` commands write secrets as encrypted entries. They need the same `FRODO_EXPORT_KEY` or master key to import.
+- **What to do**: Move the key with the files. A script that reads a secret out of an export now finds the entry. Do not import such a file with an older frodo.
+
+In the export of the email provider:
+
+```json
+"password": {
+  "$frodoSecret": { "algorithm": "scrypt-aes-256-gcm", "keyId": "5b7035aa", "value": "...", "version": 2 }
+}
+```
+
+Give both machines the same key, for example:
+
+```console
+$ export FRODO_EXPORT_KEY="$(openssl rand -base64 32)"    # keep it in your secret manager
+$ frodo idm export -i external.email matrix
+```
+
+### A push or import asks before it deletes list entries
+
+- **What changed**: Some configurations hold a list that is written as a whole: managed object types, connector mappings (`sync`), themes, terms and conditions, security questions, connector servers and organization privileges. What the tenant holds and your data lacks is deleted, so frodo now asks, and refuses without a terminal.
+- **What to do**: Look with `-d`, then add `-y` in pipelines.
+
+```console
+$ frodo config push connector-mappings -D config matrix
+Refusing to delete 1 connector mapping that the tenant holds and the folder sync/mappings lacks (zion_matrix) without confirmation: ...
+Nothing was sent.
+$ frodo config push connector-mappings -D config -d matrix     # shows what would be replaced, added and deleted
+$ frodo config push connector-mappings -D config -y matrix
+```
+
+### Deleting everything of a kind asks first
+
+- **What changed**: `-a`/`--all` deletes ran without a question. They now show what they would delete and ask. Without a terminal they are refused.
+- **What to do**: Add `-y` to scripts; look first with `-d`.
+
+```console
+$ frodo journey delete -a matrix alpha          # 4.x: deleted; 5.0.0: asks, or exits 1 without a terminal
+$ frodo journey delete -a -d matrix alpha       # dry run
+$ frodo journey delete -a -y matrix alpha
+```
+
+### `config-manager` is now `frodo config`
+
+- **What changed**: `config-manager` moved into `frodo config`; the old name still works and prints a notice on stderr.
+- **What to do**: Use `frodo config` when convenient. [Renamed commands and options](#renamed-commands-and-options) lists the main renames.
+
+```console
+$ frodo config-manager pull authentication -D config matrix
+'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.
+'authentication' is now called 'authn'. The old name still works and will be removed in a future major release.
+$ frodo config pull authn -D config matrix                      # 5.0.0
+```
+
+### `-d` is the dry run on the import commands
+
+- **What changed**: `-d` no longer means `--default`: on `config import` it is the dry run, and `script import` and `server import` refuse it.
+- **What to do**: Write `--default`.
+
+```console
+$ frodo config import -a -f all.json -d matrix           # 4.x: --default. 5.0.0: dry run
+$ frodo config import -a -f all.json --default matrix    # 5.0.0: what -d meant
+```
+
+### `frodo info` hides the tokens
+
+- **What changed**: The session token and bearer token are printed only with `--show-secrets`, also in `--json`.
+- **What to do**: Add `--show-secrets` to scripts that read a token. Without it `jq -r .bearerToken` prints `null` and exits 0.
+
+```console
+$ frodo info --json matrix | jq -r .bearerToken                    # 5.0.0: null
+$ frodo info --json --show-secrets matrix | jq -r .bearerToken     # the token
+```
+
+### Upper environment credentials and the master key
+
+- **What changed**: For a Cloud tenant that is UAT, staging, production or cannot be determined, the password, service account key and log API keys are not saved while the master key is a file on this computer.
+- **What to do**: Use `frodo login --browser --save`, give `FRODO_MASTER_KEY` or a key file in memory, or add `--allow-local-master-key` once.
+
+```console
+$ frodo login --save <host> <username> <password>                       # 4.x; 5.0.0 refuses on an upper environment
+$ frodo login --browser --save <host>                                   # saves no password or key
+$ frodo login --save --allow-local-master-key <host> <username> <password>   # or save it anyway; at a terminal you type the tenant URL
+```
+
+### A chosen sign-in is the only one
+
+- **What changed**: 4.x could continue with another credential when the chosen one lacked a permission. A sign-in you choose (`--credential`, `--force-login-as-user`, a browser sign-in or a saved preference) is now the only one, and a saved preference beats a service account from the environment.
+- **What to do**: Where a job needs the service account, say so.
+
+```console
+$ frodo journey list matrix                        # 5.0.0: uses the saved preference, for example the user
+$ frodo journey list --credential svcacct matrix   # the service account
+```
+
+### A push never takes CI, cloud or registry credentials
+
+- **What changed**: `${NAME}` is not filled from the environment for names such as `GITHUB_TOKEN`, `NPM_TOKEN` or `AWS_SECRET_ACCESS_KEY`.
+- **What to do**: Pass it with `-E` or `--env-file`, or rename the placeholder.
+
+```console
+$ GITHUB_TOKEN=... frodo config push variables -D config matrix    # not read: the item fails
+$ frodo config push variables -D config -E GITHUB_TOKEN="$GITHUB_TOKEN" matrix    # used
+```
+
+## Variables and secrets in pulled files
+
+A pull writes `${NAME}` where an object holds a secret, and for the values of ESV variables and secrets. The file keeps no value; a push fills it. For a secret in an object, a warning names the variable.
+
+| `${NAME}`                                                                                                  | `&{esv.name}`                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| frodo fills it when you push, from `-E`, `--env-file` or the environment, and the tenant stores the value. | The tenant fills it from an ESV. frodo sends the text as it is, in [static configuration only](https://docs.pingidentity.com/pingoneaic/tenants/configuration-placeholders.html). `&{esv.zion.password}` names the ESV `esv-zion-password`. |
+
+**Names.** Take the name from the file or the warning of the pull; do not compose it by hand.
+
+| What                                 | Pattern                                                                                             | Example                                                                                                |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| OAuth2 client secret                 | `APP_<REALM>_<CLIENT ID>_CLIENT_SECRET`                                                             | `APP_ALPHA_MATRIX_CLIENT_CLIENT_SECRET` for `matrix-client` in `alpha`                                 |
+| Private key set of a client or agent | `APP_<REALM>_<ID>_JWKSET`                                                                           | `APP_ALPHA_ZION_HR_JWKSET`                                                                             |
+| SAML provider secret                 | `SAML_PROVIDERS_<REALM>_<HOSTED or REMOTE>_<ENTITY ID>_<PLACE>`                                     | `SAML_PROVIDERS_ALPHA_HOSTED_ZION_IDP_CONFIG_SERVICEPROVIDER_SERVICES_BASICAUTHSETTINGS_BASI_90AB44B6` |
+| Other objects                        | `<TYPE>_<REALM>_<OBJECT>_<MEMBER>` (no realm for a tenant-wide type, no object for a type with one) | `EMAIL_PROVIDER_AUTH_PASSWORD`                                                                         |
+| `config pull raw`                    | `RAW_<PATH>_<MEMBER>`                                                                               | `RAW_OPENIDM_CONFIG_EXTERNAL_EMAIL_AUTH_PASSWORD_A3D42E8E`                                             |
+| ESV variable                         | the id in capitals, `-` as `_`                                                                      | `ESV_ZION_URL` for `esv-zion-url`                                                                      |
+| ESV secret version                   | the same, with the version                                                                          | `ESV_ZION_PASSWORD_1`                                                                                  |
+
+**Odd characters and long names.** Where a name holds characters that the variable cannot say (a blank, a dot), they become `_` and the name ends with a checksum of 8 characters, so two objects never share a variable: the clients `zion-hr`, `Zion HR` and `zion.hr` get `APP_ALPHA_ZION_HR_CLIENT_SECRET`, `..._CLIENT_SECRET_2D8B7551` and `..._CLIENT_SECRET_A46809D3`. A name longer than 100 characters is cut and ends with a checksum too.
+
+**Giving values.** `-E NAME=value` wins over `--env-file`, which wins over the environment variable `NAME`. The file format, with an example, and the variables that are never read from the environment are in [Giving values to a push](FRODO_IN_CI.md#giving-values-to-a-push). A push that took values from the environment lists their names on stderr. In a JSON file, a variable without a value fails that item (in a script or text file of `endpoints`, `schedules`, managed objects and terms and conditions, the text is sent as it is):
+
+```console
+$ frodo config push variables -D config matrix
+  No value found for placeholder "ESV_ZION_URL"
+$ frodo config push variables -D config -E ESV_ZION_URL=https://zion.example.com matrix
+```
+
+More: [Frodo in CI: Secrets](FRODO_IN_CI.md#secrets).
+
+## Scripts and pipelines without a terminal
+
+A terminal is missing in a pipeline, with `--no-prompt` and with `FRODO_NO_PROMPT`. A command that would ask then exits 1 instead.
+
+| Exit code | Meaning                                                               |
+| --------- | --------------------------------------------------------------------- |
+| `0`       | Done, or nothing needed doing.                                        |
+| `1`       | Not done: failed, refused, a "no" or a cancel.                        |
+| `2`       | Could not check everything (`security scan`, where its help says so). |
+| `130`     | Interrupted with Ctrl+C.                                              |
+
+```sh
+set -e                                          # stop at the first exit code that is not 0
+frodo journey delete -a -d "$HOST" alpha        # look: a dry run
+frodo journey delete -a -y "$HOST" alpha        # then delete without a question
+frodo conn delete old-profile || true           # exit 1 when the profile is not there
+```
+
+For commands that run many items, `--allow-failures` turns most failures into exit code 0; it does not forgive one object that you named. More: [Exit codes and confirmations](FRODO_IN_CI.md#exit-codes-and-confirmations), [security scan exit codes](SECURITY_WORKFLOW.md#exit-codes).
+
+## Renamed commands and options
+
+`config-manager` is `config`, and these commands were renamed. The old names work and print a notice:
+
+| Old                                     | New                          |
+| --------------------------------------- | ---------------------------- |
+| `pull` and `push authentication`        | `authn`                      |
+| `pull` and `push custom-nodes`          | `nodes`                      |
+| `pull` and `push connector-definitions` | `connectors`                 |
+| `pull` and `push secret-mappings`       | `secretstore-mappings`       |
+| `pull` and `push remote-servers`        | `connector-servers`          |
+| `pull` and `push oauth2-agents`         | `oauth-clients` and `agents` |
+| `agent ai`                              | `aiagent`                    |
+| `settings theme show`                   | `describe`                   |
+
+Only 5.0.0 prereleases had these names; 4.x did not:
+
+| Old (prerelease)                                                       | New                             |
+| ---------------------------------------------------------------------- | ------------------------------- |
+| `pull` and `push applications`                                         | `apps`                          |
+| `config promote check-locked-status`, `lock-tenants`, `unlock-tenants` | `lock-status`, `lock`, `unlock` |
+| `config promote check-promotion-status`, `check-promotion-reports`     | `status`, `report`              |
+| `config promote run-promotion`, `run-dryrun-promotion`                 | `run`, `dry-run`                |
+| `settings airgap show`, `update-check show`                            | `describe`                      |
+
+| Command                                          | Old option         | New option               |
+| ------------------------------------------------ | ------------------ | ------------------------ |
+| `idm delete`                                     | `--id`             | `--entity-id`            |
+| `service delete`                                 | `--id`             | `--service-id`           |
+| `config push csp`                                | `--name`           | `--policy-name`          |
+| `config push scripts`                            | `--filenameFilter` | `--filename-filter`      |
+| `conn service-account add`, `describe`, `remove` | `--name`           | `--service-account-name` |
+| `info`                                           | `--scriptFriendly` | `--script-friendly`      |
+| `config pull` and `push nodes`                   | `--name`           | `--node-name`            |
+| `config pull` and `push internal-roles`          | `--name`           | `--role-name`            |
+| `config pull` and `push iga-workflows`           | `--name`           | `--workflow-name`        |
+| `config push scripts`                            | `--name`           | `--script-name`          |
+
+These are gone, with no old name: the aliases `direct-configuration-control` (`dcc`), `logs` (`log`), `connection` and `connections` (`conn`), `policyset` (`authz set`), `details` (`realm describe`) and `ig` (`agent gateway`); `frodo promote`; the `test` and `direct-control` commands; and several short letters of the `config` commands, for example `-f` for `--config-file` and `-p` for `--prune`. All removed letters are listed under "Short forms of the `config-manager` options" in [MIGRATION.md](https://github.com/rockcarver/frodo-cli/blob/main/MIGRATION.md).
+
+## Platform, installation and environment
 
 ### Published builds cannot record or replay HTTP traffic
 
@@ -40,26 +306,6 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ## Commands, arguments, prompts and exit codes
 
-### A command that would ask is refused without a terminal
-
-- **What changed**: Without a terminal, or with `--no-prompt`/`FRODO_NO_PROMPT`, commands such as `esv apply`, `login setup`, `feature install` and schema changes no longer wait or take a piped `y`; they exit 1.
-- **What to do**: Add `-y, --yes` to unattended runs. For a user with a second factor, use a service account.
-
-### Exit codes follow one rule
-
-- **What changed**: 0 done, 1 not done (failed, refused, or you said no), 2 could not check everything, 130 interrupted.
-- **What to do**: Handle exit code 1 where a script relied on 0 after a "no", a cancel or a delete that did not happen.
-
-### Extra arguments are refused
-
-- **What changed**: An argument that a command does not take now ends the command with exit code 1 instead of a warning.
-- **What to do**: Remove the extra argument.
-
-### Options that cannot be combined are refused
-
-- **What changed**: Command lines that silently ignored one of two options now fail.
-- **What to do**: Drop the option that had no effect.
-
 ### More ignored option combinations are rejected
 
 - **What changed**: Options that the help called "Ignored with ..." are now mutually exclusive, for example `-i` with `-a`.
@@ -84,11 +330,6 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 - **What changed**: A command line that does not say what to delete, export or create is rejected before it connects.
 - **What to do**: Name the object, or use `-a`.
-
-### `-d` is the dry run on the import commands
-
-- **What changed**: `-d` no longer means `--default`: on `config import` it is the dry run, and `script import` and `server import` refuse it.
-- **What to do**: Write `--default`.
 
 ### `-f` no longer means `--force`
 
@@ -120,11 +361,6 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 - **What changed**: AI agents have their own group, `frodo aiagent`. The old commands work through 5.x.
 - **What to do**: Use `frodo aiagent`. Save saved defaults again for the new commands.
 
-### Deleting everything of a kind asks first
-
-- **What changed**: `-a`/`--all` deletes show what they would delete and ask. Without a terminal they are refused.
-- **What to do**: Add `-y` to scripts; look first with `-d`.
-
 ### `journey prune` asks first
 
 - **What changed**: It now takes `-y` and `-d`, and is refused without a terminal unless one of them is given.
@@ -142,8 +378,8 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### Some options have new names
 
-- **What changed**: The old names still work.
-- **What to do**: Nothing.
+- **What changed**: A few options got clearer names. The old names still work.
+- **What to do**: Nothing. The names are in [Renamed commands and options](#renamed-commands-and-options).
 
 ### A missing id is reported before the login
 
@@ -156,26 +392,6 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 - **What to do**: Push again any theme that an earlier push stored under `/alpha`.
 
 ## Secrets, credentials and sign-in
-
-### `frodo info` hides the tokens
-
-- **What changed**: The session token and bearer token are printed only with `--show-secrets`, also in `--json`.
-- **What to do**: Add `--show-secrets` to scripts that read a token. Without it `jq -r .bearerToken` prints `null` and exits 0.
-
-### Upper environment credentials and the master key
-
-- **What changed**: For a Cloud tenant that is UAT, staging, production or cannot be determined, the password, service account key and log API keys are not saved while the master key is a file on this computer.
-- **What to do**: Use `frodo login --browser --save`, give `FRODO_MASTER_KEY` or a key file in memory, or add `--allow-local-master-key` once.
-
-### Exports encrypt secrets
-
-- **What changed**: `export` commands write secrets as encrypted entries. They need the same `FRODO_EXPORT_KEY` or master key to import.
-- **What to do**: Move the key with the files. A script that reads a secret out of an export now finds the entry. Do not import such a file with an older frodo.
-
-### `config pull` writes variables in place of secrets
-
-- **What changed**: Where an object holds a secret, the file holds `${NAME}`.
-- **What to do**: Give each variable to the push with `-E`, `--env-file` or the environment. A push fails an object whose variable has no value.
 
 ### `config pull raw` writes variables too
 
@@ -191,11 +407,6 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 - **What changed**: `${NAME}` is not filled from `FRODO_PASSWORD`, `FRODO_SA_JWK`, `FRODO_MASTER_KEY` and the others.
 - **What to do**: Pass the value under another name, or with `-E NAME=value`.
-
-### A push never takes CI, cloud or registry credentials
-
-- **What changed**: `${NAME}` is not filled from the environment for names such as `GITHUB_TOKEN`, `NPM_TOKEN` or `AWS_SECRET_ACCESS_KEY`.
-- **What to do**: Pass it with `-E` or `--env-file`, or rename the placeholder.
 
 ### Frodo names the environment variables it used
 
@@ -226,11 +437,6 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 - **What changed**: With `--no-prompt` or `FRODO_NO_PROMPT` a command that lacks a permission fails instead of logging in as the user.
 - **What to do**: Grant the permission, or use `--credential user`.
-
-### A chosen sign-in is the only one
-
-- **What changed**: `--credential`, `--force-login-as-user`, a browser sign-in or a saved preference are no longer exchanged for another credential. A saved preference beats a service account from the environment.
-- **What to do**: Where a job needs the service account, use `--credential svcacct`.
 
 ### Secrets and write options are never saved as defaults
 
@@ -355,11 +561,6 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 - **What to do**: Check the permissions of the account that the server logs in with.
 
 ## Deletes and destructive operations
-
-### A push or import asks before it deletes list entries
-
-- **What changed**: Lists written as a whole (managed object types, `sync`, themes and others) delete what the data lacks; frodo now asks.
-- **What to do**: Look with `-d`, then add `-y` in pipelines.
 
 ### `--clean` asks first
 
@@ -557,7 +758,12 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### `realm describe` exits 1 when there is nothing to describe
 
-- **What changed**: `log key describe` also describes now.
+- **What changed**: A realm that is not there, or a realm list that cannot be read, exited 0. It now exits 1.
+- **What to do**: Treat 1 as "not found", or add `|| true`.
+
+### `log key describe` prints keys
+
+- **What changed**: In 4.x it did nothing and exited 0. It now prints the key that `-i <key-id>` names, or every key without `-i`, and exits 1 for a key that is not there.
 - **What to do**: Treat 1 as "not found".
 
 ### `conn save` fails on an unusable service account key
@@ -597,15 +803,10 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ## CI/CD: the former config-manager commands
 
-### `config-manager` is now `frodo config`
-
-- **What changed**: The old name still works.
-- **What to do**: Use `frodo config` when convenient.
-
 ### Some config commands have new names
 
-- **What changed**: The old names work and print a notice on stderr.
-- **What to do**: Use the new names.
+- **What changed**: Shorter names for some `config` commands. The old names work and print a notice on stderr.
+- **What to do**: Use the new names, listed in [Renamed commands and options](#renamed-commands-and-options).
 
 ### `oauth2-agents` is split
 
@@ -709,8 +910,8 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### Several `config` commands changed their plain form
 
-- **What changed**: `pull all` needs no `-C`; missing files are reported plainly; `push apps` fails without a `realms` folder; `push restart` asks first.
-- **What to do**: Add `-y` to `push restart`.
+- **What changed**: `config pull all` no longer needs `-C` (the config folder is then the working directory), a `push` of a missing file or folder says so in plain words, `push apps` fails without a `realms` folder, and `push restart` asks first.
+- **What to do**: Add `-y` to `push restart` in scripts. Keep no stray [config files](FRODO_IN_CI.md#config-files-of-a-pull-and-reset-presets) in the folder that `pull all` runs in.
 
 ### `push all-static` asks before replacing `sync`
 
@@ -731,8 +932,8 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### A secret label can supply a secret
 
-- **What changed**: Then no variable is written for it.
-- **What to do**: Map the labels in every target realm before pushing.
+- **What changed**: Where a secret label of the realm maps a secret (some OAuth2 clients, SAML basic authentication, journey nodes), the file gets no variable for it.
+- **What to do**: Map the label to an ESV secret in every realm you push to. See [ESVs](https://docs.pingidentity.com/pingoneaic/tenants/esvs.html).
 
 ### OAuth2 client secrets are variables named after the client
 
@@ -746,18 +947,38 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### Unreadable key sets are left out
 
-- **What changed**: A `jwkSet` that cannot be read becomes a variable.
-- **What to do**: Supply it at push.
+- **What changed**: A `jwkSet` that is not JSON, or holds a private key in another form such as PEM, is not written: the file has a variable in its place.
+- **What to do**: Give the key set as JSON text in that variable when you push.
 
-### Data fixes for `push saml -i`, `service export`, `connector delete`
+### `push saml -i` pushes only the circles of trust of its provider
 
-- **What changed**: `push saml -i` pushes only the circles of trust that name the provider.
-- **What to do**: Omit `-i` to push every circle of trust.
+- **What changed**: It pushed every circle of trust of the realm. It now pushes only the ones that list the provider.
+- **What to do**: Leave out `-i` to push every circle of trust.
 
-### Legacy mappings and escaped placeholders
+### `service export` writes the services that it can read
 
-- **What changed**: Legacy mappings are written without derived fields, and escaped placeholders follow one rule.
-- **What to do**: Quote a placeholder whose value is not one JSON value, and write `\\` to keep a backslash.
+- **What changed**: With `-a` or `-A`, one service that cannot be read no longer stops the whole export: the others are written, the failed one is named and the exit code is 1.
+- **What to do**: Handle the exit code, or use `--allow-failures`.
+
+### `connector delete -a` deletes nothing over an unsafe id
+
+- **What changed**: A list with an id that is not a plain name asks nothing, deletes nothing and exits 1.
+- **What to do**: Add `-y` to delete the other connectors.
+
+### A misspelled folder fails a push
+
+- **What changed**: A folder spelled in another case (`Realms` for `realms`) was taken for missing. The push now names both and fails.
+- **What to do**: Rename the folder.
+
+### Errors no longer repeat what you typed
+
+- **What changed**: An unknown option, command or bad value is not printed, because it can be a password.
+- **What to do**: Nothing, unless a script matches the text.
+
+### Legacy mappings are written without derived fields
+
+- **What changed**: Writes of connector mappings in the `sync` configuration (`mapping import`, `rename` and `delete`, `config import`, `config push connector-mappings`) leave out the `_id` and `syncAfter` that frodo derives for a mapping. Other entries stay as the tenant holds them.
+- **What to do**: Nothing, unless something reads those two fields from the stored configuration. For backslashes and quotes in values, see [A value inside a string is filled as string content](#a-value-inside-a-string-is-filled-as-string-content).
 
 ### `pull endpoints` leaves out IGA endpoints
 
@@ -776,7 +997,7 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### IDM placeholders are filled once
 
-- **What changed**: `\${NAME}` is not filled.
+- **What changed**: A push of an Identity Management file (such as `managed-objects`, `endpoints` or `email-provider`) fills `${NAME}` once. In a script or text file of `endpoints`, `schedules`, `managed-objects` and `terms-and-conditions`, `\${NAME}` is sent as written, backslash included.
 - **What to do**: Write `${NAME}` where it must be filled.
 
 ### Application files are written by the library
@@ -786,13 +1007,18 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### A placeholder without quotes is one JSON value
 
-- **What changed**: A file that breaks the rule fails that item.
+- **What changed**: A placeholder outside quotes must fill to exactly one JSON value. A value that adds members, and a placeholder in a member name, fail the item.
 - **What to do**: Put quotes around a placeholder whose value is text.
+
+```text
+"refreshTokenLifetime": ${LIFETIME}     // LIFETIME=600 is fine
+"description": "${DESCRIPTION}"         // text needs the quotes
+```
 
 ### `service-objects` runs on the library
 
-- **What changed**: Secrets come from placeholders.
-- **What to do**: Give secrets through `overrides` placeholders.
+- **What changed**: A secret that a pull of service objects finds, or that `overrides` puts in the config file, is a `${...}` variable in the file.
+- **What to do**: Give the value at push. To name the variable yourself, use an [`overrides` entry](FRODO_IN_CI.md#config-files-of-a-pull-and-reset-presets) that is one whole placeholder.
 
 ### SAML pull and push run on the library
 
@@ -801,13 +1027,13 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### `iga-workflows` pull and push run on the library
 
-- **What changed**: Output and text handling of `${` changed.
+- **What changed**: A `${` in a text of a workflow is written as `\${` and read back as `${`; output differs.
 - **What to do**: Nothing, unless a script matches the output.
 
 ### `authz-policies` pull and push run on the library
 
-- **What changed**: Output changed.
-- **What to do**: Give values as they are, not escaped by hand; check scripts that match output.
+- **What changed**: Output differs, and values are escaped by frodo.
+- **What to do**: Give values as they are, not escaped by hand. Check scripts that match output.
 
 ### `push telemetry -i` takes the exporter id
 
@@ -831,8 +1057,13 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### A value inside a string is filled as string content
 
-- **What changed**: An escaped value is read as escaped.
-- **What to do**: Write a backslash that must stay twice (`C:\\temp`).
+- **What changed**: A value for a placeholder inside quotes is put into the string: a quote or a line break no longer breaks the file. A value that already reads as escaped (such as `ab\"cd`) is read as escaped.
+- **What to do**: Write a backslash that must stay twice.
+
+```console
+$ frodo config push variables -E DIR='C:\temp' ...      # the tenant gets C:<tab>emp
+$ frodo config push variables -E DIR='C:\\temp' ...     # the tenant gets C:\temp
+```
 
 ### Output of several commands changed
 
@@ -881,8 +1112,8 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### An escaped `\${` is read back in every file
 
-- **What changed**: A pull's `\${` is pushed as `${`.
-- **What to do**: Nothing.
+- **What changed**: In a JSON file, a pull writes a `${` that the tenant holds as `\${`, so that it is not taken for a variable; every push turns it back into `${`. Script and text files are different, see [IDM placeholders are filled once](#idm-placeholders-are-filled-once).
+- **What to do**: Nothing. Leave the backslash in the file.
 
 ### `kba` runs on the library
 
@@ -961,10 +1192,10 @@ For scripts and pipelines check first: add `-y` where a command asks; handle the
 
 ### Selectors of nodes, roles and more match id or name
 
-- **What changed**: Also endpoints, schedules, locales and email templates.
-- **What to do**: Keep one file per `_id`, and check trees with placeholders in an `_id` or name.
+- **What changed**: A `-i` or `-n` push of nodes, endpoints, schedules, locales, internal roles and email templates finds the file by the `_id` (a role: its `name`) that the file holds, with placeholders filled in, not by the name of the file. Two files that give the same one are a failure.
+- **What to do**: Keep one file per `_id`, and check trees that hold placeholders in an `_id` or a `name`.
 
 ### Selectors of mappings, connectors and more match id or name
 
-- **What changed**: Also org privileges, remote proxies and managed objects.
-- **What to do**: Check scripts that read failure text.
+- **What changed**: The same for org privileges, secret mappings, remote proxies, connectors, connector mappings and managed objects: the library looks up the named object, and some failure messages are new.
+- **What to do**: Nothing for a tree that a pull wrote. Check scripts that read failure text.

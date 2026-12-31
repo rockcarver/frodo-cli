@@ -1019,6 +1019,18 @@ frodo mcp server start --transport http --bind-host 0.0.0.0 --port 6277 --oauth-
 
 By default (**AM as IdP**) a caller's token is verified directly against the target tenant's own `/oauth2/tokeninfo` endpoint and used as-is as the AM credential -- the caller authenticated to AM/AIC itself, and frodo just confirms the token is live before using it. Pass `--external-idp-issuer <url> --external-idp-audience <audience> --claims-config <file>` (all three together) to instead validate tokens from a third-party OIDC provider (Entra ID, Okta, etc.): the caller never touches AM directly, and a claim on the verified token (named by `claimsConfig.claimName`) is looked up in the claims-config file's `mappings` to pick which of the target's [additional service accounts](#connection-profiles) actually talks to AM on that caller's behalf. A claim matching nothing in the table is refused -- there is no default/fallback credential, and the mapping can only ever point at a named additional service account, never an admin account or the profile's own primary credential.
 
+The claims-config file is JSON: `claimName`, the claim of the token to read, and `mappings`, each a `claimValue` and the name of an additional service account (see `frodo conn service-account add`). A claim value may be listed once. A claim that is a list matches on its first value that is mapped. For example, `claims.json`:
+
+```json
+{
+  "claimName": "groups",
+  "mappings": [
+    { "claimValue": "frodo-readers", "serviceAccount": "reader" },
+    { "claimValue": "frodo-admins", "serviceAccount": "deployer" }
+  ]
+}
+```
+
 Both modes serve RFC 9728/8414 OAuth discovery documents (`/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`) so a compliant MCP client can find its authorization server on its own from a `401` alone, no manual client configuration needed on a happy path where the authorization server already supports what the client needs.
 
 That happy path assumes the authorization server supports Dynamic Client Registration (DCR) -- most don't. AM's own real DCR endpoint exists but requires an initial access token frodo/clients don't have; Entra ID has no DCR support at all. `--registered-client-id <client-id>` closes that gap: it turns this server into a lightweight, entirely stateless OAuth proxy for a single, pre-provisioned, public (no-secret, PKCE-only) client already registered directly with AM/AIC or the external IDP.
