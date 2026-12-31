@@ -19,7 +19,7 @@ You imported scripts or custom nodes, and soon after, a login or any command end
 
 - **REPORTED:** one custom node, with an example placeholder in a comment, was followed by a tenant that answered 503. It was seen once and was not reproduced. The exact trigger is **UNVERIFIED**: it is not known whether only a placeholder in running text, or one in a comment as well, stops AM.
 - **DOCUMENTED:** Ping documents a reference to an ESV that does not exist in a script as a cause of system errors, comments included ([Use ESVs in scripts](https://docs.pingidentity.com/pingoneaic/tenants/esvs-scripting.html)).
-- **DOCUMENTED:** a 503 says that the server cannot handle the request now, and it has other causes than this one ([RFC 9110, 503 Service Unavailable](https://www.rfc-editor.org/rfc/rfc9110#name-503-service-unavailable)). Do not assume this one without looking at what you changed last.
+- **DOCUMENTED:** a 503 says that the server cannot handle the request now, and it has other causes than this one ([RFC 9110, 503 Service Unavailable](https://www.rfc-editor.org/rfc/rfc9110.html#name-503-service-unavailable)). Do not assume this one without looking at what you changed last.
 
 ### What frodo cannot do while AM is down
 
