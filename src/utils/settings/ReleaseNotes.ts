@@ -21,7 +21,8 @@ export const RELEASE_NOTES_RUNS = 5;
 
 export const RELEASE_NOTES_STATE_FILE = 'ReleaseNotes.json';
 
-const DOCS = 'https://github.com/rockcarver/frodo-cli/blob/main';
+const REPOSITORY = 'https://github.com/rockcarver/frodo-cli';
+const DOCS = `${REPOSITORY}/blob/main`;
 
 /** How many texts the state file remembers. */
 const TEXTS_KEPT = 20;
@@ -52,8 +53,10 @@ export function formatReleaseNotes(version: string = pkg.version): string {
     ...lines.map((line) =>
       /^(New|Breaking): /.test(line) ? `  - ${line}` : `  ${line}`
     ),
-    `All changes: ${DOCS}/CHANGELOG.md`,
-    `Upgrading:   ${DOCS}/MIGRATION.md`,
+    `All changes:   ${DOCS}/CHANGELOG.md`,
+    `Upgrading:     ${DOCS}/MIGRATION.md`,
+    // the tags of the releases are `v<version>`
+    `Release notes: ${REPOSITORY}/releases/tag/v${version}`,
   ].join('\n');
 }
 
@@ -165,8 +168,23 @@ export function asksForReleaseNotes(argv: string[] = process.argv): boolean {
   );
 }
 
-/** Prints the release notes that were asked for. */
-export function printReleaseNotes(): void {
+/**
+ * Prints the release notes that were asked for. `--release-notes` runs nothing
+ * else, so a command or another argument beside it is refused rather than
+ * silently left out.
+ */
+export function printReleaseNotes(argv: string[] = process.argv): void {
+  const other = argv
+    .slice(2)
+    .find((arg) => !['--release-notes', '--no-prompt'].includes(arg));
+  if (other !== undefined) {
+    printMessage(
+      `error: --release-notes cannot be combined with '${other}': run 'frodo --release-notes' on its own.`,
+      'error'
+    );
+    process.exitCode = 1;
+    return;
+  }
   printMessage(formatReleaseNotes(), 'data');
 }
 

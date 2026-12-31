@@ -126,7 +126,7 @@ describe('the text of the highlights', () => {
   test.each(Object.entries(highlights))(
     '%s is short and names what is new before what breaks',
     (_release, lines) => {
-      expect(lines.length).toBeLessThanOrEqual(14);
+      expect(lines.length).toBeLessThanOrEqual(13);
       // one headline may stand first; every other line says which it is
       const items = /^(New|Breaking): /.test(lines[0]) ? lines : lines.slice(1);
       expect(items.filter((line) => !/^(New|Breaking): /.test(line))).toEqual(

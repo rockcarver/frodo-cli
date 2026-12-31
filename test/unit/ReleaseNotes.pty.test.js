@@ -165,7 +165,18 @@ suite('release notes', () => {
       expect(notes.status).toBe(0);
       expect(notes.stdout).toContain(HIGHLIGHTS);
       expect(notes.stdout).toContain('MIGRATION.md');
+      const { version: running } = JSON.parse(
+        fs.readFileSync('package.json', 'utf8')
+      );
+      expect(notes.stdout.trimEnd().split('\n').pop()).toBe(
+        `Release notes: https://github.com/rockcarver/frodo-cli/releases/tag/v${running}`
+      );
       expect(piped(['-v', '--release-notes']).stdout).toContain(HIGHLIGHTS);
+      // a command beside it is not silently left out
+      const both = piped(['--release-notes', ...COMMAND]);
+      expect(both.status).toBe(1);
+      expect(both.stdout).toBe('');
+      expect(both.stderr).toContain("cannot be combined with 'settings'");
       expect(fs.existsSync(state())).toBe(false);
     },
     TIMEOUT
