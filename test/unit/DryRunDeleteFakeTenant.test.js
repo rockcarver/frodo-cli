@@ -574,4 +574,18 @@ describe('authz set delete of a set with a policy that cannot be deleted', () =>
       }),
     60000
   );
+
+  it.each(['-i no-such', '-i no-such --allow-failures'])(
+    '%s, a set that the tenant does not hold, exits with 1 as its dry run does',
+    (flags) =>
+      useFake({ authz: AUTHZ() }, async ({ run }) => {
+        const preview = run(`authz set delete ${flags} -d`);
+        const result = run(`authz set delete ${flags}`);
+
+        expect(preview.status).toBe(1);
+        expect(result.status).toBe(1);
+        expect(result.output).not.toContain('--allow-failures was given');
+      }),
+    60000
+  );
 });

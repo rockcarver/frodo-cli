@@ -145,6 +145,8 @@ export async function deletePolicySetById(
         'fail'
       );
       printError(error);
+      // a named set that is not there is no operation that failed: the option does not forgive it
+      if ((error as FrodoError).httpStatus === 404) return false;
     }
   }
   if (allowFailures) {
