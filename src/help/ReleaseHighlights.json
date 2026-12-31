@@ -6,6 +6,7 @@
     "New: hardening throughout: upper-environment credentials, the MCP server, sign-in tokens.",
     "New: full CI/CD support: frodo config pulls, pushes and promotes configuration, one file per object, in fr-config-manager compatible format.",
     "New: Direct Configuration Control (DCC) is fully supported (cloud only): the CI/CD commands work inside a DCC session with --dcc.",
+    "New: frodo config delete --all removes configuration; --reset or config reset --all (cloud only) returns some settings to default (experimental; asks first, -d previews).",
     "New: interactive mode helps you complete incomplete commands (--no-prompt turns it off).",
     "New: aiagent, connector, feature and iga event commands.",
     "New: frodo shell is a JavaScript console, also as a web page with --web.",

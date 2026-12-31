@@ -23,7 +23,7 @@ A CLI change that uses new frodo-lib behaviour cannot be released before the lib
 
 ## Before you dispatch
 
-- A final release (`patch`, `minor`, `major`) needs its highlights in `src/help/ReleaseHighlights.json`, keyed by its version, an optional headline, then the `New:` lines before the `Breaking:` lines, about 17 short lines at most. frodo shows them to users after they update. The `Build` job fails without them.
+- A final release (`patch`, `minor`, `major`) needs its highlights in `src/help/ReleaseHighlights.json`, keyed by its version, an optional headline, then the `New:` lines before the `Breaking:` lines, about 18 short lines at most. frodo shows them to users after they update. The `Build` job fails without them.
 
 - The pipeline run for the **last commit on `main`** passed: `gh run list -R rockcarver/frodo-cli --workflow pipeline.yml --branch main --limit 3`.
 - **No release run is in progress, and nobody merges into `main` while one is.** The `Release` job commits the version and the changelog on top of the commit the run was dispatched from; a merge in between makes its push fail after the package is published (the first step of `npm-release` stops the run when `main` has moved, but not a merge during the last minutes). Check with `gh run list -R rockcarver/frodo-cli --workflow pipeline.yml --event workflow_dispatch --limit 3`, and tell everyone who can merge, other agent sessions included.
