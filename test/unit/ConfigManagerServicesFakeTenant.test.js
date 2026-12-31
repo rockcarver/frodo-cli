@@ -1473,12 +1473,77 @@ add(
   }
 );
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// a sub-realm: its folder is a path, realms/alpha/sub/services (frodo-cli#1812)
+// ---------------------------------------------------------------------------------------------------------------------------
+const subWorld = () => ({ 'alpha/sub': alphaServices() });
+const subTree = treeOf('alpha/sub', [oauth, email]);
+add(
+  {
+    id: 'services pull: a sub-realm',
+    exit: 0,
+    args: ['pull', 'services', 'alpha/sub'],
+    deploy: 'forgeops',
+    world: subWorld(),
+    unordered: true,
+  },
+  {
+    id: 'services pull: a service by its id in a sub-realm',
+    exit: 0,
+    args: ['pull', 'services', 'alpha/sub', '-i', 'oauth-oidc'],
+    deploy: 'forgeops',
+    world: subWorld(),
+    unordered: true,
+  },
+  {
+    id: 'services push: a sub-realm',
+    exit: 0,
+    args: ['push', 'services', 'alpha/sub'],
+    deploy: 'forgeops',
+    world: subWorld(),
+    files: subTree,
+  },
+  {
+    id: 'services push: a service by its id in a sub-realm',
+    exit: 0,
+    args: ['push', 'services', 'alpha/sub', '-i', 'oauth-oidc'],
+    deploy: 'forgeops',
+    world: subWorld(),
+    files: subTree,
+  },
+  {
+    id: 'services push: two files of a sub-realm hold one id',
+    exit: 1,
+    args: ['push', 'services', 'alpha/sub', '-i', 'email'],
+    deploy: 'forgeops',
+    world: subWorld(),
+    files: {
+      ...subTree,
+      'realms/alpha/sub/services/copy.json':
+        subTree['realms/alpha/sub/services/email.json'],
+    },
+  },
+  {
+    id: 'services push: a service with the name of its folder of services',
+    exit: 0,
+    args: ['push', 'services', 'alpha'],
+    files: treeOf('alpha', [
+      service('services', {
+        nextDescendents: [descendent('services', 'T', { a: 1 })],
+      }),
+    ]),
+  }
+);
+
 defineTypeTable(
   'config pull and push of services against a fake tenant',
   SCENARIOS,
   (scenario, forgeops) => {
     const world = scenario.world ?? defaultWorld();
-    const realms = forgeops ? ['/', ...REALMS] : REALMS;
+    const named = Object.keys(world).filter(
+      (realm) => realm !== '/' && realm.includes('/')
+    );
+    const realms = [...(forgeops ? ['/'] : []), ...REALMS, ...named];
     return {
       realms,
       realmServices: { realms: world },
