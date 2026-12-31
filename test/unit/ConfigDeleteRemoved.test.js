@@ -170,11 +170,11 @@ describe('frodo config delete is the delete of the whole configuration and nothi
     ).toEqual([]);
   });
 
-  test('the help of config does not list delete (the command is hidden until the baseline of platform defaults exists), and still lists the other verbs', () => {
+  test('the help of config lists delete as experimental, and the other verbs', () => {
     const { status, stdout } = run(['config', '-h']);
 
     expect(status).toBe(0);
-    expect(stdout).not.toMatch(/^\s+delete\s/m);
+    expect(stdout).toMatch(/^\s+delete\s+\[Experimental\]/m);
     for (const verb of [
       'export',
       'import',
@@ -186,7 +186,7 @@ describe('frodo config delete is the delete of the whole configuration and nothi
     ]) {
       expect(stdout).toMatch(new RegExp(`^\\s+${verb}\\s`, 'm'));
     }
-    expect(stdout).not.toMatch(/pull, push, delete/);
+    expect(stdout).not.toMatch(/^\s+preset\s/m);
   });
 
   test.each(

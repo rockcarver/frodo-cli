@@ -5,8 +5,8 @@ exports[`CLI help interface for 'config' should be expected english 1`] = `
 
 Manage configuration: export and import it as JSON, pull, push, migrate and
 promote it as one file per object for CI/CD pipelines (format compatible with
-fr-config-manager), or reset the settings to their default. (formerly:
-config-manager)
+fr-config-manager), delete it, or reset the settings to their default.
+(formerly: config-manager)
 
 Options:
   -h, --help        Help
@@ -19,6 +19,14 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
+  delete            [Experimental] Delete the whole configuration of a tenant:
+                    every realm except the root realm, and the configuration of
+                    the tenant itself (--all is required). The values of the ESV
+                    secrets are left in place unless --include secrets is given,
+                    and the log exporters unless --include telemetry is given.
+                    An ESV that something left in place still uses is kept. With
+                    --reset the settings types that have a verified default are
+                    returned to it.
   export            Export the full configuration as JSON.
   import            Import the full configuration from JSON.
   migrate           Move a config-manager tree to a newer layout.
