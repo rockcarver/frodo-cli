@@ -270,8 +270,10 @@ jobs:
         with:
           release-type: ${{ steps.release-type.outputs.value }}
 
-      # frodo tells its users what a new release brought (src/utils/settings/ReleaseNotes.ts),
-      # so a final release is not built without the text. A prerelease passes.
+      # frodo tells its users what a new release brought (src/utils/settings/ReleaseNotes.ts).
+      # The highlights of src/help/ReleaseHighlights.json are a hand-curated, optional bonus on
+      # top of that, never a requirement: this step only notices a final release with none, and
+      # never fails the build over it.
       - name: Check the release highlights
         run: node tools/check-release-highlights.mjs "${{ steps.version-bump.outputs.newVersion }}"
 
@@ -749,14 +751,6 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           llm-api-key: ${{ secrets.OPENAI_API_KEY }}
-          # gpt-4o cannot hold the entries of a long prerelease cycle (128k tokens) and writes very
-          # short notes for a final release.
-          model: gpt-4.1
-          prompt-extra: |
-            When this is a full (stable) release, the rule about concise notes does not apply: write
-            complete and detailed notes, long rather than short. Keep every user-visible change of the
-            whole prerelease cycle. Put security changes and CI/CD support first, and list every
-            breaking change with what the user has to do.
           changelog-path: CHANGELOG.md
           since: last-release
           target-user-type: user
