@@ -661,13 +661,17 @@ function mitigationLabel(mitigation: MitigationLevel, levels: boolean): string {
 }
 
 /**
- * The strategy of the mitigation of level 1 of a check, the level that every call uses unless it asks for another,
- * or a dash for a check that has no mitigation at that level.
+ * The strategy of a check or a finding as a whole: `assisted` when any of its levels, the hard stop included, is
+ * assisted, else that of the first level; `undefined` when there is no level. Each level shows its own where the
+ * levels are listed.
  */
-function levelOneStrategy(mitigations: SecurityMitigationEntry[]): string {
+function overallStrategy(
+  mitigations: Array<Pick<SecurityMitigationPlan, 'strategy'>>
+): SecurityMitigationPlan['strategy'] | undefined {
   return (
-    mitigations.find((mitigation) => mitigation.level === 1)?.strategy ?? '-'
-  );
+    mitigations.find((mitigation) => mitigation.strategy === 'assisted') ??
+    mitigations[0]
+  )?.strategy;
 }
 
 function formatRisk(risk: SecurityRisk, label: string): string {
@@ -1766,14 +1770,14 @@ function riskText(
 }
 
 /**
- * The row `Mitigation` of the block: how the first level of the mitigation is done, `manual` or `assisted`, of a check
- * or of the plans of a finding, which are both listed from the lowest level. None when there is no level.
+ * The row `Mitigation` of the block: `assisted` when any level of the mitigation is, else `manual`, of a check or of
+ * the plans of a finding. None when there is no level.
  */
 function strategyRows(
   mitigations: Array<Pick<SecurityMitigationPlan, 'strategy'>>
 ): Rows {
-  const [first] = mitigations;
-  return first ? [['Mitigation', first.strategy]] : [];
+  const strategy = overallStrategy(mitigations);
+  return strategy ? [['Mitigation', strategy]] : [];
 }
 
 /** The row `Component` of a finding or a check that belongs to no realm; none for Access Management. */
@@ -2629,7 +2633,7 @@ export async function listSecurityChecks(
         check.risk,
         next ? `${next.risk} from ${next.on}` : '-',
         check.origin ?? 'frodo',
-        levelOneStrategy(check.mitigation),
+        overallStrategy(check.mitigation) ?? '-',
         check.requires.lib,
       ]);
     }
