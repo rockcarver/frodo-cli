@@ -48,7 +48,7 @@ Do this late, and again after any later merge that touches docs or text: a last 
 
 ## 4. Release highlights
 
-- [ ] Add the entry for `X.0.0` to `src/help/ReleaseHighlights.json`: an optional headline, the `New:` lines, then the `Breaking:` lines, about 13 short lines at most. The `Build` job fails a final release without it (`tools/check-release-highlights.mjs`); a prerelease passes.
+- [ ] Add the entry for `X.0.0` to `src/help/ReleaseHighlights.json`: an optional headline, the `New:` lines, then the `Breaking:` lines, about 13 short lines at most. Highlights are optional and never block a release: the `Build` job only notices a final release with none (`tools/check-release-highlights.mjs`); a major is worth writing them for.
 - [ ] Check each line against the previous major. "New" is not a command the old major already had. The breaking lines cover what changes a script's result without an error. A qualifier such as "experimental" sits next to everything it applies to.
 - [ ] The text is compiled into the release. **[maintainer]** approves it before the final release; afterwards it changes only with another release.
 

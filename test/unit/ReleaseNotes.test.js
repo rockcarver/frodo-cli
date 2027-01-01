@@ -38,6 +38,10 @@ describe('the notice of a new release', () => {
     process.env.FRODO_CONFIG_PATH = folder;
     delete process.env.CI;
     delete process.env.FRODO_NO_RELEASE_NOTES;
+    // Pin to the one real curated entry: these tests must pass no matter
+    // what the live package.json version happens to be (CI bumps it on
+    // every build), not only when it coincides with a covered release.
+    process.env.FRODO_TEST_RELEASE_VERSION = '5.0.0';
   });
 
   afterEach(() => {
@@ -141,7 +145,9 @@ describe('the text of the highlights', () => {
     ['5.0.0', 0],
     ['v5.0.0', 0],
     ['99.0.0-1', 0],
-    ['99.0.0', 1],
+    // a final release with no highlights is only noticed, never failed:
+    // they are optional, never a requirement.
+    ['99.0.0', 0],
     ['', 1],
   ])('the release check of %j exits %i', (version, status) => {
     const result = cp.spawnSync(process.execPath, [
