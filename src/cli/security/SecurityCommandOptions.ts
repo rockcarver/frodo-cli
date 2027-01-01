@@ -59,10 +59,8 @@ export const levelOption = (): Option =>
   markNeverSaved(
     new Option(
       '--level <level>',
-      'The level of the mitigation, for every finding of the run. For a journey check, level 1 makes the journey inner tree only, and the last level is its hard stop, which disables it. The hard stop is chosen with the word hard-stop and never with its number, and only for findings that -i names.'
-    )
-      .choices(SECURITY_LEVEL_CHOICES)
-      .default('1')
+      'The level of the mitigation, for every finding of the run. For a journey check, level 1 makes the journey inner tree only, and the level hard-stop disables it: it is a hard stop, is chosen by that name and never by a number, and only for findings that -i names. Without --level a finding with one level has that one, and a finding with several is asked about on a terminal and refused elsewhere.'
+    ).choices(SECURITY_LEVEL_CHOICES)
   );
 
 /**

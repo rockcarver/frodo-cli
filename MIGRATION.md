@@ -15,6 +15,11 @@ listed here, is decided by
 
 ### From 4.x
 
+**Changed: `frodo security mitigate` no longer takes level 1 for you, and names the hard stop `hard-stop`**. `frodo security` is an experimental feature. This changes 5.0.0.
+
+- **What changed**: without `--level`, a finding with one level has that one. A finding with several levels is asked about on a terminal, with no level preselected; without a terminal, or with `-y`, it is refused with the command for each level, where 5.0.0 applied level 1. `-a` without `--level` also leaves every finding with several levels as it is. Headings and lists that said `hard stop` say `hard-stop`, and `describe` prints a `Run:` command under each `assisted` level.
+- **What to change**: a script that calls `security mitigate -i <id> -y` for a finding with several levels adds `--level 1`.
+
 **Breaking change: `frodo info` prints the session token and the bearer token only with `--show-secrets`** ([a secret is shown only where it was asked for](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0035-a-secret-is-shown-only-where-it-was-asked-for.md)).
 
 - **What changed**: 4.x and earlier 5.0.0 prereleases printed them on every run: below the table, and as `sessionToken` and `bearerToken` in `--json` and `-s, --script-friendly`. Without the option no form of the output holds them now. The other rows and members, and the exit codes, are unchanged. The option is never saved as a default.

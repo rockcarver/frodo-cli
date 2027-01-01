@@ -2063,3 +2063,21 @@ describe('a table', () => {
     expect(() => render(table(['A'], [unreadable, proxy]))).not.toThrow();
   });
 });
+
+describe('the lines of a section of rows', () => {
+  const command =
+    'frodo security mitigate -i SEC-ATH-0123ABCD --level 1 matrix';
+  const part = (lines) => ({ section: 'S', rows: [['a', 'b']], lines });
+
+  it('are printed under the rows and are never wrapped, whatever the width', () => {
+    const out = renderDocument([part([`Run: ${command}`])], { width: 20 });
+    expect(out.split('\n')).toContain(`  Run: ${command}`);
+  });
+
+  it('cannot move the cursor, and a value that is no list of lines adds nothing', () => {
+    expect(renderDocument([part(['a\u001b[2Jb'])])).not.toContain('\u001b[2J');
+    const plain = renderDocument([part([])]);
+    for (const lines of [undefined, null, 'text', 5, {}])
+      expect(renderDocument([part(lines)])).toBe(plain);
+  });
+});

@@ -48,6 +48,8 @@ import {
   connectionAlias,
   findInRealm,
   labelledLine,
+  levelName,
+  mitigateCommand,
   namedRealm,
   overRealms,
   printRunNotes,
@@ -75,8 +77,19 @@ export interface MitigateOptions extends Omit<SecurityOptions, 'findingId'> {
   findingIds?: string[];
   /** `-a`: every finding that the command can change. */
   all?: boolean;
-  /** The level that was asked for. When none was, it is level 1, and `-a` changes no journey. */
+  /**
+   * The level that was asked for. When none was: a finding with one level has that one, a finding with several is
+   * asked about (`pickLevel`) or refused, and `-a` changes no journey and no finding with several levels.
+   */
   level?: MitigationLevelChoice;
+  /** The host as the command line gave it, for the commands that are printed. */
+  connection?: string;
+  /** Whether a person can be asked; when it is false, nothing is asked. */
+  interactive?: boolean;
+  /** Asks for one of the levels of a finding; undefined when the person chose none. */
+  pickLevel?: PickLevel;
+  /** Says why a change that nobody can be asked about is refused. */
+  refuseUnconfirmed?: () => void;
   /** The `--param` texts, each `<check>.<name>=<value>`. */
   param?: string[];
   /** The journal file. */
@@ -86,6 +99,12 @@ export interface MitigateOptions extends Omit<SecurityOptions, 'findingId'> {
   yes?: boolean;
   confirm: ConfirmChange;
 }
+
+/** How a person is asked for a level: the command file brings the picker. */
+export type PickLevel = (
+  message: string,
+  levels: { value: MitigationLevelChoice; name: string; summary: string }[]
+) => Promise<MitigationLevelChoice | undefined>;
 
 export interface RevertOptions {
   findingIds?: string[];
@@ -165,10 +184,16 @@ const isOfLevel = (
 ): boolean =>
   isHardStop(choice) ? !!mitigation.hardStop : mitigation.level === choice;
 
-const levelName = (mitigation: {
+/** A level as `--level` takes it. */
+const choiceOf = (mitigation: {
   level: number;
   hardStop?: boolean;
-}): string => (mitigation.hardStop ? 'hard stop' : String(mitigation.level));
+}): MitigationLevelChoice =>
+  mitigation.hardStop ? 'hard-stop' : mitigation.level;
+
+/** A level in a sentence: its name, and for `hard-stop` what it is. */
+const levelPhrase = (choice: MitigationLevelChoice): string =>
+  isHardStop(choice) ? 'level hard-stop (a hard stop)' : `level ${choice}`;
 
 /** The values of `--param` as the library takes them, each checked against the checks that are loaded. */
 function parameters(
@@ -363,7 +388,7 @@ async function selectAll(
   };
   if (!writable.length) {
     printMessage(
-      `Frodo can make no change of ${isHardStop(level) ? 'the hard stop' : `level ${level}`} on this deployment today. security describe -i <finding-id> shows how a finding is mitigated by hand.`,
+      `Frodo can make no change of ${levelPhrase(level)} on this deployment today. security describe -i <finding-id> shows how a finding is mitigated by hand.`,
       'info'
     );
     return nothing;
@@ -427,18 +452,30 @@ async function selectAll(
     for (const finding of report.findings) {
       if (finding.status === 'acknowledged')
         selection.left.push({ finding, reason: 'accepted in the baseline' });
-      else if (
-        !finding.mitigation.some(
-          (plan) => automatic(plan) && plan.steps.length > 0
-        )
-      )
-        selection.left.push({ finding, reason: 'no automatic change' });
-      else if (listedOnly.has(finding.check))
-        selection.left.push({
-          finding,
-          reason: `-a changes the journey '${printable(finding.subject.id)}' only with --level: give --level 1, or -i ${finding.id}`,
-        });
-      else selection.findings.push(finding);
+      else {
+        // without --level, a finding with several levels is not one that -a may choose for the person
+        const several =
+          options.level === undefined && finding.mitigation.length > 1;
+        const applies = (plan: SecurityMitigationPlan) =>
+          (several ? plan.strategy !== 'manual' : automatic(plan)) &&
+          plan.steps.length > 0;
+        const named = several
+          ? `has several levels (${levelsText(finding.mitigation)})`
+          : '';
+        if (!finding.mitigation.some(applies))
+          selection.left.push({ finding, reason: 'no automatic change' });
+        else if (listedOnly.has(finding.check))
+          selection.left.push({
+            finding,
+            reason: `${named ? `it ${named}, and ` : ''}-a changes the journey '${printable(finding.subject.id)}' only with --level: give --level, or -i ${finding.id}`,
+          });
+        else if (several)
+          selection.left.push({
+            finding,
+            reason: `it ${named}: -a needs --level for it, or -i ${finding.id}`,
+          });
+        else selection.findings.push(finding);
+      }
     }
   }
   if (run.failed) {
@@ -459,10 +496,23 @@ interface Planned {
   plan?: SecurityWritePlan;
   /**
    * `ready`: the library would write it now; `gone`: nothing is left to do; `cannot`: frodo makes no such change, so
-   * no plan of it is shown and nothing is asked; anything else: it is not done.
+   * no plan of it is shown and nothing is asked; `no-level`: several levels and nobody to ask for one; `declined`: the
+   * person chose none; `unasked`: nothing is asked in this run; anything else: it is not done.
    */
-  outcome: 'ready' | 'gone' | 'cannot' | 'not-done' | 'unreadable';
+  outcome:
+    | 'ready'
+    | 'gone'
+    | 'cannot'
+    | 'no-level'
+    | 'declined'
+    | 'unasked'
+    | 'not-done'
+    | 'unreadable';
   reason?: string;
+  /** The level that this finding is planned and applied at. */
+  level?: MitigationLevelChoice;
+  /** The level was picked from the list. */
+  picked?: boolean;
 }
 
 /** What is said of a change that frodo cannot make, and where the steps to make it by hand are. */
@@ -473,9 +523,7 @@ function cannotChange(
   const which =
     finding.mitigation.length === 1
       ? 'this change'
-      : mitigation.hardStop
-        ? 'the hard stop'
-        : `the change of level ${mitigation.level}`;
+      : `the change of ${levelPhrase(choiceOf(mitigation))}`;
   return {
     finding,
     outcome: 'cannot',
@@ -573,8 +621,86 @@ async function planFinding(
   };
 }
 
-const levelsText = (levels: SecurityMitigationLevel[]): string =>
-  levels.map(levelName).join(', ');
+const levelsText = (
+  levels: Pick<SecurityMitigationLevel, 'level' | 'hardStop'>[]
+): string => levels.map(levelName).join(', ');
+
+/** The level of a finding that a run is for, or why it has none. */
+async function chooseLevel(
+  finding: SecurityComparedFinding,
+  options: MitigateOptions,
+  unasked: boolean
+): Promise<Planned | { level: MitigationLevelChoice; picked: boolean }> {
+  if (options.level !== undefined || options.all)
+    return { level: options.level ?? 1, picked: false };
+  const plans = finding.mitigation;
+  const canAsk =
+    !options.yes && options.interactive !== false && !!options.pickLevel;
+  // a single level needs no picker; a hard stop is still never taken without a question or its name
+  if (plans.length < 2 && (!plans[0]?.hardStop || canAsk))
+    return { level: plans[0] ? choiceOf(plans[0]) : 1, picked: false };
+  if (!canAsk)
+    return {
+      finding,
+      outcome: 'no-level',
+      reason: `The finding has the levels ${levelsText(plans)}: give --level, or run on a terminal and pick one`,
+    };
+  if (unasked) return { finding, outcome: 'unasked' };
+  const level = await options.pickLevel(
+    `Which level for finding ${finding.id} (${printable(finding.check)}, realm ${realmLabel(finding.realm)})?`,
+    plans.map((plan) => ({
+      value: choiceOf(plan),
+      name: `${levelName(plan)}  (${plan.strategy}${plan.hardStop ? ', a hard stop' : ''})`,
+      summary: `${levelName(plan)}: ${printable(plan.summary)}`,
+    }))
+  );
+  return level === undefined
+    ? { finding, outcome: 'declined' }
+    : { level, picked: true };
+}
+
+/** The command for each level that frodo can apply, and where the other levels are shown. */
+function levelCommands(
+  finding: SecurityComparedFinding,
+  connection: string | undefined
+): string {
+  const lines = finding.mitigation
+    .filter((plan) => plan.strategy !== 'manual')
+    .map((plan) => `  ${mitigateCommand(finding.id, plan, connection)}`);
+  const manual = finding.mitigation.filter(
+    (plan) => plan.strategy === 'manual'
+  );
+  if (manual.length)
+    lines.push(
+      `  Done by hand (level ${levelsText(manual)}): security describe -i ${finding.id} shows how.`
+    );
+  if (manual.length < finding.mitigation.length)
+    lines.push('Without a terminal, add -y, or -d to only look.');
+  return [`Levels of ${finding.id}:`, ...lines].join('\n');
+}
+
+/** What a person who picked a manual level is shown: what it changes and how to do it by hand. */
+function printManualLevel(
+  finding: SecurityComparedFinding,
+  level: MitigationLevelChoice
+): void {
+  const plan = finding.mitigation.find((item) => isOfLevel(item, level));
+  if (plan?.strategy !== 'manual') return;
+  const rows: [string, unknown][] = [['Summary', plan.summary]];
+  if (plan.steps.length)
+    rows.push([
+      'Steps',
+      plan.steps.map((step) => labelledLine(step.op, stepText(step))),
+    ]);
+  rows.push(...routeRows(plan.manual, finding));
+  printDocument(
+    [
+      { heading: `${finding.id} ${printable(finding.title)}` },
+      { section: `By hand: ${levelPhrase(level)}`, rows },
+    ],
+    { maxDepth: 0 }
+  );
+}
 
 /** What a person is shown of one plan before they are asked about it: the report of the library, never its raw writes. */
 function planParts({ finding, plan }: Planned): DocumentPart[] {
@@ -723,23 +849,42 @@ export async function mitigateSecurityFindings(
         `Left as it is: ${finding.id} (${finding.check}), realm ${realmLabel(finding.realm)}: ${reason}.`,
         'info'
       );
+    // a question about a list that is known to be incomplete is not asked, the one for a level included
+    const asks = !options.dryRun && !options.yes;
+    const noPick = asks && selection.incomplete;
     const planned: Planned[] = [];
-    for (const finding of selection.findings)
-      planned.push(
-        await planFinding(
+    for (const finding of selection.findings) {
+      const chosen = await chooseLevel(finding, options, noPick);
+      if ('outcome' in chosen) {
+        planned.push(chosen);
+        continue;
+      }
+      planned.push({
+        ...(await planFinding(
           finding,
-          options,
+          { ...options, level: chosen.level },
           local,
           params,
           structuredClone(journal.journal)
-        )
-      );
+        )),
+        level: chosen.level,
+        picked: chosen.picked,
+      });
+    }
+    // nobody can be asked about what would be written: refused, as the command refuses it before a login otherwise
+    if (
+      asks &&
+      options.interactive === false &&
+      planned.some((item) => item.outcome === 'ready')
+    ) {
+      options.refuseUnconfirmed?.();
+      return false;
+    }
     const incomplete =
       selection.incomplete ||
       planned.some((item) => item.outcome === 'unreadable');
     // a question about a list that is known to be incomplete is not asked
     // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0069-a-dry-run-gives-the-exit-code-of-the-run-it-previews-and-a-plan-never-asks-over-a-list-it-could-not-complete.md)
-    const asks = !options.dryRun && !options.yes;
     const run = new OperationRun({
       unit: 'finding',
       allowFailures: options.allowFailures,
@@ -751,6 +896,22 @@ export async function mitigateSecurityFindings(
     const approved: Planned[] = [];
     let declined = false;
     for (const item of planned) {
+      if (item.outcome === 'unasked') continue;
+      if (item.outcome === 'declined') {
+        printMessage(
+          `Not approved: ${item.finding.id} is left as it is.`,
+          'warn'
+        );
+        declined = true;
+        continue;
+      }
+      if (item.outcome === 'no-level') {
+        printMessage(`${item.finding.id}: ${item.reason}.`, 'error');
+        printMessage(levelCommands(item.finding, options.connection), 'info');
+        run.recordFailure(item.finding.id, item.reason);
+        continue;
+      }
+      if (item.picked) printManualLevel(item.finding, item.level);
       if (item.outcome === 'cannot') {
         printMessage(`${item.finding.id}: ${item.reason}`, 'error');
         run.recordFailure(item.finding.id, item.reason);
@@ -802,7 +963,7 @@ export async function mitigateSecurityFindings(
         const levels = item.plan?.levels;
         if (
           levels?.length &&
-          !levels.some((level) => isOfLevel(level, options.level ?? 1))
+          !levels.some((level) => isOfLevel(level, item.level ?? 1))
         )
           printMessage(
             `Levels of this finding: ${levelsText(levels)}.`,
@@ -824,7 +985,7 @@ export async function mitigateSecurityFindings(
       if (
         options.yes ||
         (await options.confirm({
-          what: `apply ${hardStop ? 'the hard stop' : 'this change'} for finding ${item.finding.id} to ${targetOf(item.finding.realm)}`,
+          what: `apply ${hardStop ? levelPhrase('hard-stop') : 'this change'} for finding ${item.finding.id} to ${targetOf(item.finding.realm)}`,
           declined: `Not approved: ${item.finding.id} is left as it is.`,
         }))
       )
@@ -841,9 +1002,12 @@ export async function mitigateSecurityFindings(
     }
     const written: SecurityJournalEntry[] = [];
     let stopped = false;
-    // one call for each realm, as the library takes it: a run id for each, which is what revert is given
-    for (const realm of new Set(approved.map((item) => item.finding.realm))) {
-      const group = approved.filter((item) => item.finding.realm === realm);
+    // one call for each realm and level, as the library takes them: a run id for each, which is what revert is given
+    const groupOf = (item: Planned) =>
+      JSON.stringify([item.finding.realm, item.level]);
+    for (const key of new Set(approved.map(groupOf))) {
+      const group = approved.filter((item) => groupOf(item) === key);
+      const { realm } = group[0].finding;
       if (stopped) {
         for (const item of group) {
           printMessage(`${item.finding.id}: not tried`, 'error');
@@ -854,7 +1018,12 @@ export async function mitigateSecurityFindings(
       const results = await frodo.security.mitigate.apply(
         group.map((item) => item.finding),
         {
-          ...writeSettings(options, local, params, realm),
+          ...writeSettings(
+            { ...options, level: group[0].level },
+            local,
+            params,
+            realm
+          ),
           approvals: group.map((item) => ({
             findingId: item.finding.id,
             writesDigest: item.plan.writesDigest,

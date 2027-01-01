@@ -76,6 +76,8 @@ export type EscapableSelectConfig<Value> = {
   message: string;
   choices: EscapableSelectChoice<Value>[];
   default?: Value;
+  /** `false` puts the cursor on no choice: Enter does nothing until one is chosen. */
+  preselect?: boolean;
   pageSize?: number;
   /**
    * Lines inside the panel above the list, wrapped to the frame. They stay
@@ -221,10 +223,11 @@ const escapableSelectImpl = createPrompt(
       }
       if (lastQueryRef.current === query) return;
       lastQueryRef.current = query;
-      setActive(0);
+      setActive(config.preselect === false && query === '' ? -1 : 0);
     }, [query]);
 
     const defaultIndex = useMemo(() => {
+      if (config.preselect === false) return -1;
       if (!('default' in config)) return 0;
       const index = choices.findIndex(
         (choice) => choice.value === config.default
