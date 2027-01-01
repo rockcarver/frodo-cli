@@ -1,3 +1,4 @@
+import cp from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -19,6 +20,7 @@ import {
   describeSecurityFinding,
   diffSecurityBaseline,
   listSecurityChecks,
+  mitigateCommand,
   scanSecurity,
   statusSecurityChecks,
   updateSecurityBaseline,
@@ -579,10 +581,12 @@ describe('describe prints the plan of every level of a finding', () => {
     const output = await describeFirstFinding();
     expect(mitigationTitles(output)).toEqual([
       'Mitigation (level 1)',
-      'Mitigation (hard stop)',
+      'Mitigation (level hard-stop)',
     ]);
     // the plan of the library of the check also has its manual route: not what this test asks
-    expect(sectionRows(output, 'Mitigation (hard stop)').slice(0, 3)).toEqual([
+    expect(
+      sectionRows(output, 'Mitigation (level hard-stop)').slice(0, 3)
+    ).toEqual([
       ['Summary', ['Summary of the hard stop.']],
       ['Mitigation', ['manual']],
       ['Preconditions', [`confirm: ${sentence}`]],
@@ -602,7 +606,7 @@ describe('describe prints the plan of every level of a finding', () => {
       'Mitigation',
       ['manual'],
     ]);
-    expect(sectionRows(output, 'Mitigation (hard stop)')[1]).toEqual([
+    expect(sectionRows(output, 'Mitigation (level hard-stop)')[1]).toEqual([
       'Mitigation',
       ['assisted'],
     ]);
@@ -642,8 +646,8 @@ describe('describe prints the plan of every level of a finding', () => {
       },
     ]);
     const output = await describeFirstFinding();
-    expect(mitigationTitles(output)).toEqual(['Mitigation (hard stop)']);
-    expect(sectionRows(output, 'Mitigation (hard stop)')[0]).toEqual([
+    expect(mitigationTitles(output)).toEqual(['Mitigation (level hard-stop)']);
+    expect(sectionRows(output, 'Mitigation (level hard-stop)')[0]).toEqual([
       'Summary',
       ['Summary of the hard stop.'],
     ]);
@@ -837,7 +841,7 @@ describe('a check that lists levels', () => {
           [
             'Mitigation (level 1)',
             'Mitigation (level 2)',
-            'Mitigation (hard stop)',
+            'Mitigation (level hard-stop)',
           ].map((title) => sectionRows(output, title)[1])
         ).toEqual(strategies.map((strategy) => ['Mitigation', [strategy]]));
       } finally {
@@ -881,7 +885,7 @@ describe('a check that lists levels', () => {
     expect(rowAfter(stdout(), 'Risk')).toEqual(['Mitigation', ['manual']]);
     expect(mitigationTitles(stdout())).toEqual([
       'Mitigation (level 2)',
-      'Mitigation (hard stop)',
+      'Mitigation (level hard-stop)',
     ]);
   });
 
@@ -894,7 +898,7 @@ describe('a check that lists levels', () => {
     expect(mitigationTitles(output)).toEqual([
       'Mitigation (level 1)',
       'Mitigation (level 2)',
-      'Mitigation (hard stop)',
+      'Mitigation (level hard-stop)',
     ]);
     expect(sectionRows(output, 'Mitigation (level 1)')).toEqual([
       ['Summary', ['Review the lockout setting.']],
@@ -907,7 +911,7 @@ describe('a check that lists levels', () => {
       ['Preconditions', ['confirm: Ask the owner of the realm.']],
       ['Via REST', ['PUT the realm authentication settings']],
     ]);
-    expect(sectionRows(output, 'Mitigation (hard stop)')).toEqual([
+    expect(sectionRows(output, 'Mitigation (level hard-stop)')).toEqual([
       ['Summary', ['Stop the use of the setting.']],
       ['Mitigation', ['manual']],
       ['Preconditions', ['traffic: Do it outside office hours.']],
@@ -1005,7 +1009,7 @@ describe('a check that lists levels', () => {
     expect(mitigationTitles(output)).toEqual([
       'Mitigation (level 1)',
       'Mitigation (level 2)',
-      'Mitigation (hard stop)',
+      'Mitigation (level hard-stop)',
     ]);
     expect(sectionRows(output, 'Mitigation (level 1)')[0]).toEqual([
       'Summary',
@@ -1015,15 +1019,16 @@ describe('a check that lists levels', () => {
       'Summary',
       ['Turn the lockout on.'],
     ]);
-    expect(sectionRows(output, 'Mitigation (hard stop)')[0]).toEqual([
+    expect(sectionRows(output, 'Mitigation (level hard-stop)')[0]).toEqual([
       'Summary',
       ['Stop the use of the setting.'],
     ]);
     expect(output).not.toContain('level 3');
     // printed as the library gives it, among the preconditions of the level
-    const preconditions = sectionRows(output, 'Mitigation (hard stop)').find(
-      ([label]) => label === 'Preconditions'
-    );
+    const preconditions = sectionRows(
+      output,
+      'Mitigation (level hard-stop)'
+    ).find(([label]) => label === 'Preconditions');
     expect(preconditions[1]).toEqual([
       `confirm: ${sentence}`,
       'traffic: Do it outside office hours.',
@@ -2853,7 +2858,7 @@ describe('what describe prints is one document', () => {
     'Preconditions │confirm: Ask the owner of the realm.',
     'Via REST      │PUT the realm authentication settings',
     '',
-    'Mitigation (hard stop)',
+    'Mitigation (level hard-stop)',
     'Summary       │Stop the use of the setting.',
     'Mitigation    │manual',
     'Preconditions │confirm: Stand-in for the sentence of the library.',
@@ -2905,7 +2910,7 @@ describe('what describe prints is one document', () => {
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
-    'Mitigation (hard stop)',
+    'Mitigation (level hard-stop)',
     'Summary             │Stop the use of the setting.',
     'Mitigation          │manual',
     'Preconditions       │traffic: Do it outside office hours.',
@@ -2942,7 +2947,7 @@ describe('what describe prints is one document', () => {
     'Preconditions       │confirm: Ask the owner of the realm.',
     'Via REST            │PUT the realm authentication settings',
     '',
-    'Mitigation (hard stop)',
+    'Mitigation (level hard-stop)',
     'Summary             │Stop the use of the setting.',
     'Mitigation          │manual',
     'Preconditions       │traffic: Do it outside office hours.',
@@ -5469,6 +5474,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     '              │out with failed attempts. Decide whether a duration lockout fits',
     '              │better.',
     'In the console│Realm > Authentication > Settings > Account Lockout',
+    '  Run: frodo security mitigate -i SEC-ATH-5A9D4C1D --level 1',
     '',
     'Guides',
     '  Advanced Identity Cloud — Account lockout',
@@ -5511,6 +5517,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     '              │confirm: Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether',
     '              │a duration lockout fits better.',
     'In the console│Realm > Authentication > Settings > Account Lockout',
+    '  Run: frodo security mitigate -i SEC-ATH-5A9D4C1D --level 1',
     '',
     'Guides',
     '  Advanced Identity Cloud — Account lockout',
@@ -5545,6 +5552,7 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     '              │confirm: A revert turns lockout off again. With persistent lockout (lockout duration 0), accounts that were locked in the meantime stay inactive until an administrator reactivates each of them; with a lockout duration, they unlock when it ends.',
     '              │confirm: Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether a duration lockout fits better.',
     'In the console│Realm > Authentication > Settings > Account Lockout',
+    '  Run: frodo security mitigate -i SEC-ATH-5A9D4C1D --level 1',
     '',
     'Guides',
     '  Advanced Identity Cloud — Account lockout',
@@ -7076,4 +7084,52 @@ describe('the summary of a scan prints the path of a CRITICAL journey finding', 
       expect(summary).not.toMatch(RAW);
     });
   });
+});
+
+describe('the command that a level is applied with', () => {
+  const id = 'SEC-JRN-0123ABCD';
+  const command = (host, mitigation = { level: 1 }) =>
+    mitigateCommand(id, mitigation, host);
+  const base = `frodo security mitigate -i ${id} --level 1`;
+
+  test('names the id, the level and the host as given, and hard-stop by its name', () => {
+    expect(command('matrix')).toBe(`${base} matrix`);
+    expect(command(undefined)).toBe(base);
+    expect(command('matrix', { level: 3, hardStop: true })).toBe(
+      `frodo security mitigate -i ${id} --level hard-stop matrix`
+    );
+  });
+
+  test('leaves the user info of a host out', () => {
+    expect(command('https://someone:a-secret@example.com/am')).toBe(
+      `${base} https://example.com/am`
+    );
+  });
+
+  test.each([
+    'two words',
+    "it's",
+    '$(touch pwned)',
+    '`id`',
+    'a;b|c&d',
+    '=ls',
+    '~root',
+    '*?[x]',
+    '#1',
+  ])('quotes %j so that a shell reads it back as it is', (host) => {
+    const typed = command(host).slice(`${base} `.length);
+    const read = cp.spawnSync('sh', ['-c', `printf %s ${typed}`], {
+      cwd: work,
+      encoding: 'utf8',
+    });
+    expect(read.stdout).toBe(host);
+    expect(readdirSync(work)).not.toContain('pwned');
+  });
+
+  test.each(['-d', 'a\nb', 'a\u001b[2Jb', 'a\u202eb', 'a\u2028b'])(
+    'puts a placeholder for %j, which cannot be typed back or reads as an option',
+    (host) => {
+      expect(command(host)).toBe(`${base} <connection>`);
+    }
+  );
 });

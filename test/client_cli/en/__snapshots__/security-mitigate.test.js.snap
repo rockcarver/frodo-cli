@@ -21,11 +21,15 @@ shows the commands that create and map it, with no plan and no question; -a
 leaves such a finding as it is, which is no failure. For a finding of a journey
 check (journey.*), level 1 makes the journey inner tree only, so that it can no
 longer be started by its name (a journey that no journey calls can then not be
-started at all), and the hard stop disables it. Level 2 of the journey checks
-(no session) and every other change are manual: mitigate says that frodo cannot
-make them, asks nothing about them, and security describe -i <finding-id> shows
-how you make them by hand. With -a a journey is changed only when --level is
-given: without it the journey findings are listed and left as they are.
+started at all), and level hard-stop, a hard stop, disables it. Level 2 of the
+journey checks (no session) and every other change are manual: mitigate says
+that frodo cannot make them, asks nothing about them, and security describe -i
+<finding-id> shows how you make them by hand. Without --level, a finding with
+one level has that one; a finding with several is asked about on a terminal,
+with no level preselected, and refused without a terminal or with -y, with the
+command for each level. With -a a journey, and any finding with several levels,
+is changed only when --level is given: without it those findings are listed and
+left as they are.
 
 Without a realm, the findings of every realm are looked at; with a realm, only
 those of that one.
@@ -88,12 +92,13 @@ Options:
                              used with -a.
   --level <level>            The level of the mitigation, for every finding of
                              the run. For a journey check, level 1 makes the
-                             journey inner tree only, and the last level is its
-                             hard stop, which disables it. The hard stop is
-                             chosen with the word hard-stop and never with its
-                             number, and only for findings that -i names.
-                             (choices: "1", "2", "3", "4", "5", "hard-stop",
-                             default: "1")
+                             journey inner tree only, and the level hard-stop
+                             disables it: it is a hard stop, is chosen by that
+                             name and never by a number, and only for findings
+                             that -i names. Without --level a finding with one
+                             level has that one, and a finding with several is
+                             asked about on a terminal and refused elsewhere.
+                             (choices: "1", "2", "3", "4", "5", "hard-stop")
   --no-custom-layer-warning  Silence only run-level custom-layer warnings.
   --param <assignment>       Set a parameter of a mitigation, as
                              <check>.<name>=<value>, within the bounds of the

@@ -12,6 +12,7 @@
  * | `{ block: rows }`                           | label and value rows                                 |
  * | `{ section: title, rows \| text \| items }` | a blank line, a heading line, then rows, a paragraph |
  * |                                             | or a plain list                                      |
+ * |                                             | `rows` may be followed by `lines`, never wrapped     |
  * | `{ section: title, table }`                 | a blank line, a heading line, then a table of        |
  * |                                             | columns in a box, or a list when it does not fit     |
  *
@@ -112,9 +113,12 @@ export type DocumentPart =
   | ({ block: PropertyRows } & Without<
       'heading' | 'section' | 'rows' | 'text' | 'items' | 'table'
     >)
-  | ({ section: string; rows: PropertyRows } & Without<
-      'heading' | 'block' | 'text' | 'items' | 'table'
-    >)
+  | ({
+      section: string;
+      rows: PropertyRows;
+      /** Lines under the rows that are never wrapped, whatever the width: a command that is copied and run. */
+      lines?: readonly string[];
+    } & Without<'heading' | 'block' | 'text' | 'items' | 'table'>)
   | ({ section: string; text: string } & Without<
       'heading' | 'block' | 'rows' | 'items' | 'table'
     >)
@@ -802,6 +806,8 @@ interface Prepared {
   text?: string[];
   items?: string[][];
   table?: Table;
+  /** Printed under the rows as they are, never wrapped. */
+  lines?: string[];
 }
 
 /** The lines of each item of a list; an item of nothing but blanks is left out. */
@@ -838,8 +844,11 @@ function prepare(parts: unknown, context: Context): Prepared[] {
       const table = readOwn(part, 'table');
       if (rows !== undefined) {
         const found = rowsOfPart(rows, context);
+        const given = readOwn(part, 'lines');
+        const lines =
+          classify(given) === 'list' ? linesOfItems(given).flat() : [];
         if (found.length > 0)
-          prepared.push({ sort: 'section', title, rows: found });
+          prepared.push({ sort: 'section', title, rows: found, lines });
       } else if (typeof text === 'string') {
         const lines = withoutOuterBlankLines(linesOfText(text));
         if (lines.length > 0) {
@@ -1016,6 +1025,7 @@ export function renderDocument(
     }
     if (part.sort === 'section') pushAll(out, titleLines(part.title ?? ''));
     if (part.rows) pushAll(out, drawRows(part.rows, labelWidth, width, paint));
+    if (part.lines) pushAll(out, indented(part.lines));
     const room =
       usable === undefined ? undefined : Math.max(1, usable - INDENT);
     if (part.text) pushAll(out, indented(wrapText(part.text, room)));

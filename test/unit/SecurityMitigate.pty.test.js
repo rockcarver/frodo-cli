@@ -25,6 +25,67 @@ const FLAG = 'authenticationTreeCookieHttpOnly';
 const APPLY = 'Apply this change for finding';
 const PUT_BACK = 'Put back the change for finding';
 
+const SUCCESS = '70e691a5-1e33-4ac3-a356-e7b6d60d92e0';
+const COLLECTOR = '00000001-0000-4000-8000-000000000000';
+
+/** A journey that takes a username and ends in success: a session for whoever typed the name. */
+const USERNAME_ONLY = {
+  trees: [
+    {
+      _id: 'Sample',
+      enabled: true,
+      entryNodeId: COLLECTOR,
+      nodes: {
+        [COLLECTOR]: {
+          nodeType: 'ValidatedUsernameNode',
+          displayName: 'Platform Username',
+          connections: { outcome: SUCCESS },
+        },
+      },
+      staticNodes: {},
+    },
+  ],
+  nodes: [
+    {
+      _id: COLLECTOR,
+      _type: { _id: 'ValidatedUsernameNode' },
+    },
+  ],
+};
+
+const CALLER = '00000002-0000-4000-8000-000000000000';
+const FAILURE = 'e301438c-0bd0-429c-ab0c-66126501069a';
+
+/** The same journey, which another one evaluates as its inner journey: it can be made inner tree only (level 1). */
+const EVALUATED = {
+  trees: [
+    USERNAME_ONLY.trees[0],
+    {
+      _id: 'Caller',
+      enabled: true,
+      entryNodeId: CALLER,
+      nodes: {
+        [CALLER]: {
+          nodeType: 'InnerTreeEvaluatorNode',
+          displayName: 'Inner Tree Evaluator',
+          connections: { true: SUCCESS, false: FAILURE },
+        },
+      },
+      staticNodes: {},
+    },
+  ],
+  nodes: [
+    ...USERNAME_ONLY.nodes,
+    {
+      _id: CALLER,
+      _type: { _id: 'InnerTreeEvaluatorNode' },
+      tree: 'Sample',
+    },
+  ],
+};
+
+const PICK = 'Which level for finding';
+
 const waitFor = (regex) => ({ type: 'wait_plain', regex, timeoutMs: 60000 });
 const settle = { type: 'sleep', ms: 500 };
 /** Waits for the n-th question of a run, by a text that only it has, and answers it. */
@@ -417,6 +478,104 @@ suite('security mitigate and security revert ask before each change', () => {
       expect(result.plainOutput).not.toContain(APPLY);
       expect(writes()).toEqual([]);
       expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  /** A tenant with the journey of a finding that has three levels, and the id of that finding. */
+  async function journeyFinding() {
+    await tenant({
+      realms: ['alpha'],
+      journeyStore: { alpha: EVALUATED },
+    });
+    const listed = await run('mitigate', ['-a', '-d'], []);
+    const [, id] = listed.plainOutput.match(
+      /Left as it is: (SEC-\S+) \(journey\.session-not-gated\)/
+    );
+    return id;
+  }
+
+  const press = (name) => [{ type: 'key', name }, settle];
+
+  test(
+    'a finding with several levels is asked about with no level preselected: Enter chooses nothing, Escape takes none',
+    async () => {
+      const id = await journeyFinding();
+      const result = await run(
+        'mitigate',
+        ['-i', id],
+        [waitFor(PICK), settle, ...press('enter'), ...press('escape')]
+      );
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain(`Not approved: ${id}`);
+      expect(result.plainOutput).not.toContain(APPLY);
+      expect(result.plainOutput).not.toContain('What names the journey');
+      expect(writes()).toEqual([]);
+      expect(journals()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a manual level that is picked shows its steps, and nothing is written',
+    async () => {
+      const id = await journeyFinding();
+      const result = await run(
+        'mitigate',
+        ['-i', id],
+        [
+          waitFor(PICK),
+          settle,
+          ...press('down'),
+          ...press('down'),
+          ...press('enter'),
+        ]
+      );
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain('By hand: level 2');
+      expect(result.plainOutput).toContain('noSession: false -> true');
+      expect(result.plainOutput).toContain(
+        'frodo cannot make the change of level 2'
+      );
+      expect(writes()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'the level that is picked is the one that is planned',
+    async () => {
+      const id = await journeyFinding();
+      const result = await run(
+        'mitigate',
+        ['-i', id],
+        [waitFor(PICK), settle, ...press('down'), ...press('enter')]
+      );
+      // this fake does not answer what names a journey, so the plan of level 1 is refused with that
+      expect(result.plainOutput).toContain(
+        `${id}: What names the journey could not be read`
+      );
+      expect(writes()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a finding with one level is asked about without a picker',
+    async () => {
+      await tenant({ realms: ['alpha'] });
+      const listed = await run('mitigate', ['-a', '-y'], []);
+      expect(listed.exitCode).toBe(0);
+      const file = path.join(home, '.frodo/security-scan', journals()[0]);
+      const [entry] = JSON.parse(fs.readFileSync(file, 'utf8')).journal.entries;
+      await run('revert', ['-i', entry.findingId, '-y'], []);
+      const result = await run(
+        'mitigate',
+        ['-i', entry.findingId],
+        answer(APPLY, 'n')
+      );
+      expect(result.plainOutput).not.toContain(PICK);
+      expect(result.plainOutput).toContain(APPLY);
     },
     TIMEOUT
   );
