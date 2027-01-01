@@ -22,13 +22,15 @@ leaves such a finding as it is, which is no failure. For a finding of a journey
 check (journey.*), level 1 makes the journey inner tree only, so that it can no
 longer be started by its name (a journey that no journey calls can then not be
 started at all), and level hard-stop, a hard stop, disables it. Level 2 of the
-journey checks (no session) and every other change are manual: mitigate says
-that frodo cannot make them, asks nothing about them, and security describe -i
-<finding-id> shows how you make them by hand. Without --level, a finding with
-one level has that one; a finding with several is asked about on a terminal,
-with no level preselected, and refused without a terminal or with -y, with the
-command for each level. With -a a journey, and any finding with several levels,
-is changed only when --level is given: without it those findings are listed and
+journey checks makes the journey create no session when it ends in success (a
+journey that evaluates it still gives one); it needs frodo-lib 5.0.1 or newer
+and is manual before that. Every other change is manual: mitigate says that
+frodo cannot make it, asks nothing about it, and security describe -i
+<finding-id> shows how you make it by hand. Without --level, a finding with one
+level has that one; a finding with several is asked about on a terminal, with no
+level preselected, and refused without a terminal or with -y, with the command
+for each level. With -a a journey, and any finding with several levels, is
+changed only when --level is given: without it those findings are listed and
 left as they are.
 
 Without a realm, the findings of every realm are looked at; with a realm, only
