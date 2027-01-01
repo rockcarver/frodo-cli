@@ -539,8 +539,8 @@ describe('describe prints the plan of every level of a finding', () => {
       'Mitigation (level 1)',
       'Mitigation (level 2)',
     ]);
-    // the block shows the first level, each level says its own
-    expect(rowAfter(output, 'Risk')).toEqual(['Mitigation', ['manual']]);
+    // the block says `assisted` because one level is, and each level says its own
+    expect(rowAfter(output, 'Risk')).toEqual(['Mitigation', ['assisted']]);
     expect(sectionRows(output, 'Mitigation (level 1)').slice(0, 2)).toEqual([
       ['Summary', ['Summary of level one.']],
       ['Mitigation', ['manual']],
@@ -589,6 +589,23 @@ describe('describe prints the plan of every level of a finding', () => {
     ]);
     expect(output).not.toContain('level 3');
     expect(output).not.toContain('Level 3');
+  });
+
+  test('the block says assisted when the hard stop alone is assisted, and each level still says its own', async () => {
+    withPlans((plan) => [
+      { ...plan, level: 2, strategy: 'manual', steps: [] },
+      { ...plan, level: 3, hardStop: true, strategy: 'assisted', steps: [] },
+    ]);
+    const output = await describeFirstFinding();
+    expect(rowAfter(output, 'Risk')).toEqual(['Mitigation', ['assisted']]);
+    expect(sectionRows(output, 'Mitigation (level 2)')[1]).toEqual([
+      'Mitigation',
+      ['manual'],
+    ]);
+    expect(sectionRows(output, 'Mitigation (hard stop)')[1]).toEqual([
+      'Mitigation',
+      ['assisted'],
+    ]);
   });
 
   test('a single plan of a level above 1 says its level: it is not the default level', async () => {
@@ -769,22 +786,67 @@ describe('a check that lists levels', () => {
     customLayerWarning: false,
   });
 
-  test('check list shows the strategy of level 1 in its Mitigation column', async () => {
-    await expect(
-      listSecurityChecks({ ...levelsOptions(), long: true })
-    ).resolves.toBe(true);
-    expect(stdout()).toContain('Mitigation');
-    expect(stdout()).not.toContain('Strategy');
-    const row = stdout()
-      .split('\n')
-      .find((line) => line.includes('acme.lockout-levels'));
-    expect(row).toBeDefined();
-    // level 1 is manual, level 2 is assisted: the column shows the first, not the last or both
-    expect(row).toContain('manual');
-    expect(row).not.toContain('assisted');
-  });
+  /** The library loads the levels of the check with these strategies, in the order of the levels. */
+  const withStrategies = (strategies) => {
+    const load = frodo.security.checks.load;
+    return jest
+      .spyOn(frodo.security.checks, 'load')
+      .mockImplementation((loadOptions) => {
+        const loaded = load(loadOptions);
+        return {
+          ...loaded,
+          checks: loaded.checks.map((check) =>
+            check.id === 'acme.lockout-levels'
+              ? {
+                  ...check,
+                  mitigation: check.mitigation.map((entry, index) => ({
+                    ...entry,
+                    strategy: strategies[index],
+                  })),
+                }
+              : check
+          ),
+        };
+      });
+  };
 
-  test('check list shows a dash for a check that has no mitigation at level 1', async () => {
+  test.each([
+    [['manual', 'manual', 'manual'], 'manual'],
+    [['manual', 'assisted', 'manual'], 'assisted'],
+    [['manual', 'manual', 'assisted'], 'assisted'],
+  ])(
+    'with the strategies %j of its levels, check list and check describe say %s, and each level its own',
+    async (strategies, overall) => {
+      const spy = withStrategies(strategies);
+      try {
+        await expect(
+          listSecurityChecks({ ...levelsOptions(), long: true })
+        ).resolves.toBe(true);
+        expect(stdout()).not.toContain('Strategy');
+        const row = stdout()
+          .split('\n')
+          .find((line) => line.includes('acme.lockout-levels'));
+        expect(row).toMatch(new RegExp(`│${overall}\\s*│`));
+        logSpy.mockClear();
+        await expect(
+          describeSecurityCheck('acme.lockout-levels', levelsOptions())
+        ).resolves.toBe(true);
+        const output = stdout();
+        expect(rowAfter(output, 'Risk')).toEqual(['Mitigation', [overall]]);
+        expect(
+          [
+            'Mitigation (level 1)',
+            'Mitigation (level 2)',
+            'Mitigation (hard stop)',
+          ].map((title) => sectionRows(output, title)[1])
+        ).toEqual(strategies.map((strategy) => ['Mitigation', [strategy]]));
+      } finally {
+        spy.mockRestore();
+      }
+    }
+  );
+
+  test('check list shows the strategy of the levels of a check that has no level 1', async () => {
     const layerFile = writeLevelsLayer();
     const layer = JSON.parse(readFileSync(layerFile, 'utf8'));
     layer.checks[0].mitigation = layer.checks[0].mitigation.slice(1);
@@ -801,12 +863,10 @@ describe('a check that lists levels', () => {
       .split('\n')
       .find((line) => line.includes('acme.lockout-levels'));
     expect(row).toBeDefined();
-    expect(row).not.toContain('assisted');
-    expect(row).not.toContain('manual');
-    expect(row).toMatch(/│-\s+│/);
+    expect(row).toMatch(/│manual\s*│/);
   });
 
-  test('check describe names in its block the first level of a check that has no level 1', async () => {
+  test('check describe has its block row for a check that has no level 1', async () => {
     const layerFile = writeLevelsLayer();
     const layer = JSON.parse(readFileSync(layerFile, 'utf8'));
     layer.checks[0].mitigation = layer.checks[0].mitigation.slice(1);
