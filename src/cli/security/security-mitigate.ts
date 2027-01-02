@@ -4,7 +4,9 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import { mitigateSecurityFindings } from '../../ops/SecurityMitigateOps';
 import { checkProceed, confirmProceed } from '../../utils/BulkDeleteGuard';
 import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
+import { pickLevel } from '../../utils/interactive/LevelPicker';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
+import { canPrompt } from '../../utils/interactive/PromptGateState';
 import { DRY_RUN_CHANGE_HELP } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import { printMessage } from '../../utils/terminal/Console';
@@ -22,7 +24,7 @@ const DESCRIPTION =
   'Change the tenant so that findings go away. Each change is shown and asked about before it is made, is written only when the tenant still holds what was shown, and is recorded in a journal. The changes are made after the last question is answered.';
 
 const WHAT_CAN_CHANGE =
-  'Frodo can make these changes today, each on a Cloud tenant that accepts direct changes. It makes the sign-in cookie of a realm HttpOnly (check authn.tree-cookie-not-httponly), turns account lockout on (check authn.lockout-disabled), requires PKCE (check oauth2.pkce-not-enforced) and signs access tokens with HS256 instead of an algorithm that a quantum computer can break (check oauth2.access-token-signing-quantum-vulnerable). HS256 is applied only when the realm has an ESV secret of its own, with the encoding base64hmac and not used in placeholders, mapped to the secret label am.services.oauth2.stateless.signing.HMAC; without one mitigate says so and shows the commands that create and map it, with no plan and no question; -a leaves such a finding as it is, which is no failure. For a finding of a journey check (journey.*), level 1 makes the journey inner tree only, so that it can no longer be started by its name, and the hard stop disables it. Level 2 of the journey checks (no session) and every other change are manual: mitigate says that frodo cannot make them, asks nothing about them, and security describe -i <finding-id> shows how you make them by hand. With -a a journey is changed only when --level is given: without it the journey findings are listed and left as they are.';
+  'Frodo can make these changes today, each on a Cloud tenant that accepts direct changes. It makes the sign-in cookie of a realm HttpOnly (check authn.tree-cookie-not-httponly), turns account lockout on (check authn.lockout-disabled), requires PKCE (check oauth2.pkce-not-enforced) and signs access tokens with HS256 instead of an algorithm that a quantum computer can break (check oauth2.access-token-signing-quantum-vulnerable). HS256 is applied only when the realm has an ESV secret of its own, with the encoding base64hmac and not used in placeholders, mapped to the secret label am.services.oauth2.stateless.signing.HMAC; without one mitigate says so and shows the commands that create and map it, with no plan and no question; -a leaves such a finding as it is, which is no failure. For a finding of a journey check (journey.*), level 1 makes the journey inner tree only, so that it can no longer be started by its name (a journey that no journey calls can then not be started at all), and level hard-stop, a hard stop, disables it. Level 2 of the journey checks makes the journey create no session when it ends in success (a journey that evaluates it still gives one); it needs frodo-lib 5.0.1 or newer and is manual before that. Every other change is manual: mitigate says that frodo cannot make it, asks nothing about it, and security describe -i <finding-id> shows how you make it by hand. Without --level, a finding with one level has that one; a finding with several is asked about on a terminal, with no level preselected, and refused without a terminal or with -y, with the command for each level. With -a a journey, and any finding with several levels, is changed only when --level is given: without it those findings are listed and left as they are. Even with --level 1, -a leaves a journey.session-not-gated-no-subject finding of a journey that no journey calls as it is, since taking it would leave that journey unstartable by name until the change is reverted, with no caller left to start it at all; -i <finding-id> --level 1 still takes it, after the usual question.';
 
 const EXIT_CODES =
   'Exit code 0: every selected change was made, or there was none to make. Exit code 1: something was not made, was refused or was not approved. With --allow-failures the failures that the run lists do not set the exit code. A dry run cannot foresee a write that the platform refuses.';
@@ -119,7 +121,7 @@ export default function setup() {
         ) +
         `  Show what would be changed, the journeys that frodo can make inner tree only included:\n` +
         c.command(`  $ frodo security mitigate -a --level 1 -d ${s.connId}\n`) +
-        `  Show the hard stop of a journey finding:\n` +
+        `  Show level hard-stop of a journey finding:\n` +
         c.command(
           `  $ frodo security mitigate -i ${s.securityFindingId} --level hard-stop -d ${s.connId}\n`
         ) +
@@ -140,27 +142,33 @@ export default function setup() {
       // a hard stop disables: it is applied to a finding that a person named, never to whatever a run finds
       if (options.all && options.level === 'hard-stop') {
         printMessage(
-          'The hard stop is not applied with -a: name each finding with -i.',
+          'Level hard-stop is not applied with -a: it is a hard stop, so name each finding with -i.',
           'error'
         );
         process.exitCode = 1;
         return;
       }
-      if (
-        !checkProceed({
+      const proceed = () =>
+        checkProceed({
           what: 'mitigate security findings',
           yes: options.yes,
           dryRun: options.dryRun,
-        }) ||
+        });
+      // -i without --level: what is refused, and the commands to type, is only known after the findings are read
+      if (
+        ((options.all || options.level !== undefined) && !proceed()) ||
         !(await getTokens()) ||
         !(await mitigateSecurityFindings({
           ...options,
           findingIds: [options.findingId ?? []].flat(),
-          // the default level is not a choice of the person: -a changes a journey only when the level was given
           level:
-            command.getOptionValueSource('level') === 'default'
+            options.level === undefined
               ? undefined
               : levelOfOption(options.level),
+          connection: host,
+          interactive: canPrompt(),
+          pickLevel,
+          refuseUnconfirmed: proceed,
           realm: realmOfRun(command, realm),
           allowFailures: options.allowFailures,
           confirm: (question) => confirmProceed(question),

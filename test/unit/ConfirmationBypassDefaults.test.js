@@ -414,6 +414,8 @@ const NOT_A_BYPASS = {
   '--no-use-in-placeholders': 'a secret property',
   '--full':
     'locks, runs and unlocks in one command; the question about encrypted secrets is still asked',
+  '--level <level>':
+    'names the mitigation level, which is input and no consent: the change is still asked about, and it is never saved',
   '--realm-only': 'narrows what a delete visits',
   '--skipped': 'a display switch',
   '-a, --all':

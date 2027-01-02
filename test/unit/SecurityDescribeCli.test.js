@@ -344,7 +344,7 @@ suite('frodo security describe, through the CLI against a fake tenant', () => {
       // no journey calls this one, so the library offers no inner tree only: the other two levels, each with its heading
       expect(lines.filter((line) => line.startsWith('Mitigation ('))).toEqual([
         'Mitigation (level 2)',
-        'Mitigation (hard stop)',
+        'Mitigation (level hard-stop)',
       ]);
       expect(result.stdout).not.toMatch(/Journey path|otherPaths|morePaths/);
     },

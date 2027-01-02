@@ -109,6 +109,38 @@ const EVALUATED = {
   ],
 };
 
+const SUCCESS_URL_NODE = '00000003-0000-4000-8000-000000000000';
+
+/**
+ * A journey that reaches Success through a node the analysis knows is neither a gate nor an identity source, and
+ * that nothing calls: `journey.session-not-gated-no-subject`, whose own applicability already requires zero callers,
+ * so every finding of this check is a zero-caller one (unlike `journey.session-not-gated`, which `EVALUATED` also
+ * triggers, but with an identity-naming node, so it is never a finding of this check).
+ */
+const NO_SUBJECT = {
+  trees: [
+    {
+      _id: 'Sample',
+      enabled: true,
+      entryNodeId: SUCCESS_URL_NODE,
+      nodes: {
+        [SUCCESS_URL_NODE]: {
+          nodeType: 'SetSuccessUrlNode',
+          displayName: 'Set success URL',
+          connections: { outcome: SUCCESS },
+        },
+      },
+      staticNodes: {},
+    },
+  ],
+  nodes: [
+    {
+      _id: SUCCESS_URL_NODE,
+      _type: { _id: 'SetSuccessUrlNode' },
+    },
+  ],
+};
+
 suite('security mitigate and security revert against a fake tenant', () => {
   let home;
   let work;
@@ -529,7 +561,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
           options: { journeyStore: { alpha: EVALUATED } },
         });
         const id = (await findingIds(fake))['journey.session-not-gated'];
-        const left = `Left as it is: ${id} (journey.session-not-gated), realm /alpha: -a changes the journey 'Sample' only with --level: give --level 1, or -i ${id}.`;
+        const left = `Left as it is: ${id} (journey.session-not-gated), realm /alpha: it has several levels (1, 2, hard-stop), and -a changes the journey 'Sample' only with --level: give --level, or -i ${id}.`;
 
         const dry = await frodo('mitigate', fake, ['-a', '-d']);
         expect(dry.stderr).toContain(left);
@@ -550,7 +582,37 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
-      '--level 1 with -a, and -i without a level, take the journey finding',
+      'without --level a finding with several levels is refused without a terminal, with a command for each level that runs as written',
+      async () => {
+        const fake = await tenant({
+          options: { journeyStore: { alpha: EVALUATED } },
+        });
+        const id = (await findingIds(fake))['journey.session-not-gated'];
+        const command = (level) =>
+          `frodo security mitigate -i ${id} --level ${level} ${fake.host}`;
+
+        for (const args of [['-y'], ['-d'], []]) {
+          const result = await frodo('mitigate', fake, ['-i', id, ...args]);
+          expect(result.code).toBe(1);
+          expect(result.stderr).toContain(
+            'The finding has the levels 1, 2, hard-stop: give --level'
+          );
+          expect(result.stderr).toContain(`  ${command(1)}\n`);
+          expect(result.stderr).toContain(`  ${command('hard-stop')}\n`);
+          expect(result.stderr).not.toContain(command(2));
+        }
+        const described = await frodo('describe', fake, ['-i', id]);
+        expect(described.stdout).toContain(`  Run: ${command(1)}\n`);
+        expect(described.stdout).toContain(`  Run: ${command('hard-stop')}\n`);
+        expect(described.stdout).not.toContain(command(2));
+        expect(described.stdout).toContain('Mitigation (level hard-stop)');
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      '--level 1 takes the journey finding, with -a and with -i',
       async () => {
         const fake = await tenant({
           options: { journeyStore: { alpha: EVALUATED } },
@@ -559,7 +621,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
 
         for (const selection of [
           ['-a', '--level', '1'],
-          ['-i', id],
+          ['-i', id, '--level', '1'],
         ]) {
           const result = await frodo('mitigate', fake, [...selection, '-d']);
           // this fake does not answer what names a journey, so the change is refused: why is said, and no plan
@@ -569,6 +631,60 @@ suite('security mitigate and security revert against a fake tenant', () => {
           expect(result.stdout).not.toContain('innerTreeOnly');
           expect(result.stderr).not.toContain('only with --level');
         }
+        expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      '-a --level 1 leaves a journey with no callers to -i, since level 1 would leave it unstartable by name until it is reverted',
+      async () => {
+        const fake = await tenant({
+          options: { journeyStore: { alpha: NO_SUBJECT } },
+        });
+        const id = (await findingIds(fake))[
+          'journey.session-not-gated-no-subject'
+        ];
+        const left = `Left as it is: ${id} (journey.session-not-gated-no-subject), realm /alpha: the journey 'Sample' has no callers: level 1 would leave it unstartable by name until it is reverted, so -a leaves it to -i ${id}.`;
+
+        const dry = await frodo('mitigate', fake, ['-a', '--level', '1', '-d']);
+        expect(dry.stderr).toContain(left);
+        expect(dry.stdout).not.toContain('innerTreeOnly');
+        expect(dry.code).toBe(0);
+        expect(fake.writes()).toEqual([]);
+
+        const run = await frodo('mitigate', fake, ['-a', '--level', '1', '-y']);
+        expect(run.stderr).toContain(left);
+        expect(run.code).toBe(0);
+        // the one write is that of the cookie flag, never the journey
+        expect(fake.writes().map((write) => write.url)).toEqual([
+          expect.stringContaining('/realm-config/authentication'),
+        ]);
+        expect(fake.writes()[0].url).not.toContain('authenticationtrees');
+      },
+      TIMEOUT
+    );
+
+    test(
+      '-a --level 1 does not leave a journey that has a caller to -i: it is planned, like -i gives it',
+      async () => {
+        const fake = await tenant({
+          options: { journeyStore: { alpha: EVALUATED } },
+        });
+        const id = (await findingIds(fake))['journey.session-not-gated'];
+        const result = await frodo('mitigate', fake, [
+          '-a',
+          '--level',
+          '1',
+          '-d',
+        ]);
+        // 'Caller' itself has no callers and is left to -i under the new guard, but 'Sample' has one (Caller): it is
+        // not left as it is, and reaches a plan, refused here for the unrelated reason that this fake does not
+        // answer what names a journey
+        expect(result.stderr).not.toContain(`Left as it is: ${id}`);
+        expect(result.stderr).toContain(
+          `${id}: What names the journey could not be read, so nothing is changed`
+        );
         expect(fake.writes()).toEqual([]);
       },
       TIMEOUT
@@ -591,7 +707,13 @@ suite('security mitigate and security revert against a fake tenant', () => {
           },
         });
         const id = (await findingIds(fake))['journey.session-not-gated'];
-        const result = await frodo('mitigate', fake, ['-i', id, ...args]);
+        const result = await frodo('mitigate', fake, [
+          '-i',
+          id,
+          '--level',
+          '1',
+          ...args,
+        ]);
         expect(result.code).toBe(1);
         expect(result.stderr).toContain(
           `${id}: Something that is not a journey needs this journey`
@@ -647,7 +769,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
         const id = ids['journey.session-not-gated'];
         for (const [level, which] of [
           ['2', 'the change of level 2'],
-          ['hard-stop', 'the hard stop'],
+          ['hard-stop', 'the change of level hard-stop (a hard stop)'],
         ]) {
           const result = await frodo('mitigate', fake, [
             '-i',
@@ -660,13 +782,13 @@ suite('security mitigate and security revert against a fake tenant', () => {
           expect(result.stderr).toContain(`frodo cannot make ${which}`);
           expect(result.stdout).not.toContain('Before you approve');
         }
-        // no journey calls this one, so it has no level 1, and no higher level is taken in its place
+        // no journey calls this one, and this library lists no level 1 for it: several levels, so none is taken
         const first = await frodo('mitigate', fake, ['-i', id, '-y']);
         expect(first.code).toBe(1);
         expect(first.stderr).toContain(
-          'This check has no mitigation at this level'
+          'The finding has the levels 2, hard-stop: give --level'
         );
-        expect(first.stderr).toContain('Levels of this finding: 2, hard stop.');
+        expect(first.stderr).toContain('Done by hand (level 2, hard-stop)');
         expect(fake.writes()).toEqual([]);
         expect(journalPath()).toBeUndefined();
       },
@@ -912,7 +1034,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
           ]);
           expect(result.code).toBe(1);
           expect(result.stderr).toContain(
-            'The hard stop is not applied with -a'
+            'Level hard-stop is not applied with -a'
           );
         }
         expect(fake.requests()).toEqual([]);

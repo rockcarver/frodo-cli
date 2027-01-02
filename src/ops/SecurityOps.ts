@@ -76,6 +76,8 @@ export interface SecurityOptions extends SecurityCatalogueOptions {
   checks?: string[];
   families?: string[];
   findingId?: string;
+  /** The host as the command line gave it, for a command that is printed to be typed. */
+  connection?: string;
   failOn?: SecurityRisk;
   risk?: SecurityRisk;
   strictCatalogue?: boolean;
@@ -650,24 +652,58 @@ function showsLevels(mitigations: MitigationLevel[]): boolean {
 }
 
 /**
- * The label of one mitigation. The hard stop of a check is called by its word and has no number here: it is asked
- * for by its word and never by its number, and the library refuses a number that names it.
+ * What `--level` takes for a mitigation: its number, or `hard-stop`. The hard stop is a level that keeps this name
+ * whatever the other levels of its check are, and is asked for by it and never by a number.
  */
-function mitigationLabel(mitigation: MitigationLevel, levels: boolean): string {
-  if (!levels) return 'Mitigation';
-  return mitigation.hardStop
-    ? 'Mitigation (hard stop)'
-    : `Mitigation (level ${mitigation.level})`;
+export function levelName(mitigation: {
+  level: number;
+  hardStop?: boolean;
+}): string {
+  return mitigation.hardStop ? 'hard-stop' : String(mitigation.level);
+}
+
+/** The host as it was given, ready to be typed again: without user info, quoted where a shell would read it. */
+function typedConnection(host: string): string {
+  const shown = removeUserInfo(host);
+  // a text that cannot be typed back, or that would be read as an option, is left for the person to put in
+  if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(shown) || shown.startsWith('-'))
+    return '<connection>';
+  return /^[A-Za-z0-9_./:@%+-]+$/.test(shown)
+    ? shown
+    : `'${shown.replace(/'/g, `'\\''`)}'`;
 }
 
 /**
- * The strategy of the mitigation of level 1 of a check, the level that every call uses unless it asks for another,
- * or a dash for a check that has no mitigation at that level.
+ * The command that applies one level of the mitigation of a finding. It holds the id, the level and the host as it
+ * was given, and nothing else of the command line: no realm (`mitigate` looks at every realm), no user and no secret.
  */
-function levelOneStrategy(mitigations: SecurityMitigationEntry[]): string {
+export function mitigateCommand(
+  findingId: string,
+  mitigation: { level: number; hardStop?: boolean },
+  connection?: string
+): string {
+  const host = connection ? ` ${typedConnection(connection)}` : '';
+  return `frodo security mitigate -i ${findingId} --level ${levelName(mitigation)}${host}`;
+}
+
+/** The label of one mitigation: its level, as `--level` takes it. */
+function mitigationLabel(mitigation: MitigationLevel, levels: boolean): string {
+  if (!levels) return 'Mitigation';
+  return `Mitigation (level ${levelName(mitigation)})`;
+}
+
+/**
+ * The strategy of a check or a finding as a whole: `assisted` when any of its levels, the hard stop included, is
+ * assisted, else that of the first level; `undefined` when there is no level. Each level shows its own where the
+ * levels are listed.
+ */
+function overallStrategy(
+  mitigations: Array<Pick<SecurityMitigationPlan, 'strategy'>>
+): SecurityMitigationPlan['strategy'] | undefined {
   return (
-    mitigations.find((mitigation) => mitigation.level === 1)?.strategy ?? '-'
-  );
+    mitigations.find((mitigation) => mitigation.strategy === 'assisted') ??
+    mitigations[0]
+  )?.strategy;
 }
 
 function formatRisk(risk: SecurityRisk, label: string): string {
@@ -1766,14 +1802,14 @@ function riskText(
 }
 
 /**
- * The row `Mitigation` of the block: how the first level of the mitigation is done, `manual` or `assisted`, of a check
- * or of the plans of a finding, which are both listed from the lowest level. None when there is no level.
+ * The row `Mitigation` of the block: `assisted` when any level of the mitigation is, else `manual`, of a check or of
+ * the plans of a finding. None when there is no level.
  */
 function strategyRows(
   mitigations: Array<Pick<SecurityMitigationPlan, 'strategy'>>
 ): Rows {
-  const [first] = mitigations;
-  return first ? [['Mitigation', first.strategy]] : [];
+  const strategy = overallStrategy(mitigations);
+  return strategy ? [['Mitigation', strategy]] : [];
 }
 
 /** The row `Component` of a finding or a check that belongs to no realm; none for Access Management. */
@@ -1888,7 +1924,10 @@ export function routeRows(
  * preconditions are shown as the library gives them (the plan of a hard stop holds the sentence of the library among
  * them).
  */
-function planSections(finding: SecurityFinding): DocumentPart[] {
+function planSections(
+  finding: SecurityFinding,
+  connection: string | undefined
+): DocumentPart[] {
   const plans = finding.mitigation;
   const levels = showsLevels(plans);
   return plans.map((plan) => {
@@ -1907,7 +1946,15 @@ function planSections(finding: SecurityFinding): DocumentPart[] {
         ),
       ]);
     rows.push(...routeRows(plan.manual, finding));
-    return { section: mitigationLabel(plan, levels), rows };
+    return {
+      section: mitigationLabel(plan, levels),
+      rows,
+      // only a level that frodo can apply has a command
+      lines:
+        plan.strategy === 'assisted'
+          ? [`Run: ${mitigateCommand(finding.id, plan, connection)}`]
+          : [],
+    };
   });
 }
 
@@ -2320,7 +2367,8 @@ function baselineSection(finding: SecurityComparedFinding): DocumentPart[] {
 function findingParts(
   finding: SecurityComparedFinding,
   profile: string,
-  asOf?: string
+  asOf?: string,
+  connection?: string
 ): DocumentPart[] {
   const block: Rows = [['Check', finding.check]];
   if (finding.familyLabel) block.push(['Family', finding.familyLabel]);
@@ -2343,7 +2391,7 @@ function findingParts(
     { section: '', rows: block },
     ...baselineSection(finding),
     ...evidenceSections(finding),
-    ...planSections(finding),
+    ...planSections(finding, connection),
     ...guidesSection(
       finding.documentation ??
         finding.guide?.map((reference) => ({ reference }))
@@ -2550,7 +2598,7 @@ export async function describeSecurityFinding(
       printMessage(JSON.stringify(description, null, 2), 'data');
     else {
       printDescription(
-        findingParts(description, profile, options.asOf),
+        findingParts(description, profile, options.asOf, options.connection),
         description.risk,
         descriptionWarnings(description, description.mitigation)
       );
@@ -2629,7 +2677,7 @@ export async function listSecurityChecks(
         check.risk,
         next ? `${next.risk} from ${next.on}` : '-',
         check.origin ?? 'frodo',
-        levelOneStrategy(check.mitigation),
+        overallStrategy(check.mitigation) ?? '-',
         check.requires.lib,
       ]);
     }

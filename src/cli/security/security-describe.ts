@@ -78,6 +78,7 @@ export default function setup() {
       if (
         !(await describeSecurityFinding({
           ...options,
+          connection: host,
           realm: realmOfRun(command, realm),
         }))
       ) {

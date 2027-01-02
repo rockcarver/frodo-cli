@@ -15,6 +15,11 @@ listed here, is decided by
 
 ### From 4.x
 
+**Changed: `frodo security mitigate` no longer takes level 1 for you, and names the hard stop `hard-stop`**. `frodo security` is an experimental feature. This changes 5.0.0.
+
+- **What changed**: without `--level`, a finding with one level has that one. A finding with several levels is asked about on a terminal, with no level preselected; without a terminal, or with `-y`, it is refused with the command for each level, where 5.0.0 applied level 1. `-a` without `--level` also leaves every finding with several levels as it is. Headings and lists that said `hard stop` say `hard-stop`, and `describe` prints a `Run:` command under each `assisted` level.
+- **What to change**: a script that calls `security mitigate -i <id> -y` for a finding with several levels adds `--level 1`.
+
 **Breaking change: `frodo info` prints the session token and the bearer token only with `--show-secrets`** ([a secret is shown only where it was asked for](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0035-a-secret-is-shown-only-where-it-was-asked-for.md)).
 
 - **What changed**: 4.x and earlier 5.0.0 prereleases printed them on every run: below the table, and as `sessionToken` and `bearerToken` in `--json` and `-s, --script-friendly`. Without the option no form of the output holds them now. The other rows and members, and the exit codes, are unchanged. The option is never saved as a default.
@@ -230,6 +235,11 @@ What they do now:
 - **What to change**: a script that reads `requestForm` of the file finds more entries. To keep the forms of the target environment, import with `--no-deps` (which also leaves out email templates, events and the other dependencies) or remove the `requestForm` entries. A file written before this change holds no form that only a request type refers to.
 
 **Changed: the journey checks of `frodo security` list guarded levels (frodo-lib 5.0.0-99)** ([three levels for the three journey checks](https://github.com/rockcarver/frodo-lib/pull/1509)): `security describe` and `security check describe` list up to three levels (inner tree only, no session, hard stop) where they listed one manual plan. A finding of `journey.session-not-gated` or `journey.gate-outcome-reaches-success` on a journey that no journey calls has no inner tree only level. In `--json`, `mitigation` holds these levels, with the strategy `guarded` (`assisted` from frodo-lib 5.0.0-105). `frodo security` is an experimental feature.
+
+**Fixed: `frodo security mitigate -a --level 1` no longer takes `journey.session-not-gated-no-subject` on a journey that no journey calls**. `frodo security` is an experimental feature. This changes 5.0.0.
+
+- **What changed**: unlike `journey.session-not-gated` and `journey.gate-outcome-reaches-success` above, `journey.session-not-gated-no-subject`'s own applicability already requires a journey with no callers, so its level 1 is still offered for such a finding. `-a --level 1` used to take it, which left the journey unstartable by name with nothing left to start it at all; it now leaves the finding as it is, with a reason that says so, and says to use `-i <finding-id> --level 1` instead, which still takes it after the usual question.
+- **What to change**: a script that runs `-a --level 1` and expects every `journey.session-not-gated-no-subject` finding of a journey with no callers to be taken now finds it listed among what was left as it is; run `-i <finding-id> --level 1` for it directly if it still wants the change.
 
 **Breaking change: an export encrypts the secrets it holds (frodo-lib 5.0.0-98)** ([exports encrypt secrets](https://github.com/rockcarver/frodo-lib/pull/1493), [secrets are never exported in the clear, exports encrypt them](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0033-secrets-are-never-exported-in-the-clear-exports-encrypt-them.md)). An `export` command wrote what a tenant answers in the clear.
 
