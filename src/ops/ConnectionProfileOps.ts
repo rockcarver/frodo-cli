@@ -265,6 +265,48 @@ export function headerOverridesToRemove(options: {
 }
 
 /**
+ * A probe value that cannot match any rule of `maskSecrets` that reads the
+ * shape of a value (a bearer value, a JSON web token, a URL, a flag): one
+ * character, no digits, no separators. So a change in the probe below can
+ * only come from the NAME of the field, never from what a real secret looks
+ * like -- the real value of the field is never part of the check, and never
+ * passed to `maskSecrets` by this function.
+ */
+const SECRET_NAME_PROBE = 'x';
+
+/**
+ * Whether frodo-lib's own secret-naming convention would hide a member of
+ * this name: the same broad, generic rule that `frodo.utils.secrets.maskSecrets`
+ * applies (it reads frodo-lib's own lists of field-name endings and exact
+ * field names, never duplicated here, so the two never drift apart) and that
+ * frodo-lib's own MCP result masking already trusts to catch a secret by its
+ * name alone. Used as a second, generic net behind the fixed masks above: a
+ * secret field this function has never heard of (a future
+ * `pingOneClientSecret`, for example, added to a connection profile by a
+ * later frodo-lib version) is still caught by its name, with no CLI release
+ * needed to hand-list it first. Re-checking a field this function already
+ * masked to `'[present]'` is harmless: that value matches no shape rule
+ * either, so a name match just sets it to `'[present]'` again. A field whose
+ * name says nothing (`adminClientId`, `svcacctScope`, `defaultCredential`,
+ * `logApiKey`) is left alone. `frodo.utils.secrets` may be absent from a
+ * caller's own stand-in for the whole library (a unit test that replaces the
+ * module, not this function's caller): such a caller gets no generic net,
+ * only the fixed masks above, never a thrown error.
+ * @param {string} key the property name
+ * @returns {boolean} whether a value under that name would be masked
+ */
+function isGenericSecretField(key: string): boolean {
+  try {
+    const probed = frodo.utils?.secrets?.maskSecrets?.({
+      [key]: SECRET_NAME_PROBE,
+    }) as Record<string, unknown> | undefined;
+    return !!probed && probed[key] !== SECRET_NAME_PROBE;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Describe connection profile
  * @param {string} host Host URL, unique substring, or alias
  * @param {boolean} showSecrets Whether secrets should be shown in clear text or not
@@ -306,6 +348,19 @@ export async function describeConnectionProfile(
           profile.configurationHeaderOverrides,
           present
         );
+      }
+      // A second, generic net behind the masks above: mask any OTHER field
+      // whose name frodo-lib's own secret convention calls a secret, even one
+      // this function has never heard of (see isGenericSecretField). A field
+      // already masked above is checked again and found the same way (its
+      // name does not change because its value did): setting it to `present`
+      // a second time changes nothing. A header override map is an object by
+      // now, not a string, so it is skipped here exactly as it was before.
+      for (const key of Object.keys(profile)) {
+        const value = (profile as unknown as Record<string, unknown>)[key];
+        if (typeof value === 'string' && value && isGenericSecretField(key)) {
+          (profile as unknown as Record<string, unknown>)[key] = present;
+        }
       }
     }
     if (!profile.idmHost) {
