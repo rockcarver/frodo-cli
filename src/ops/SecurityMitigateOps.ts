@@ -64,6 +64,35 @@ import {
 /** The level that a run is for: a number, or the word of the hard stop. */
 export type MitigationLevelChoice = number | 'hard-stop';
 
+/**
+ * The checks whose level 1 writes unconditionally to a journey that has no callers, which makes the journey
+ * permanently unstartable: `selectAll` leaves each of these to `-i`, under `makesUncalledJourneyUnstartable`, rather
+ * than writing it for every journey this deployment has with `-a --level 1`.
+ *
+ * `journey.gate-outcome-reaches-success`'s evidence carries no `callers` (only `path`, `denyReachesSuccess` and
+ * `verdict`), so `makesUncalledJourneyUnstartable` cannot tell a zero-caller journey of that check apart from one
+ * with callers and never leaves it to `-i`. Its library script does gate its write on `callers > 0` itself, so the
+ * write stays safe either way; this is a known blind spot of this guard, not of the write. Frodo-lib widening that
+ * check's evidence to include `callers`, as `journey.session-not-gated` already does, would close it.
+ */
+const UNCALLED_JOURNEY_UNSTARTABLE_CHECKS = new Set([
+  'journey.session-not-gated',
+  'journey.session-not-gated-no-subject',
+  'journey.gate-outcome-reaches-success',
+]);
+
+/** Whether level 1 of this finding would make an uncalled journey permanently unstartable: `-a` leaves it to `-i`. */
+function makesUncalledJourneyUnstartable(
+  finding: SecurityComparedFinding,
+  level: MitigationLevelChoice
+): boolean {
+  return (
+    level === 1 &&
+    UNCALLED_JOURNEY_UNSTARTABLE_CHECKS.has(finding.check) &&
+    finding.evidence?.callers === 0
+  );
+}
+
 /** How a person is asked whether to go ahead: the command file brings the question, since an operation does not prompt. */
 export type ConfirmChange = (question: {
   /** What is done, as a verb phrase. */
@@ -473,6 +502,11 @@ async function selectAll(
           selection.left.push({
             finding,
             reason: `it ${named}: -a needs --level for it, or -i ${finding.id}`,
+          });
+        else if (makesUncalledJourneyUnstartable(finding, level))
+          selection.left.push({
+            finding,
+            reason: `the journey '${printable(finding.subject.id)}' has no callers: level 1 would make it permanently unstartable, so -a leaves it to -i ${finding.id}`,
           });
         else selection.findings.push(finding);
       }

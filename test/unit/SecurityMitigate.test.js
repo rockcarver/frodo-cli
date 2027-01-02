@@ -436,3 +436,149 @@ describe('a change on a deployment that does not say whether it accepts one', ()
     expect(() => readFileSync(join(work, 'matrix.journal.json'))).toThrow();
   });
 });
+
+/**
+ * Choosing a level of a finding that has more than one: the installed library (5.0.0) forces level 2 of every real
+ * journey check to `manual`, so no PTY run against a real finding can show a non-manual alternate level reaching
+ * `apply` (5.0.1+ is needed for that). A finding with two mocked, non-manual levels is the only way to exercise it.
+ */
+describe('choosing a level of a finding that has more than one', () => {
+  const MULTI_CHECK = 'authn.lockout-disabled';
+  const multiLevelFinding = (overrides = {}) => ({
+    id: 'SEC-ATH-00000009',
+    check: MULTI_CHECK,
+    realm: '/alpha',
+    title: 'Finding with levels',
+    risk: 'medium',
+    subject: { type: 'authn-settings', id: '/alpha' },
+    fingerprint: 'fingerprint-9',
+    mitigation: [
+      {
+        level: 1,
+        strategy: 'assisted',
+        summary: 'Level one change.',
+        steps: [],
+      },
+      {
+        level: 2,
+        strategy: 'assisted',
+        summary: 'Level two change.',
+        steps: [],
+      },
+    ],
+    ...overrides,
+  });
+  const spy = (object, name, implementation) =>
+    spies.push(jest.spyOn(object, name).mockImplementation(implementation));
+
+  const mockFind = (made) =>
+    spy(frodo.security, 'find', async () => ({
+      findings: [made],
+      coverage: { complete: true, sourcesUnreadable: [] },
+      located: {},
+    }));
+
+  const mockPlan = () =>
+    spy(frodo.security.mitigate, 'plan', async ([one], options) => [
+      {
+        findingId: one.id,
+        status: 'ready',
+        writes: [],
+        writesDigest: `digest-${one.id}`,
+        level: options.level,
+        report: {
+          level: options.level,
+          strategy: 'assisted',
+          summary: 'Change it.',
+          steps: [],
+        },
+      },
+    ]);
+
+  const mockPlanMustNotBeCalled = () =>
+    spy(frodo.security.mitigate, 'plan', async () => {
+      throw new Error('plan must not be called when no level is taken');
+    });
+
+  const run = (extra) =>
+    mitigateSecurityFindings({
+      findingIds: ['SEC-ATH-00000009'],
+      realm: '/alpha',
+      file: join(work, 'matrix.journal.json'),
+      baseline: join(work, 'none.baseline.json'),
+      customLayerWarning: false,
+      ...extra,
+    });
+
+  test('the level that was picked is passed to apply, not the default level', async () => {
+    mockFind(multiLevelFinding());
+    mockPlan();
+    const appliedLevels = [];
+    spy(frodo.security.mitigate, 'apply', async (findings, options) => {
+      if (!findings.length) return [];
+      try {
+        await options.saveJournal({ schema: 1, entries: [] });
+      } catch {
+        return findings.map((one) => ({
+          findingId: one.id,
+          status: 'refused',
+        }));
+      }
+      // only the real write reaches this point: the rehearsal call's `saveJournal` always throws, above
+      appliedLevels.push(options.level);
+      return findings.map((one) => ({ findingId: one.id, status: 'applied' }));
+    });
+    const pickLevel = jest.fn().mockResolvedValue(2);
+    const confirm = jest.fn().mockResolvedValue(true);
+    await expect(run({ interactive: true, pickLevel, confirm })).resolves.toBe(
+      true
+    );
+    expect(pickLevel).toHaveBeenCalled();
+    expect(appliedLevels).toEqual([2]);
+  });
+
+  // `SecurityJournalFile.open` always calls `apply([], ...)` once, to let the library check the journal itself before
+  // anything else: that call, and only that one, is expected even when nothing of the finding is ever applied.
+  const wroteAFinding = (applySpy) =>
+    applySpy.mock.calls.some(([findings]) => findings.length > 0);
+
+  test('-y on a terminal refuses a finding with several levels: nobody is asked, and nothing is applied', async () => {
+    mockFind(multiLevelFinding());
+    mockPlanMustNotBeCalled();
+    const applySpy = jest.fn().mockResolvedValue([]);
+    spy(frodo.security.mitigate, 'apply', applySpy);
+    const pickLevel = jest.fn();
+    await expect(
+      run({ interactive: true, yes: true, pickLevel, confirm: jest.fn() })
+    ).resolves.toBe(false);
+    expect(pickLevel).not.toHaveBeenCalled();
+    expect(wroteAFinding(applySpy)).toBe(false);
+    expect(printed()).toContain('give --level');
+  });
+
+  test('-y on a terminal never takes a lone hard stop', async () => {
+    mockFind(
+      multiLevelFinding({
+        mitigation: [
+          {
+            level: 1,
+            hardStop: true,
+            strategy: 'assisted',
+            summary: 'Disable it.',
+            steps: [],
+          },
+        ],
+      })
+    );
+    mockPlanMustNotBeCalled();
+    const applySpy = jest.fn().mockResolvedValue([]);
+    spy(frodo.security.mitigate, 'apply', applySpy);
+    const pickLevel = jest.fn();
+    await expect(
+      run({ interactive: true, yes: true, pickLevel, confirm: jest.fn() })
+    ).resolves.toBe(false);
+    expect(pickLevel).not.toHaveBeenCalled();
+    expect(wroteAFinding(applySpy)).toBe(false);
+    expect(printed()).toContain('hard-stop');
+  });
+});
