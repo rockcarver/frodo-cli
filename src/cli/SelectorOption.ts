@@ -118,6 +118,7 @@ type SelectorForm = 'id' | 'name' | 'realm';
  */
 export const SELECTORS_GIVEN_ONCE_FOR_EACH_OBJECT: ReadonlySet<string> =
   new Set([
+    'frodo security journal list::findingId',
     'frodo security mitigate::findingId',
     'frodo security revert::findingId',
   ]);

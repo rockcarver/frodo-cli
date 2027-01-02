@@ -42,19 +42,19 @@ function textOf(path: string): string | null {
   }
 }
 
+/** What a journal file holds: the environment it was made for, and the journal. */
+export interface SecurityJournalDocument extends SecurityJournalEnvironment {
+  journal: SecurityJournal;
+}
+
 /**
- * The journal of the text of a journal file.
+ * The content of the text of a journal file.
  * @param text the text of the file
  * @param path the file, for the messages
- * @param environment the host and the deployment type of this run
- * @returns the journal, which the library has not looked at yet
- * @throws {FrodoError} if the text is no journal file, or one of another environment
+ * @returns the content, whose journal the library has not looked at yet
+ * @throws {FrodoError} if the text is no journal file
  */
-function journalOf(
-  text: string,
-  path: string,
-  environment: SecurityJournalEnvironment
-): SecurityJournal {
+function documentOf(text: string, path: string): SecurityJournalDocument {
   let document: unknown;
   try {
     document = JSON.parse(text.replace(/^\uFEFF/, ''));
@@ -77,6 +77,27 @@ function journalOf(
     throw new FrodoError(
       `${path} is not a journal of frodo security mitigate: it is left as it is`
     );
+  return {
+    host: document.host,
+    deployment: document.deployment,
+    journal: document.journal as unknown as SecurityJournal,
+  };
+}
+
+/**
+ * The journal of the text of a journal file that a run is to use.
+ * @param text the text of the file
+ * @param path the file, for the messages
+ * @param environment the host and the deployment type of this run
+ * @returns the journal, which the library has not looked at yet
+ * @throws {FrodoError} if the text is no journal file, or one of another environment
+ */
+function journalOf(
+  text: string,
+  path: string,
+  environment: SecurityJournalEnvironment
+): SecurityJournal {
+  const document = documentOf(text, path);
   if (
     normalizedHost(document.host) !== normalizedHost(environment.host) ||
     document.deployment !== environment.deployment
@@ -84,7 +105,43 @@ function journalOf(
     throw new FrodoError(
       `Refusing to use journal ${path}: it was made for ${printable(removeUserInfo(document.host))} (${printable(document.deployment)}), not for ${removeUserInfo(environment.host)} (${environment.deployment})`
     );
-  return document.journal as unknown as SecurityJournal;
+  return document.journal;
+}
+
+/**
+ * The library checks a journal before anything else, and applying no finding does that and nothing more: no request is
+ * made.
+ * @throws {FrodoError} if the library refuses the journal
+ */
+async function checkJournal(
+  journal: SecurityJournal,
+  file: string
+): Promise<void> {
+  try {
+    await frodo.security.mitigate.apply([], {
+      journal,
+      saveJournal: () => {},
+    });
+  } catch (error) {
+    throw new FrodoError(`Journal ${file} cannot be used`, error);
+  }
+}
+
+/**
+ * Reads a journal file to show what it records. Nothing is written with it, so a file of any environment is read: the
+ * caller says which one it was made for.
+ * @param file the file, relative to the working directory or absolute
+ * @returns what the file holds, or null when there is no such file
+ * @throws {FrodoError} if the file is no journal, or the library refuses its journal
+ */
+export async function readSecurityJournal(
+  file: string
+): Promise<SecurityJournalDocument | null> {
+  const text = textOf(getFilePath(file, false));
+  if (text === null) return null;
+  const document = documentOf(text, file);
+  await checkJournal(document.journal, file);
+  return document;
 }
 
 /** One journal file, open for a run. */
@@ -133,15 +190,7 @@ export class SecurityJournalFile {
       text === null
         ? { schema: 1, entries: [] }
         : journalOf(text, file, environment);
-    try {
-      // the library checks a journal before anything else, and applying no finding does that and nothing more
-      await frodo.security.mitigate.apply([], {
-        journal,
-        saveJournal: () => {},
-      });
-    } catch (error) {
-      throw new FrodoError(`Journal ${file} cannot be used`, error);
-    }
+    await checkJournal(journal, file);
     return new SecurityJournalFile(file, text, journal, environment);
   }
 

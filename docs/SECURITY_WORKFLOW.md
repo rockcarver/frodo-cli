@@ -258,6 +258,13 @@ $ frodo security mitigate -a -y matrix /alpha
 
 Each change is recorded in a journal file before it is made and again after it, `.frodo/security-scan/<connection alias or host>.journal.json` unless `-f, --file` names another one. The file holds the host and the deployment type that it was made for, and is refused for another one. It holds the values that were changed, as they are: keep it as you keep the configuration. `revert` puts back only an entry that a mitigation could have written: the settings and values that `mitigate` writes, one level of one finding, with the finding id of what the entry names in its realm. Any other entry is refused, and nothing is requested for it. The file is not signed, and a finding id is made of facts that are not secret, so these tests do not say who wrote an entry: someone who can write the file can make an entry that passes them. It can still ask only for a write that `mitigate` makes, and `revert` sends it only while the tenant holds the value that the entry says `mitigate` gave it. Keep the journal where only those who may change the tenant can write it. `revert` shows each entry with its realm and asks before it writes, unless you give `-y`.
 
+`frodo security journal list` shows what a journal records. It reads the file only: it logs in nowhere and asks the tenant nothing. It prints the finding ids, one to a line; `-l, --long` prints a table with the time of each change (UTC), the finding, the check, the realm, the status and the run id, and `--json` prints these with the subject and the credential. The values that were changed are never shown. The journal is that of the connection that you name or that `FRODO_HOST` holds, or the file of `-f`; no connection is asked for. A journal that was made for another host is listed too, with that host, although `mitigate` and `revert` refuse it. A realm, `-i` and `--run-id` narrow the list.
+
+```console
+$ frodo security journal list matrix
+$ frodo security journal list -l matrix /alpha
+```
+
 ### Revert
 
 ```console
@@ -265,7 +272,7 @@ $ frodo security revert -i SEC-ATH-012ABCDE -d matrix
 $ frodo security revert --run-id 7f3a2c10-5b8e-4d6a-9c1f-2e4b8a9d0c35 matrix
 ```
 
-`mitigate` prints the `revert` command of each run in which a change was applied. A journey that was made inner tree only, or disabled by the hard stop, is put back like any other change: `revert` turns a disabled journey on again. Every entry is looked at before the first question: when something that one of them needs cannot be read, nothing is asked and nothing is put back, also with `-y`. `revert` takes the run (`--run-id`), findings (`-i`), or both. It puts a change back only while the tenant still holds what the mitigation gave it, so a setting that somebody changed since is left alone, and it never puts a change back twice. Without a realm the entries of every realm are put back, each in its own realm; with a realm only those of that one. The finding comes back with the change.
+When a change was applied, `mitigate` ends with the command that puts it back, `frodo security revert -i <finding-id> <connection>`, with one `-i` for each finding, and with the command that shows what the journal records, `frodo security journal list -l -f <journal file>`. The connection in the first is the one that you typed, or the alias of the profile that you picked from the list; when `FRODO_HOST` gave it, none is named. When the run had a realm, typed or from `FRODO_REALM`, both commands name it after the connection, with `"$FRODO_HOST"` for a connection that was not typed, so that another `FRODO_REALM` does not change what they do. `revert` repeats the `-f` of the run, and both repeat its `-D`. A change that cannot be put back is named, and gets no `revert` command. Without `--run-id`, `-i` puts back the last change that the journal records for each finding. A journey that was made inner tree only, or disabled by the hard stop, is put back like any other change: `revert` turns a disabled journey on again. Every entry is looked at before the first question: when something that one of them needs cannot be read, nothing is asked and nothing is put back, also with `-y`. `revert` takes the run (`--run-id`), findings (`-i`), or both. It puts a change back only while the tenant still holds what the mitigation gave it, so a setting that somebody changed since is left alone, and it never puts a change back twice. Without a realm the entries of every realm are put back, each in its own realm; with a realm only those of that one. The finding comes back with the change.
 
 ## The baseline file
 
@@ -541,6 +548,7 @@ A finding of your own check is marked as custom, and every run warns that a cust
 | `frodo security describe` | the tenant (the lists and the subject of the finding), and the baseline file if there is one | no result and no file in your project |
 | `frodo security mitigate` | the tenant, and the baseline file if there is one | the tenant (only what you approve), and the journal file |
 | `frodo security revert` | the tenant, and the journal file | the tenant (only what you approve), and the journal file |
+| `frodo security journal list` | the journal file (no login) | no file in your project |
 | `frodo security baseline create` | the tenant (it makes its own scan) | the baseline file (a new one: it never replaces a file that exists) |
 | `frodo security baseline update` | the tenant (it makes its own scan), and the baseline file | the baseline file (the records of the realm it scans; the other realms stay as they are) |
 | `frodo security baseline diff` | the tenant (it makes its own scan), and the baseline file | no result and no file in your project |
@@ -554,4 +562,4 @@ A finding of your own check is marked as custom, and every run warns that a cust
 
 "In your project" leaves out the files that frodo keeps for itself under the `.frodo` folder of your home folder, such as the token cache and the master key: any frodo command may write them.
 
-The groups `frodo security`, `frodo security baseline`, `frodo security check` and `frodo security profile` list their commands. For every option of a command, run the command with `-hh`.
+The groups `frodo security`, `frodo security journal`, `frodo security baseline`, `frodo security check` and `frodo security profile` list their commands. For every option of a command, run the command with `-hh`.

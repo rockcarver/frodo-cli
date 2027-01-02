@@ -47,6 +47,7 @@ export const SECURITY_WORKFLOW_HELP = [
   '     is not HttpOnly, account lockout, PKCE, HS256 access token signing',
   '     with a secret of your own, and journeys, made inner tree only or',
   '     disabled), and frodo security revert puts it back.',
+  '     frodo security journal list -l <connection> shows what was changed.',
   '  3. Record what you know: frodo security baseline create scans the tenant',
   '     itself and makes every finding of that scan known, without asking. It',
   '     needs no scan before it, but read one first. It never replaces a file,',
@@ -78,6 +79,8 @@ export type SecurityCommandKey =
   | 'describe'
   | 'mitigate'
   | 'revert'
+  | 'journal'
+  | 'journal list'
   | 'baseline'
   | 'baseline create'
   | 'baseline update'
@@ -102,7 +105,7 @@ const LOCAL = 'Local: no tenant, writes no file in your project.';
 const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   security: {
     effect:
-      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check and profile commands are local. Only mitigate and revert change the tenant, and they keep a journal file of their changes. Only baseline create, update and accept write the other file there, the baseline.',
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check, profile and journal commands are local. Only mitigate and revert change the tenant, and they keep a journal file of their changes. Only baseline create, update and accept write the other file there, the baseline.',
     fits: 'this is the start. Run frodo security scan first, to see what there is, then follow the workflow below. What a scan looks for is shown by frodo security check list, and the profiles that give the risks by frodo security profile list.',
   },
   scan: {
@@ -118,12 +121,22 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   mitigate: {
     effect:
       'Reads the tenant, and the baseline file if there is one. Changes the tenant, only after you approve each change (or with -y), and writes the journal file of its changes. A dry run (-d) changes nothing and writes no file.',
-    fits: 'run it after frodo security scan, for the findings that you decided to fix; frodo security describe shows one of them in full. Run it with -d first. Afterwards frodo security scan no longer reports what was fixed, and frodo security revert puts it back from the journal. It does not write the baseline: frodo security baseline update does.',
+    fits: 'run it after frodo security scan, for the findings that you decided to fix; frodo security describe shows one of them in full. Run it with -d first. Afterwards frodo security scan no longer reports what was fixed, frodo security journal list shows what was changed, and frodo security revert puts it back from the journal. It does not write the baseline: frodo security baseline update does.',
   },
   revert: {
     effect:
       'Reads the tenant and the journal file. Changes the tenant back, only after you approve each change (or with -y), and records it in the journal file. A dry run (-d) changes nothing and writes no file.',
-    fits: 'it undoes what frodo security mitigate did, from the journal of those changes, for one run (--run-id) or for single findings (-i). The findings come back: frodo security scan reports them again.',
+    fits: 'it undoes what frodo security mitigate did, from the journal of those changes, for one run (--run-id) or for single findings (-i), which frodo security journal list shows. The findings come back: frodo security scan reports them again.',
+  },
+  journal: {
+    effect:
+      'Reads the journal file only: no connection to the tenant, writes no file in your project.',
+    fits: 'the journal is the record that frodo security mitigate and frodo security revert keep of their changes. Read it with frodo security journal list.',
+  },
+  'journal list': {
+    effect:
+      'Reads the journal file only: it logs in nowhere, asks the tenant nothing and writes no file in your project.',
+    fits: 'run it after frodo security mitigate or frodo security revert, to see what was changed and where each change stands. frodo security revert puts a change back, for a finding (-i) or a run (--run-id) that this list shows.',
   },
   baseline: {
     effect:

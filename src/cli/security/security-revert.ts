@@ -4,7 +4,10 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import { revertSecurityFindings } from '../../ops/SecurityMitigateOps';
 import { checkProceed, confirmProceed } from '../../utils/BulkDeleteGuard';
 import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
-import { realmOfRun } from '../../utils/interactive/PositionalArgs';
+import {
+  isListedConnection,
+  realmOfRun,
+} from '../../utils/interactive/PositionalArgs';
 import { DRY_RUN_CHANGE_HELP } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
@@ -47,7 +50,7 @@ export default function setup() {
       markNeverSaved(
         new Option(
           '--run-id <id>',
-          'Put back the changes of one run of security mitigate, as that run names it. With -i, only those findings of the run.'
+          'Put back the changes of one run of security mitigate, by the run id that security journal list -l shows. With -i, only those findings of the run.'
         )
       )
     )
@@ -109,6 +112,8 @@ export default function setup() {
         !(await revertSecurityFindings({
           ...options,
           findingIds: [options.findingId ?? []].flat(),
+          connection: host,
+          connectionPicked: isListedConnection(command, host),
           realm: realmOfRun(command, realm),
           allowFailures: options.allowFailures,
           confirm: (question) => confirmProceed(question),

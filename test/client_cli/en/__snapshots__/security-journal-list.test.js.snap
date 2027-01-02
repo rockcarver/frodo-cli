@@ -1,0 +1,50 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security journal list' should be expected english 1`] = `
+"Usage: frodo security journal list [options] [host] [realm]
+
+[Experimental] List the changes that security mitigate and security revert
+recorded in a journal file.
+
+It prints the finding ids, one to a line. With -l it prints a table of the
+changes, oldest first: when each was made, the finding, the check, the realm,
+the status and the run id, which security revert --run-id takes. The values that
+were changed are never shown. Without a realm the entries of every realm are
+listed; -i and --run-id list only those of a finding or of a run.
+
+The journal is the file that -f names, else the one of the connection:
+.frodo/security-scan/<connection alias or host>.journal.json. A journal that was
+made for another host is listed too, with the host that it was made for. No
+connection is asked for: name one, set FRODO_HOST, or give -f.
+
+Reads the journal file only: it logs in nowhere, asks the tenant nothing and
+writes no file in your project.
+
+Where this fits: run it after frodo security mitigate or frodo security revert,
+to see what was changed and where each change stands. frodo security revert puts
+a change back, for a finding (-i) or a run (--run-id) that this list shows.
+
+Arguments:
+  host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                         use a connection profile, just specify a unique
+                         substring or alias.
+  realm                  Realm. Specify realm as '/' for the root realm or
+                         'realm' or '/parent/child' otherwise. (default: "alpha"
+                         for Identity Cloud tenants, "/" otherwise.)
+
+Options:
+  -f, --file <file>      Journal file of security mitigate. Default:
+                         .frodo/security-scan/<connection alias or
+                         host>.journal.json.
+  -i, --finding-id <id>  List only the changes of this finding. Give it once for
+                         each finding.
+  --json                 Output in JSON format, with the subject and the
+                         credential of each change.
+  -l, --long             Long with all fields. (default: false)
+  --run-id <id>          List only the changes of this run.
+  -h, --help             Help
+  -hh, --help-more       Help with all options.
+  -hhh, --help-all       Help with all options, environment variables, and usage
+                         examples.
+"
+`;

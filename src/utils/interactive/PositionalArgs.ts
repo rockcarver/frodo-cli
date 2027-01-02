@@ -102,6 +102,36 @@ export function replacePositionalValue(
   }
 }
 
+/** The connection that the resolution pass took from the list of saved profiles, by command. */
+const listedConnections = new WeakMap<Command, string>();
+
+/**
+ * Records that the connection of the command was taken from the list of saved profiles rather than typed, or forgets
+ * what an earlier run of the command recorded.
+ * @param command the command
+ * @param host the host of the profile that was taken; undefined when none was
+ */
+export function noteListedConnection(
+  command: Command,
+  host: string | undefined
+): void {
+  if (host === undefined) listedConnections.delete(command);
+  else listedConnections.set(command, host);
+}
+
+/**
+ * Whether the connection that the action got is the one that was taken from the list: a host that was changed on the
+ * connection page afterwards is a typed one.
+ * @param command the command
+ * @param host the host that the action got
+ */
+export function isListedConnection(
+  command: Command,
+  host: string | undefined
+): boolean {
+  return host !== undefined && listedConnections.get(command) === host;
+}
+
 /**
  * The realm a command runs with, read when the operation starts: the value of
  * the realm positional NOW, so a realm that the post-auth realm picker wrote

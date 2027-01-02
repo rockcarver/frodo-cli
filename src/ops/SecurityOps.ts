@@ -166,10 +166,26 @@ export function connectionAlias(): string | undefined {
   const alias = state.getAlias();
   if (alias) return alias;
   const host = state.getHost();
-  if (!host) return undefined;
+  return host ? aliasOfHost(host) : undefined;
+}
+
+/** The alias of the saved connection profile of a host, whatever its case and a trailing slash. */
+export function aliasOfHost(host: string): string | undefined {
   return savedConnectionProfiles().find(
     (profile) => profile.alias && sameHost(profile.host, host)
   )?.alias;
+}
+
+/**
+ * The journal file of `security mitigate` when `-f` names none: next to the baseline of the connection.
+ * @param alias the alias of the connection profile, if the connection has one
+ * @param host the host of the connection
+ */
+export function journalFileName(
+  alias: string | undefined,
+  host: string | undefined
+): string {
+  return `${SecurityDirectory}/${baselineName(alias, host)}.journal.json`;
 }
 
 function baselineFile(options: SecurityOptions): string {
@@ -662,8 +678,25 @@ export function levelName(mitigation: {
   return mitigation.hardStop ? 'hard-stop' : String(mitigation.level);
 }
 
+/**
+ * The connection to print in a command that is to be typed: what the person typed. One that was picked from the list of
+ * saved profiles was not typed, and is named by the alias of its profile, if it has one.
+ * @param connection the connection of the command line
+ * @param picked whether it was picked from the list
+ */
+export function connectionToType(
+  connection: string | undefined,
+  picked = false
+): string | undefined {
+  if (!connection || !picked) return connection;
+  return (
+    savedConnectionProfiles().find((profile) => profile.host === connection)
+      ?.alias || connection
+  );
+}
+
 /** The host as it was given, ready to be typed again: without user info, quoted where a shell would read it. */
-function typedConnection(host: string): string {
+export function typedConnection(host: string): string {
   const shown = removeUserInfo(host);
   // a text that cannot be typed back, or that would be read as an option, is left for the person to put in
   if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(shown) || shown.startsWith('-'))

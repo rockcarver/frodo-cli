@@ -30,7 +30,6 @@ import { removeUserInfo } from '../utils/connection/HostUserInfo';
 import {
   localOptions,
   runtimeVersions,
-  SecurityDirectory,
   type LocalOptions,
 } from '../utils/domain/SecurityCatalogue';
 import { OperationRun } from '../utils/OperationRun';
@@ -43,10 +42,11 @@ import {
 import type { DocumentPart } from '../utils/terminal/PropertyLayout';
 import { SecurityJournalFile } from './SecurityJournalFile';
 import {
-  baselineName,
   belongsToThisEnvironment,
   connectionAlias,
+  connectionToType,
   findInRealm,
+  journalFileName,
   labelledLine,
   levelName,
   mitigateCommand,
@@ -57,6 +57,7 @@ import {
   routeRows,
   scanArguments,
   stepText,
+  typedConnection,
   type LoadedBaseline,
   type SecurityOptions,
 } from './SecurityOps';
@@ -118,6 +119,10 @@ export interface MitigateOptions extends Omit<SecurityOptions, 'findingId'> {
   level?: MitigationLevelChoice;
   /** The host as the command line gave it, for the commands that are printed. */
   connection?: string;
+  /** The connection was picked from the list of saved profiles, not typed. */
+  connectionPicked?: boolean;
+  /** `-D`: the working directory, which a printed command that reads the journal has to name too. */
+  directory?: string;
   /** Whether a person can be asked; when it is false, nothing is asked. */
   interactive?: boolean;
   /** Asks for one of the levels of a finding; undefined when the person chose none. */
@@ -148,6 +153,10 @@ export interface RevertOptions {
   dryRun?: boolean;
   yes?: boolean;
   allowFailures?: boolean;
+  /** The host as the command line gave it, for the commands that are printed. */
+  connection?: string;
+  /** The connection was picked from the list of saved profiles, not typed. */
+  connectionPicked?: boolean;
   confirm: ConfirmChange;
 }
 
@@ -195,10 +204,7 @@ const targetOf = (realm: string | undefined): string =>
 
 /** The journal file of this run: the one that is named, else the one of the connection, next to its baseline. */
 function journalFileOf(options: { file?: string }): string {
-  return (
-    options.file ??
-    `${SecurityDirectory}/${baselineName(connectionAlias(), state.getHost())}.journal.json`
-  );
+  return options.file ?? journalFileName(connectionAlias(), state.getHost());
 }
 
 function openJournal(file: string): Promise<SecurityJournalFile> {
@@ -573,13 +579,18 @@ function cannotChange(
 const HMAC_LABEL = 'am.services.oauth2.stateless.signing.HMAC';
 const HMAC_SECRET = 'esv-oauth2-token-signing';
 
+/** The connection as a word of a printed command, with the space before it; nothing when the run was given none. */
+const connectionWord = (connection: string | undefined): string =>
+  connection ? ` ${typedConnection(connection)}` : '';
+
 /**
  * The commands that give a realm the secret of its own that the change to HS256 needs, when the refusal of the library
  * says that it has none: the library names no command. A refusal because it could not be read gets none.
  */
 function ownSecretHint(
   reason: string | undefined,
-  realm: string | undefined
+  realm: string | undefined,
+  connection: string | undefined
 ): string | undefined {
   if (
     !reason?.includes(HMAC_LABEL) ||
@@ -587,14 +598,16 @@ function ownSecretHint(
   )
     return undefined;
   const mapping = `-i ESV -s ${HMAC_LABEL} -a ${HMAC_SECRET}`;
-  const target = `<connection> ${realmLabel(realm)}`;
+  const host = connectionWord(connection);
+  // a realm follows a connection: when none was typed, the shell gives the host of FRODO_HOST in its place
+  const target = `${host || ' "$FRODO_HOST"'} ${realmLabel(realm)}`;
   return [
     `To give realm ${realmLabel(realm)} a secret of its own, make a file with a long random key in base64, then create the ESV secret from it and map it:`,
     `  openssl rand -base64 64 | tr -d '\\n' > <key-file>`,
-    `  frodo esv secret create -i ${HMAC_SECRET} --encoding base64hmac --no-use-in-placeholders -f <key-file> <connection>`,
-    `  frodo secretstore mapping create ${mapping} ${target}`,
+    `  frodo esv secret create -i ${HMAC_SECRET} --encoding base64hmac --no-use-in-placeholders -f <key-file>${host}`,
+    `  frodo secretstore mapping create ${mapping}${target}`,
     'If the label is mapped already, run this instead of the last command:',
-    `  frodo secretstore mapping alias create ${mapping} --activate ${target}`,
+    `  frodo secretstore mapping alias create ${mapping} --activate${target}`,
     'Delete the key file afterwards.',
   ].join('\n');
 }
@@ -611,9 +624,14 @@ function holderLines({ finding, plan }: Planned): string[] {
 }
 
 /** Says why a change of a finding is not made, and what a person can do about it where frodo knows it. */
-function printRefusal(message: string, reason: string, realm?: string): void {
+function printRefusal(
+  message: string,
+  reason: string,
+  realm: string | undefined,
+  connection: string | undefined
+): void {
   printMessage(message, 'error');
-  const hint = ownSecretHint(reason, realm);
+  const hint = ownSecretHint(reason, realm, connection);
   if (hint) printMessage(hint, 'info');
 }
 
@@ -788,13 +806,21 @@ const asTyped = (file: string): string =>
   /^[\w./-]+$/.test(file) ? file : `'${file.replace(/'/g, `'\\''`)}'`;
 
 /**
- * What a run that wrote says about undoing it. The library puts back an entry that was applied and no other, so the
- * command to type is printed for those, and what became of another one is said.
+ * What a run that wrote says about undoing it, in commands that run as they are printed. The library puts back an entry
+ * that was applied and whose change can be reverted, and no other: one command names the findings of those, and what
+ * became of another entry is said. Neither command needs a run id, since a finding is put back from its last entry.
+ *
+ * A realm that the run had is named, although the id of a finding is that of one realm: without it, a command would
+ * take up the realm of FRODO_REALM, which can be another one than a typed realm. The realm follows the connection, so a
+ * connection that was not typed is then named as FRODO_HOST. The journal is listed by its file, since the name that a
+ * run gave it depends on how it logged in, which a connection does not tell.
  */
 function printUndo(
   entries: SecurityJournalEntry[],
   journal: SecurityJournalFile,
-  options: { file?: string }
+  options: { file?: string; directory?: string },
+  connection: string | undefined,
+  realm: string | undefined
 ): void {
   if (!entries.length) return;
   printMessage(`Journal: ${journal.file}`, 'info');
@@ -804,24 +830,39 @@ function printUndo(
         `security revert does not put back ${entry.findingId}: what the write did is not as expected or not known. Look at it in the tenant.`,
         'warn'
       );
-  const file = options.file ? ` -f ${asTyped(options.file)}` : '';
-  const runs = new Map(
+    else if (entry.status === 'applied' && !entry.reversible)
+      printMessage(
+        `security revert does not put back ${entry.findingId}: its change cannot be reverted.`,
+        'warn'
+      );
+  const undone = new Set(
     entries
-      .filter((entry) => entry.status === 'applied')
-      .map((entry) => [entry.run, entry.realm])
+      .filter((entry) => entry.status === 'applied' && entry.reversible)
+      .map((entry) => entry.findingId)
   );
-  for (const [run, realm] of runs)
+  const directory = options.directory
+    ? ` -D ${asTyped(options.directory)}`
+    : '';
+  const target = realm
+    ? `${connectionWord(connection) || ' "$FRODO_HOST"'} ${asTyped(realmLabel(realm))}`
+    : '';
+  if (undone.size)
     printMessage(
-      `To undo: frodo security revert --run-id ${run}${file} <connection> ${realm}`,
+      `To undo: frodo security revert ${[...undone].map((id) => `-i ${id}`).join(' ')}${options.file ? ` -f ${asTyped(options.file)}` : ''}${directory}${target || connectionWord(connection)}`,
       'info'
     );
+  printMessage(
+    `To see all changes: frodo security journal list -l -f ${asTyped(journal.file)}${directory}${target}`,
+    'info'
+  );
 }
 
 /** What one result of a write says, and whether it was done. */
 function printResult(
   result: SecurityWriteResult,
   done: 'applied' | 'reverted',
-  realm: string | undefined
+  realm: string | undefined,
+  connection: string | undefined
 ): boolean {
   const ok = result.status === done;
   const word = done === 'applied' ? 'Applied' : 'Reverted';
@@ -841,7 +882,8 @@ function printResult(
     printRefusal(
       `${id}: ${result.status}${result.reason ? `: ${result.reason}` : ''}`,
       result.reason,
-      realm
+      realm,
+      connection
     );
   if (result.differences?.length)
     printMessage(
@@ -864,6 +906,10 @@ export async function mitigateSecurityFindings(
   options: MitigateOptions
 ): Promise<boolean> {
   try {
+    const connection = connectionToType(
+      options.connection,
+      options.connectionPicked
+    );
     const local = localOptions(options);
     const baseline = readBaselineIfAny(options as SecurityOptions);
     if (
@@ -946,7 +992,7 @@ export async function mitigateSecurityFindings(
       }
       if (item.outcome === 'no-level') {
         printMessage(`${item.finding.id}: ${item.reason}.`, 'error');
-        printMessage(levelCommands(item.finding, options.connection), 'info');
+        printMessage(levelCommands(item.finding, connection), 'info');
         run.recordFailure(item.finding.id, item.reason);
         continue;
       }
@@ -960,13 +1006,16 @@ export async function mitigateSecurityFindings(
       if (
         options.all &&
         item.outcome === 'not-done' &&
-        ownSecretHint(item.reason, item.finding.realm)
+        ownSecretHint(item.reason, item.finding.realm, connection)
       ) {
         printMessage(
           `Left as it is: ${item.finding.id} (${item.finding.check}), realm ${realmLabel(item.finding.realm)}: ${item.reason}`,
           'info'
         );
-        printMessage(ownSecretHint(item.reason, item.finding.realm), 'info');
+        printMessage(
+          ownSecretHint(item.reason, item.finding.realm, connection),
+          'info'
+        );
         continue;
       }
       // only a change that would be made is shown: of any other, only why it is not made and what to do
@@ -988,7 +1037,8 @@ export async function mitigateSecurityFindings(
         printRefusal(
           `${item.finding.id}: ${item.reason}`,
           item.reason,
-          item.finding.realm
+          item.finding.realm,
+          connection
         );
         const holders = holderLines(item);
         if (holders.length)
@@ -1073,7 +1123,8 @@ export async function mitigateSecurityFindings(
       );
       for (const result of results) {
         if (result.entry) written.push(result.entry);
-        if (printResult(result, 'applied', realm)) run.recordSuccess();
+        if (printResult(result, 'applied', realm, connection))
+          run.recordSuccess();
         else if (result.status === 'gone') run.recordSuccess();
         else run.recordFailure(result.findingId, result.reason);
         stopped ||= stopsTheRun(result);
@@ -1081,7 +1132,13 @@ export async function mitigateSecurityFindings(
       // a journal that could not be saved cannot say what the next write did either
       stopped ||= journal.saveFailed;
     }
-    printUndo(written, journal, options);
+    printUndo(
+      written,
+      journal,
+      options,
+      connection,
+      namedRealm(options as SecurityOptions)
+    );
     if (journal.saveFailed)
       printMessage(
         `The journal ${journal.file} could not be saved: it may not say what was done.`,
@@ -1180,6 +1237,10 @@ export async function revertSecurityFindings(
   options: RevertOptions
 ): Promise<boolean> {
   try {
+    const connection = connectionToType(
+      options.connection,
+      options.connectionPicked
+    );
     const file = journalFileOf(options);
     if (!isThere(frodo.utils.getFilePath(file, false))) {
       printMessage(
@@ -1296,7 +1357,7 @@ export async function revertSecurityFindings(
         saveJournal: journal.save,
       });
       for (const result of results) {
-        if (printResult(result, 'reverted', result.entry?.realm))
+        if (printResult(result, 'reverted', result.entry?.realm, connection))
           run.recordSuccess();
         else run.recordFailure(printable(result.findingId), result.reason);
         stopped ||= stopsTheRun(result);

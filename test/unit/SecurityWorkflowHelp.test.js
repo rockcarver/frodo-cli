@@ -26,7 +26,7 @@ import {
 } from '../utils/CommandExamples.js';
 
 /**
- * The help of the sixteen `frodo security` commands teaches the workflow: each says whether it reads or writes,
+ * The help of the `frodo security` commands teaches the workflow: each says whether it reads or writes,
  * and where it fits; the group and the scan show the five steps; one page of docs tells it in full. These tests
  * keep that text true: every command and option that it names exists, the five steps are shown at the levels
  * that were agreed, and the text lives in one module.
@@ -161,7 +161,7 @@ describe('the notes of every command', () => {
     expect([...commands.keys()].sort()).toEqual(
       [...SECURITY_COMMAND_KEYS].sort()
     );
-    expect(SECURITY_COMMAND_KEYS).toHaveLength(18);
+    expect(SECURITY_COMMAND_KEYS).toHaveLength(20);
   });
 
   it.each(SECURITY_COMMAND_KEYS)(
@@ -221,7 +221,7 @@ describe('the notes of every command', () => {
       );
     // the groups say it too, and so do the five steps
     expect(flat(helpAt(commands.get('security'), '-h'))).toContain(
-      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check and profile commands are local. Only mitigate and revert change the tenant, and they keep a journal file of their changes. Only baseline create, update and accept write the other file there, the baseline.'
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check, profile and journal commands are local. Only mitigate and revert change the tenant, and they keep a journal file of their changes. Only baseline create, update and accept write the other file there, the baseline.'
     );
     expect(flat(helpAt(commands.get('baseline'), '-h'))).toContain(
       'diff reads the tenant and the file, and writes no result and no file in your project.'
@@ -825,7 +825,8 @@ describe('the page of docs', () => {
     );
     expect([...rows.keys()].sort()).toEqual(
       SECURITY_COMMAND_KEYS.filter(
-        (key) => !['security', 'baseline', 'check', 'profile'].includes(key)
+        (key) =>
+          !['security', 'journal', 'baseline', 'check', 'profile'].includes(key)
       ).sort()
     );
     for (const [key, row] of rows) {
