@@ -304,9 +304,13 @@ minute, most of it `npm ci`. The same command runs locally.
 - Resolves the release type; computes the next version with
   `gearsnlevers/version-bump-action`; guards against duplicate tag/version
 - Updates manifests with `gearsnlevers/manifest-version-update-action`
-- Refuses a final release that has no highlights in
-  `src/help/ReleaseHighlights.json` (`tools/check-release-highlights.mjs`; a
-  prerelease passes), before anything is built or published
+- Notices, but never refuses, a final release that has no highlights in
+  `src/help/ReleaseHighlights.json` (`tools/check-release-highlights.mjs`).
+  Changelog and release-notes generation (the `Release` job, below) is fully
+  automatic and needs no curation; the highlights file is a separate,
+  optional, hand-written enhancement a maintainer may add for a release
+  worth calling out, baked into the build, never a requirement
+  ([decision 0090](decisions/0090-release-pipeline-defaults-are-automatic-and-non-blocking.md))
 - Runs the MCP SDK track check, the npm bundle build (`tsdown` + `tsc`),
   `npm run check` (ESLint 10 + Prettier, including import order — see
   [BUILD-ENV.md](BUILD-ENV.md) §5 — and the pull request rules, below), and a
@@ -714,7 +718,10 @@ merge into `main` while a release run is in progress.
 
 Release job (needs build, live smoke, all five binary jobs):
 
-- Generates changelog/release notes using `gearsnlevers/ai-changelog-action`
+- Generates changelog/release notes using `gearsnlevers/ai-changelog-action`,
+  fully automatically at every release, with the action's own plain defaults
+  (no release-specific prompt tuning left in place after its occasion
+  passes: [decision 0090](decisions/0090-release-pipeline-defaults-are-automatic-and-non-blocking.md))
 - Commits changelog and manifest updates to `main` (pushed as the
   `FRODO_CI_PAT` identity — the repository admin the ruleset's bypass
   covers; a plain `GITHUB_TOKEN` push would be rejected by the required

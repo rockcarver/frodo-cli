@@ -24,8 +24,21 @@ const LAUNCHER = path.join(
 );
 const NOTICE = "run 'frodo --release-notes'";
 const HIGHLIGHTS = 'What is new in frodo';
+const NO_HIGHLIGHTS = 'There are no highlights for frodo';
 const COMMAND = ['settings', 'update-check', 'describe'];
 const TIMEOUT = 180000;
+
+// The version the package.json of a CI build is bumped to changes on every
+// run (the Build job's automatic dev-prerelease bump), so these tests never
+// rely on it. FRODO_TEST_RELEASE_VERSION (read only by
+// src/utils/settings/ReleaseNotes.ts, never a documented option) pins the
+// version each invocation below is shown, independent of that bump:
+// COVERED_VERSION is the one real entry of src/help/ReleaseHighlights.json,
+// the normal way these mechanics (counting, notices, highlights text) are
+// proven; UNCOVERED_VERSION is a prerelease that will never have one —
+// exactly the permanent, ordinary state of a dev build since 5.0.0 shipped.
+const COVERED_VERSION = '5.0.0';
+const UNCOVERED_VERSION = '99.0.0-1';
 
 suite('release notes', () => {
   let home;
@@ -43,6 +56,10 @@ suite('release notes', () => {
     FRODO_CONFIG_PATH: '',
     FRODO_NO_RELEASE_NOTES: '',
     FRODO_NO_UPDATE_CHECK: '1',
+    // Pinned so the mechanics below (counting, notices, highlights text) are
+    // deterministic; a test of the graceful "no highlights" case overrides
+    // this to UNCOVERED_VERSION.
+    FRODO_TEST_RELEASE_VERSION: COVERED_VERSION,
     CI: '',
     ...env,
   });
@@ -165,11 +182,8 @@ suite('release notes', () => {
       expect(notes.status).toBe(0);
       expect(notes.stdout).toContain(HIGHLIGHTS);
       expect(notes.stdout).toContain('docs/UPGRADING-5.md');
-      const { version: running } = JSON.parse(
-        fs.readFileSync('package.json', 'utf8')
-      );
       expect(notes.stdout.trimEnd().split('\n').pop()).toBe(
-        `Release notes: https://github.com/rockcarver/frodo-cli/releases/tag/v${running}`
+        `Release notes: https://github.com/rockcarver/frodo-cli/releases/tag/v${COVERED_VERSION}`
       );
       expect(piped(['-v', '--release-notes']).stdout).toContain(HIGHLIGHTS);
       // a command beside it is not silently left out
@@ -177,6 +191,40 @@ suite('release notes', () => {
       expect(both.status).toBe(1);
       expect(both.stdout).toBe('');
       expect(both.stderr).toContain("cannot be combined with 'settings'");
+      expect(fs.existsSync(state())).toBe(false);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a version with no highlights yet says so plainly, and nothing else breaks',
+    () => {
+      const env = { FRODO_TEST_RELEASE_VERSION: UNCOVERED_VERSION };
+
+      // asked for explicitly: always prints something, never the highlights
+      // of another version and never a crash or an empty answer
+      const notes = piped(['--release-notes'], env);
+      expect(notes.status).toBe(0);
+      expect(notes.stdout).not.toContain(HIGHLIGHTS);
+      expect(notes.stdout).toContain(`${NO_HIGHLIGHTS} ${UNCOVERED_VERSION}.`);
+      expect(notes.stdout).toContain('docs/UPGRADING-5.md');
+      expect(notes.stdout.trimEnd().split('\n').pop()).toBe(
+        `Release notes: https://github.com/rockcarver/frodo-cli/releases/tag/v${UNCOVERED_VERSION}`
+      );
+      expect(piped(['-v', '--release-notes'], env).stdout).toContain(
+        NO_HIGHLIGHTS
+      );
+
+      // not asked for: an ordinary command and a bare -v stay exactly as
+      // quiet as they are when nothing is new, no error and no fallback text
+      const command = terminal(COMMAND, env);
+      expect(command.code).toBe(0);
+      expect(command.output).not.toContain(NOTICE);
+
+      const version = terminal(['-v'], env);
+      expect(version.code).toBe(0);
+      expect(version.output).not.toContain(HIGHLIGHTS);
+      expect(version.output).not.toContain(NO_HIGHLIGHTS);
       expect(fs.existsSync(state())).toBe(false);
     },
     TIMEOUT

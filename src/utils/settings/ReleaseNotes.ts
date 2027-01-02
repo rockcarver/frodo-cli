@@ -19,6 +19,18 @@ import { isTruthyOptInValue } from './EnvFlags.js';
 /** How many `-v` runs, and how many other commands, speak after an update. */
 export const RELEASE_NOTES_RUNS = 5;
 
+/**
+ * The version whose highlights frodo shows: `package.json`'s own, unless
+ * `FRODO_TEST_RELEASE_VERSION` says otherwise. That override exists only for
+ * `test/unit/ReleaseNotes.pty.test.js`, which runs the real built binary and
+ * needs a version it chooses — never whatever a CI build's automatic bump
+ * happens to carry that day. No real install has a reason to set it, and it
+ * is not a documented option.
+ */
+function shownVersion(): string {
+  return process.env.FRODO_TEST_RELEASE_VERSION || pkg.version;
+}
+
 export const RELEASE_NOTES_STATE_FILE = 'ReleaseNotes.json';
 
 const REPOSITORY = 'https://github.com/rockcarver/frodo-cli';
@@ -37,13 +49,13 @@ type Counter = 'versionRuns' | 'notices';
 type ReleaseNotesState = Record<string, Record<Counter, number>>;
 
 /** The highlights of a version: a prerelease has those of its release. */
-export function releaseHighlights(version: string = pkg.version): string[] {
+export function releaseHighlights(version: string = shownVersion()): string[] {
   const release = version.split('-')[0];
   return (highlightsByRelease as Record<string, string[]>)[release] ?? [];
 }
 
 /** The highlights as printed, with where to read the rest. */
-export function formatReleaseNotes(version: string = pkg.version): string {
+export function formatReleaseNotes(version: string = shownVersion()): string {
   const lines = releaseHighlights(version);
   return [
     lines.length
@@ -116,7 +128,7 @@ function readState(file: string): ReleaseNotesState {
  */
 export function countRun(
   counter: Counter,
-  version: string = pkg.version,
+  version: string = shownVersion(),
   lines: string[] = releaseHighlights(version)
 ): boolean {
   let temporary: string | undefined;
@@ -229,7 +241,7 @@ export function registerReleaseNotes(program: Command): void {
       countRun('notices')
     ) {
       printMessage(
-        `New in frodo v${pkg.version}: run 'frodo --release-notes' to see what changed and what may break.`,
+        `New in frodo v${shownVersion()}: run 'frodo --release-notes' to see what changed and what may break.`,
         'info'
       );
     }
