@@ -6,9 +6,10 @@ exports[`CLI help interface for 'security' should be expected english 1`] = `
 [Experimental] Inspect security posture.
 
 Scan, describe and baseline diff read the tenant and write no result and no file
-in your project; the check and profile commands are local. Only mitigate and
-revert change the tenant, and they keep a journal file of their changes. Only
-baseline create, update and accept write the other file there, the baseline.
+in your project; the check, profile and journal commands are local. Only
+mitigate and revert change the tenant, and they keep a journal file of their
+changes. Only baseline create, update and accept write the other file there, the
+baseline.
 
 Where this fits: this is the start. Run frodo security scan first, to see what
 there is, then follow the workflow below. What a scan looks for is shown by
@@ -34,6 +35,7 @@ Commands:
                     mitigation plans, one for each level of its check. Without a
                     realm, every realm is searched for the finding; with a
                     realm, only that one.
+  journal           [Experimental] Inspect the journal of security changes.
   mitigate          [Experimental] Change the tenant so that security findings
                     go away.
   profile           [Experimental] List and describe security profiles.
@@ -68,6 +70,7 @@ create and update scan the tenant themselves.
      is not HttpOnly, account lockout, PKCE, HS256 access token signing
      with a secret of your own, and journeys, made inner tree only or
      disabled), and frodo security revert puts it back.
+     frodo security journal list -l <connection> shows what was changed.
   3. Record what you know: frodo security baseline create scans the tenant
      itself and makes every finding of that scan known, without asking. It
      needs no scan before it, but read one first. It never replaces a file,

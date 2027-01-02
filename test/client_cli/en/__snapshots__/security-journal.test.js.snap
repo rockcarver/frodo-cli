@@ -1,0 +1,34 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security journal' should be expected english 1`] = `
+"Usage: frodo security journal [options] [command]
+
+[Experimental] Inspect the journal of security changes.
+
+Reads the journal file only: no connection to the tenant, writes no file in your
+project.
+
+Where this fits: the journal is the record that frodo security mitigate and
+frodo security revert keep of their changes. Read it with frodo security journal
+list.
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
+
+Commands:
+  list              [Experimental] List the changes that a journal of security
+                    changes records.
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode."
+`;

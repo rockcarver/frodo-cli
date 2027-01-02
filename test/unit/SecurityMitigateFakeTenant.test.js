@@ -221,13 +221,13 @@ suite('security mitigate and security revert against a fake tenant', () => {
 
   /**
    * `frodo security <verb> <connection> [realm] ...`, without a terminal. A command that takes no connection is given
-   * `local`.
+   * `local`. `environment` adds variables of the process.
    */
   function frodo(
     verb,
     { host, forgeops, classic },
     args = [],
-    { realm, local = false } = {}
+    { realm, local = false, environment = {} } = {}
   ) {
     const login =
       forgeops || classic
@@ -262,6 +262,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
             FRODO_SA_JWK: forgeops || classic ? '' : serviceAccountJwk,
             NODE_OPTIONS: '',
             NO_COLOR: '1',
+            ...environment,
           },
           stdio: ['ignore', 'pipe', 'pipe'],
         }
@@ -296,6 +297,9 @@ suite('security mitigate and security revert against a fake tenant', () => {
   }
 
   const bodyOf = (write) => JSON.parse(write.body);
+
+  /** The line of a run that says how to undo it, and the words of the command on it. */
+  const undoLine = (text) => text.match(/^To undo: (.*)$/m)?.[1];
 
   describe('mitigate', () => {
     test(
@@ -356,9 +360,13 @@ suite('security mitigate and security revert against a fake tenant', () => {
           status: 'applied',
           changes: [{ path: `trees.${FLAG}`, from: false, to: true }],
         });
-        expect(result.stderr).toContain(
-          `frodo security revert --run-id ${entry.run} <connection> /alpha`
+        expect(undoLine(result.stderr)).toBe(
+          `frodo security revert -i ${entry.findingId} ${fake.host}`
         );
+        expect(result.stderr).toContain(
+          `To see all changes: frodo security journal list -l ${fake.host}`
+        );
+        expect(result.stderr).not.toContain('<connection>');
 
         const again = await frodo('mitigate', fake, ['-a', '-y']);
         expect(again.code).toBe(0);
@@ -426,6 +434,85 @@ suite('security mitigate and security revert against a fake tenant', () => {
       TIMEOUT
     );
 
+    test(
+      'the printed commands run as they are: one undo for every finding, and the journal of the run without a request',
+      async () => {
+        const fake = await tenant({ lockout: false });
+        const done = await frodo('mitigate', fake, ['-a', '-y']);
+        expect(done.code).toBe(0);
+        const ids = journal().journal.entries.map((entry) => entry.findingId);
+        expect(ids).toHaveLength(2);
+        const undo = undoLine(done.stderr);
+        expect(undo).toBe(
+          `frodo security revert -i ${ids[0]} -i ${ids[1]} ${fake.host}`
+        );
+
+        const [, list] = done.stderr.match(/^To see all changes: (.*)$/m);
+        expect(list).toBe(`frodo security journal list -l ${fake.host}`);
+        const requests = fake.requests().length;
+        const listed = await frodo(
+          'journal list',
+          fake,
+          list.split(' ').slice(4),
+          { local: true }
+        );
+        expect(listed.code).toBe(0);
+        for (const id of ids) expect(listed.stdout).toContain(id);
+        expect(listed.stdout).toContain(COOKIE_CHECK);
+        expect(listed.stdout).toContain('applied');
+        const plain = await frodo('journal list', fake, [fake.host], {
+          local: true,
+        });
+        expect(plain.stdout.trim().split('\n')).toEqual(ids);
+        // FRODO_HOST stands for a connection that is not typed
+        const fromEnvironment = await frodo('journal list', fake, [], {
+          local: true,
+          environment: { FRODO_HOST: fake.host },
+        });
+        expect(fromEnvironment.stdout).toBe(plain.stdout);
+        expect(fake.requests()).toHaveLength(requests);
+
+        // the command as printed, with -y for the question that no terminal here can answer
+        const reverted = await frodo(
+          'revert',
+          fake,
+          [...undo.split(' ').slice(3), '--type', 'cloud', '-y'],
+          { local: true }
+        );
+        expect(reverted.code).toBe(0);
+        expect(journal().journal.entries.map((entry) => entry.status)).toEqual([
+          'reverted',
+          'reverted',
+        ]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the printed commands name the journal of -f and -D, and no connection when FRODO_HOST gave it',
+      async () => {
+        const fake = await tenant();
+        const done = await frodo(
+          'mitigate',
+          fake,
+          ['--type', 'cloud', '-a', '-y', '-f', 'my journal.json', '-D', 'out'],
+          { local: true, environment: { FRODO_HOST: fake.host } }
+        );
+        expect(done.code).toBe(0);
+        const saved = JSON.parse(
+          fs.readFileSync(path.join(work, 'out', 'my journal.json'), 'utf8')
+        );
+        const [entry] = saved.journal.entries;
+        expect(undoLine(done.stderr)).toBe(
+          `frodo security revert -i ${entry.findingId} -f 'my journal.json' -D out`
+        );
+        expect(done.stderr).toContain(
+          `To see all changes: frodo security journal list -l -f 'my journal.json' -D out\n`
+        );
+      },
+      TIMEOUT
+    );
+
     /** An OAuth2 provider whose access token signing is to change, in a realm without an HMAC secret of its own. */
     const RS256_PROVIDER = {
       method: 'GET',
@@ -440,10 +527,11 @@ suite('security mitigate and security revert against a fake tenant', () => {
       },
     };
     const SIGNING = 'oauth2.access-token-signing-quantum-vulnerable';
-    const CREATE =
-      'frodo esv secret create -i esv-oauth2-token-signing --encoding base64hmac --no-use-in-placeholders -f <key-file> <connection>';
-    const MAP =
-      'frodo secretstore mapping create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing <connection> /alpha';
+    /** The commands that give a realm its own secret, for the connection of the run. */
+    const create = (connection) =>
+      `frodo esv secret create -i esv-oauth2-token-signing --encoding base64hmac --no-use-in-placeholders -f <key-file>${connection}\n`;
+    const map = (connection) =>
+      `frodo secretstore mapping create -i ESV -s am.services.oauth2.stateless.signing.HMAC -a esv-oauth2-token-signing ${connection} /alpha\n`;
 
     test.each([[['-d']], [['-y']]])(
       'the change to HS256 without a secret of the realm shows only why and the commands, with %p',
@@ -453,13 +541,32 @@ suite('security mitigate and security revert against a fake tenant', () => {
         const result = await frodo('mitigate', fake, ['-i', id, ...args]);
         expect(result.code).toBe(1);
         expect(result.stderr).toContain('publicly known demo key');
-        expect(result.stderr).toContain(CREATE);
-        expect(result.stderr).toContain(MAP);
+        expect(result.stderr).toContain(create(` ${fake.host}`));
+        expect(result.stderr).toContain(map(fake.host));
+        expect(result.stderr).not.toContain('<connection>');
         expect(result.stdout + result.stderr).not.toContain(
           'Before you approve'
         );
         expect(result.stdout).not.toContain('tokenSigningAlgorithm');
         expect(fake.writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the commands for a secret name no connection when FRODO_HOST gave it, and hand its value on where a realm follows',
+      async () => {
+        const fake = await tenant({ answerRequests: [RS256_PROVIDER] });
+        const id = (await findingIds(fake))[SIGNING];
+        const result = await frodo(
+          'mitigate',
+          fake,
+          ['--type', 'cloud', '-i', id, '-d'],
+          { local: true, environment: { FRODO_HOST: fake.host } }
+        );
+        expect(result.stderr).toContain(create(''));
+        expect(result.stderr).toContain(map('"$FRODO_HOST"'));
+        expect(result.stderr).not.toContain(fake.host);
       },
       TIMEOUT
     );
@@ -471,7 +578,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
         const id = (await findingIds(fake))[SIGNING];
         const result = await frodo('mitigate', fake, ['-a', ...args]);
         expect(result.stderr).toContain(`Left as it is: ${id} (${SIGNING})`);
-        expect(result.stderr).toContain(MAP);
+        expect(result.stderr).toContain(map(fake.host));
         expect(result.code).toBe(0);
         expect(result.stderr).not.toContain('failed');
         expect(result.stdout).not.toContain('tokenSigningAlgorithm');

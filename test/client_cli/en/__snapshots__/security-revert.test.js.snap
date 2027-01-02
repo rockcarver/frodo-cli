@@ -32,8 +32,9 @@ approve each change (or with -y), and records it in the journal file. A dry run
 (-d) changes nothing and writes no file.
 
 Where this fits: it undoes what frodo security mitigate did, from the journal of
-those changes, for one run (--run-id) or for single findings (-i). The findings
-come back: frodo security scan reports them again.
+those changes, for one run (--run-id) or for single findings (-i), which frodo
+security journal list shows. The findings come back: frodo security scan reports
+them again.
 
 Arguments:
   host                   AM base URL, e.g.: https://cdk.iam.example.com/am. To
@@ -64,8 +65,8 @@ Options:
   -i, --finding-id <id>  Id of a finding whose change is put back. Give it once
                          for each finding.
   --run-id <id>          Put back the changes of one run of security mitigate,
-                         as that run names it. With -i, only those findings of
-                         the run.
+                         by the run id that security journal list -l shows. With
+                         -i, only those findings of the run.
   -y, --yes              Put the changes back without asking. Required when
                          there is no terminal, unless -d is given.
   -h, --help             Help

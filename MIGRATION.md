@@ -15,6 +15,11 @@ listed here, is decided by
 
 ### From 4.x
 
+**Added: `frodo security journal list`, and an undo command that runs as printed**. `frodo security` is an experimental feature. This changes 5.0.0.
+
+- **What changed**: `frodo security journal list` shows what the journal file of `security mitigate` and `security revert` records, without a login and without showing the values that were changed. After a change, `mitigate` prints `frodo security revert -i <finding-id> <connection>` with your connection in place, and `frodo security journal list -l <connection>`; 5.0.0 printed `revert --run-id <id> <connection> <realm>` with `<connection>` to fill in, and named only one realm for a run that changed several. The commands that create a secret for HS256 name your connection too, and `mitigate` now says when a change of the run cannot be reverted.
+- **What to change**: nothing. `security revert --run-id` works as before.
+
 **Changed: `frodo security mitigate` no longer takes level 1 for you, and names the hard stop `hard-stop`**. `frodo security` is an experimental feature. This changes 5.0.0.
 
 - **What changed**: without `--level`, a finding with one level has that one. A finding with several levels is asked about on a terminal, with no level preselected; without a terminal, or with `-y`, it is refused with the command for each level, where 5.0.0 applied level 1. `-a` without `--level` also leaves every finding with several levels as it is. Headings and lists that said `hard stop` say `hard-stop`, and `describe` prints a `Run:` command under each `assisted` level.

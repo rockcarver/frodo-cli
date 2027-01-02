@@ -51,9 +51,10 @@ its changes. A dry run (-d) changes nothing and writes no file.
 
 Where this fits: run it after frodo security scan, for the findings that you
 decided to fix; frodo security describe shows one of them in full. Run it with
--d first. Afterwards frodo security scan no longer reports what was fixed, and
-frodo security revert puts it back from the journal. It does not write the
-baseline: frodo security baseline update does.
+-d first. Afterwards frodo security scan no longer reports what was fixed, frodo
+security journal list shows what was changed, and frodo security revert puts it
+back from the journal. It does not write the baseline: frodo security baseline
+update does.
 
 Arguments:
   host                       AM base URL, e.g.: https://cdk.iam.example.com/am.

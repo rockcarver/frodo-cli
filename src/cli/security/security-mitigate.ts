@@ -5,7 +5,10 @@ import { mitigateSecurityFindings } from '../../ops/SecurityMitigateOps';
 import { checkProceed, confirmProceed } from '../../utils/BulkDeleteGuard';
 import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
 import { pickLevel } from '../../utils/interactive/LevelPicker';
-import { realmOfRun } from '../../utils/interactive/PositionalArgs';
+import {
+  isListedConnection,
+  realmOfRun,
+} from '../../utils/interactive/PositionalArgs';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
 import { DRY_RUN_CHANGE_HELP } from '../../utils/operation/PlanHeading';
 import c from '../../utils/terminal/ColorTheme';
@@ -166,6 +169,7 @@ export default function setup() {
               ? undefined
               : levelOfOption(options.level),
           connection: host,
+          connectionPicked: isListedConnection(command, host),
           interactive: canPrompt(),
           pickLevel,
           refuseUnconfirmed: proceed,

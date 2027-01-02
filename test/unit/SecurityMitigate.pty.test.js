@@ -9,6 +9,7 @@ import {
   removeShellTestHome,
   runShellScenario,
 } from '../utils/ShellPty.js';
+import { answerReady } from '../utils/ReadyStep.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
@@ -576,6 +577,97 @@ suite('security mitigate and security revert ask before each change', () => {
       );
       expect(result.plainOutput).not.toContain(PICK);
       expect(result.plainOutput).toContain(APPLY);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'a connection that is picked from the list is printed by its alias, and a typed one as it was typed',
+    async () => {
+      await tenant({ realms: ['alpha'] });
+      const host = `http://127.0.0.1:${fakeAm.port}/am`;
+      fs.writeFileSync(
+        path.join(home, 'Connections.json'),
+        JSON.stringify({
+          [host]: { tenant: host, alias: 'matrix', deploymentType: 'cloud' },
+          'https://openam-zion.example.com/am': {
+            tenant: 'https://openam-zion.example.com/am',
+            alias: 'zion',
+            deploymentType: 'cloud',
+          },
+        })
+      );
+      const result = runShellScenario({
+        homeDir: home,
+        cwd: home,
+        allowPrompting: true,
+        env: {
+          FRODO_HOST: '',
+          FRODO_REALM: '',
+          FRODO_USERNAME: '',
+          FRODO_PASSWORD: '',
+          FRODO_CREDENTIAL: '',
+          FRODO_NO_PROMPT: '',
+          FRODO_NO_UPDATE_CHECK: '1',
+          FRODO_CONNECTION_PROFILES_PATH: path.join(home, 'Connections.json'),
+          FRODO_SA_ID: 'test-account',
+          FRODO_SA_JWK: jwk,
+          NO_COLOR: '__FRODO_PTY_MITIGATE__',
+        },
+        args: ['security', 'mitigate', '-a'],
+        actions: [
+          waitFor('Choose a connection profile'),
+          settle,
+          { type: 'send', text: 'matrix' },
+          settle,
+          { type: 'key', name: 'enter' },
+          ...answerReady(),
+          ...answer(APPLY, 'y'),
+          ...finish,
+        ],
+      });
+      expect(result.exitCode).toBe(0);
+      expect(writes()).toEqual(['alpha']);
+      expect(result.plainOutput).toMatch(
+        /To undo: frodo security revert -i SEC-ATH-[0-9A-F]{8} matrix\r?\n/
+      );
+      expect(result.plainOutput).toMatch(
+        /To see all changes: frodo security journal list -l matrix\r?\n/
+      );
+    },
+    TIMEOUT
+  );
+
+  test(
+    'security journal list asks nothing and sends nothing on a terminal, with a connection or without one',
+    async () => {
+      await tenant();
+      const list = (...args) =>
+        runShellScenario({
+          homeDir: home,
+          cwd: home,
+          allowPrompting: true,
+          env: {
+            FRODO_HOST: '',
+            FRODO_REALM: '',
+            FRODO_NO_PROMPT: '',
+            FRODO_NO_UPDATE_CHECK: '1',
+            FRODO_CONNECTION_PROFILES_PATH: path.join(home, 'Connections.json'),
+            NO_COLOR: '__FRODO_PTY_MITIGATE__',
+          },
+          args: ['security', 'journal', 'list', ...args],
+          actions: finish,
+        });
+      const named = list(`http://127.0.0.1:${fakeAm.port}/am`);
+      expect(named.exitCode).toBe(0);
+      expect(named.plainOutput).toContain('no change is recorded there');
+      const unnamed = list();
+      expect(unnamed.exitCode).toBe(1);
+      expect(unnamed.plainOutput).toContain('or the journal file with -f');
+      expect(unnamed.plainOutput).not.toContain('Choose a connection profile');
+      expect(
+        fs.existsSync(recordPath) ? readRequests(recordPath) : []
+      ).toEqual([]);
     },
     TIMEOUT
   );

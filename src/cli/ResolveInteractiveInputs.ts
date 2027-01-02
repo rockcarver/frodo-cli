@@ -147,6 +147,7 @@ import {
 } from '../utils/interactive/PassLogin';
 import { pathOptionOf } from '../utils/interactive/PathOptions';
 import {
+  noteListedConnection,
   positionalIndex,
   positionalValue,
   replacePositionalValue,
@@ -1305,6 +1306,7 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
     connectionArgsOptional?: boolean;
   };
   if (frodoCommand.connectionArgsOptional) return true;
+  noteListedConnection(command, undefined);
   // -- host -------------------------------------------------------------
   if (
     positionalIndex(command, 'host') !== -1 &&
@@ -1313,12 +1315,15 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
   ) {
     const profiles = listSavedProfiles();
     let picked: string | undefined;
+    // taken from the list of saved profiles, not typed
+    let listed = false;
 
     if (profiles.length === 1) {
       // Single profile: no menu -- mirror the established convention
       // (runInteractivePreferredCredentialPicker). Announced only under
       // --verbose, since this runs inside an otherwise-quiet command.
       picked = profiles[0].host;
+      listed = true;
       verboseMessage(
         `No host given; using the only saved connection profile: ${picked}`
       );
@@ -1380,6 +1385,7 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
         picked = answer;
       } else {
         picked = choice;
+        listed = true;
       }
     } else {
       // No saved profiles at all: free-text entry, same as the "enter
@@ -1393,6 +1399,7 @@ async function resolveConnectionArgs(command: Command): Promise<boolean> {
       picked = answer;
     }
     setPositionalValue(command, 'host', picked);
+    if (listed) noteListedConnection(command, picked);
     // The picked profile's deployment type feeds the preview's sentinel
     // translation (frodo-lib itself only loads the profile into state
     // later, during auth). The lookup below covers all host origins.
