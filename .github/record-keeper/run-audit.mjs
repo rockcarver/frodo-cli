@@ -25,8 +25,9 @@ const LOG_LOCAL = 'refs/record-keeper/log';
 const PUSH_ATTEMPTS = 3;
 // How many times a read is made in all (the first time and the times it is asked again), and how long the run waits before the next time: 1000 milliseconds times the attempt that has just failed.
 const ATTEMPTS = 3;
-// A connection that the server closed while the program was computing, and that the program then used again.
-const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+// A connection that the server closed, or that the network dropped, while the program was computing, and that the program then used again: the write on it
+// fails with a reset or, when nothing answers any more, with ETIMEDOUT (the code of a socket, as in `write ETIMEDOUT`; the abort after TIMEOUT_MS has no cause, so no such code).
+const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET', 'ETIMEDOUT']);
 // The longest wait that GitHub may ask for with `retry-after` (a 403 or a 429) that the program makes.
 const MAX_WAIT_SECONDS = 60;
 // What git says when another writer was first (the branch moved, or was made in between), and what it says when a rule or a hook refuses.
@@ -91,9 +92,9 @@ function waitBefore(response, attempt) {
 
 /**
  * One request. A redirect is never followed, so the token cannot be sent to another place. A body is sent as JSON. A GET is asked again, at most
- * `ATTEMPTS` times in all, when its connection was reset, when GitHub answered it with a status from 500 to 599 or when GitHub asked it to wait
- * (`waitBefore`); the wait before a new attempt after a reset or a 5xx is 1000 milliseconds times the number of the attempt that failed. A request
- * that writes is never repeated, because it may have been received.
+ * `ATTEMPTS` times in all, when its connection was reset or dropped (`RESET`), when GitHub answered it with a status from 500 to 599 or when GitHub asked it to wait
+ * (`waitBefore`); the wait before a new attempt after a reset, a dropped connection or a 5xx is 1000 milliseconds times the number of the attempt that failed. A request
+ * that writes is never repeated, because it may have been received, whatever the error that it ended with.
  */
 async function request(context, method, url, { body, ok = [200] } = {}) {
   const where = printable(url.slice(context.base.length));
@@ -290,7 +291,7 @@ function evidenceInputs(options) {
  * The evidence that the audit needs, read from GitHub: for each commit of the history of `cwd` that carries an act, the pull request that brought it in, its reviews and when the check first
  * ran on it (docs/audit-effects.md). The nightly audit reads it with this function, and so does anything that has to judge the same history with the same evidence (docs/revert.md). It takes
  * the options of `runAudit` that a read needs (`repo`, `token`, `api`, `cwd`, `fetch`, `timeout`, `sleep`, `maxCommits`), each with the default of `runAudit`, and returns the evidence as a
- * plain object: { <commit>: { pull, started, reviews } }. A read is asked again after a 5xx, a reset or a wait that GitHub asks for, as `request` does; a read that cannot be made is `CannotRun`.
+ * plain object: { <commit>: { pull, started, reviews } }. A read is asked again after a 5xx, a reset or a dropped connection, or a wait that GitHub asks for, as `request` does; a read that cannot be made is `CannotRun`.
  * It writes nothing, to GitHub or to the clone.
  */
 export async function collectAuditEvidence(options) {
