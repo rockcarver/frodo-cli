@@ -31,7 +31,11 @@ level has that one; a finding with several is asked about on a terminal, with no
 level preselected, and refused without a terminal or with -y, with the command
 for each level. With -a a journey, and any finding with several levels, is
 changed only when --level is given: without it those findings are listed and
-left as they are.
+left as they are. Even with --level 1, -a leaves a
+journey.session-not-gated-no-subject finding of a journey that no journey calls
+as it is, since taking it would leave that journey unstartable by name until the
+change is reverted, with no caller left to start it at all; -i <finding-id>
+--level 1 still takes it, after the usual question.
 
 Without a realm, the findings of every realm are looked at; with a realm, only
 those of that one.

@@ -65,15 +65,20 @@ import {
 export type MitigationLevelChoice = number | 'hard-stop';
 
 /**
- * The checks whose level 1 writes unconditionally to a journey that has no callers, which makes the journey
- * permanently unstartable: `selectAll` leaves each of these to `-i`, under `makesUncalledJourneyUnstartable`, rather
- * than writing it for every journey this deployment has with `-a --level 1`.
+ * The checks of a journey whose level 1, taken on a journey that has no callers, leaves it unstartable by name until
+ * the change is reverted: `selectAll` leaves each of these to `-i`, under `makesUncalledJourneyUnstartable`, rather
+ * than writing it for every such journey this deployment has with `-a --level 1`.
+ *
+ * Only `journey.session-not-gated-no-subject`'s level 1 script writes unconditionally: its own applicability already
+ * requires zero callers, so every finding of that check is one this guard must catch. `journey.session-not-gated`'s
+ * and `journey.gate-outcome-reaches-success`'s level 1 scripts gate the write on `callers > 0` themselves (and, seen
+ * against the installed library, that gate already keeps level 1 out of such a finding's `mitigation` in the first
+ * place), so this guard is defense in depth for them, not their only protection.
  *
  * `journey.gate-outcome-reaches-success`'s evidence carries no `callers` (only `path`, `denyReachesSuccess` and
  * `verdict`), so `makesUncalledJourneyUnstartable` cannot tell a zero-caller journey of that check apart from one
- * with callers and never leaves it to `-i`. Its library script does gate its write on `callers > 0` itself, so the
- * write stays safe either way; this is a known blind spot of this guard, not of the write. Frodo-lib widening that
- * check's evidence to include `callers`, as `journey.session-not-gated` already does, would close it.
+ * with callers and never leaves it to `-i`; its own write-time gate still keeps that safe. Frodo-lib widening that
+ * check's evidence to include `callers`, as `journey.session-not-gated` already does, would close this blind spot.
  */
 const UNCALLED_JOURNEY_UNSTARTABLE_CHECKS = new Set([
   'journey.session-not-gated',
@@ -81,7 +86,7 @@ const UNCALLED_JOURNEY_UNSTARTABLE_CHECKS = new Set([
   'journey.gate-outcome-reaches-success',
 ]);
 
-/** Whether level 1 of this finding would make an uncalled journey permanently unstartable: `-a` leaves it to `-i`. */
+/** Whether level 1 of this finding would leave an uncalled journey unstartable by name: `-a` leaves it to `-i`. */
 function makesUncalledJourneyUnstartable(
   finding: SecurityComparedFinding,
   level: MitigationLevelChoice
@@ -506,7 +511,7 @@ async function selectAll(
         else if (makesUncalledJourneyUnstartable(finding, level))
           selection.left.push({
             finding,
-            reason: `the journey '${printable(finding.subject.id)}' has no callers: level 1 would make it permanently unstartable, so -a leaves it to -i ${finding.id}`,
+            reason: `the journey '${printable(finding.subject.id)}' has no callers: level 1 would leave it unstartable by name until it is reverted, so -a leaves it to -i ${finding.id}`,
           });
         else selection.findings.push(finding);
       }
