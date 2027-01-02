@@ -166,7 +166,11 @@ export function connectionAlias(): string | undefined {
   const alias = state.getAlias();
   if (alias) return alias;
   const host = state.getHost();
-  if (!host) return undefined;
+  return host ? aliasOfHost(host) : undefined;
+}
+
+/** The alias of the saved connection profile of a host, whatever its case and a trailing slash. */
+export function aliasOfHost(host: string): string | undefined {
   return savedConnectionProfiles().find(
     (profile) => profile.alias && sameHost(profile.host, host)
   )?.alias;

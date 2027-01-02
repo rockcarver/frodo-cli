@@ -6,6 +6,7 @@ const {
   OPTIONS_THAT_NAME_AN_OBJECT,
   OPTIONS_THAT_NAME_NO_OBJECT,
   refuseInvalidSelectors,
+  SELECTORS_GIVEN_ONCE_FOR_EACH_OBJECT,
   SELECTORS_THAT_HOLD_A_SLASH,
 } = await import('../../src/cli/SelectorOption.ts');
 
@@ -548,6 +549,22 @@ describe('the selector options of the command tree', () => {
       );
     }
     expect(found).toEqual(SIGNATURES);
+  });
+
+  // a selector that collects a list and is not in the table refuses every value that is typed
+  it('lists every selector that is given once for each object, whose value is a list, and no other', () => {
+    // an option with a closed set of values takes one of them, and refuses the dummy value
+    const collects = ({ option }) =>
+      !option.argChoices &&
+      (option.parseArg
+        ? Array.isArray(option.parseArg('a', undefined))
+        : option.variadic);
+    expect(
+      selectors
+        .filter((selector) => !selector.config && collects(selector))
+        .map((selector) => selector.key)
+        .sort()
+    ).toEqual([...SELECTORS_GIVEN_ONCE_FOR_EACH_OBJECT].sort());
   });
 
   it('keeps SIGNATURES sorted, without a duplicate', () => {

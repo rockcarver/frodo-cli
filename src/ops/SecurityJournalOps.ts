@@ -23,6 +23,7 @@ import {
   type SecurityJournalDocument,
 } from './SecurityJournalFile';
 import {
+  aliasOfHost,
   journalFileName,
   namedRealm,
   type SecurityOptions,
@@ -94,28 +95,34 @@ function profilesNamed(connection: string) {
 }
 
 /**
- * The journal file of a connection, which `security mitigate` names after its login: after the alias of the saved
- * profile, else after the host.
+ * The journal files that `security mitigate` may have named for a connection, the likelier first. A login from a saved
+ * profile puts the URL of the profile in the place of what was typed, and the file is named after that profile. A login
+ * with credentials of its own keeps the URL: the file is then named after the profile of the same host, if there is one,
+ * else after the URL.
  * @param connection the host, alias or part of a host, as given or as FRODO_HOST holds it
  * @throws {FrodoError} if there is no connection, or it names no one environment
  */
-function journalFileOfConnection(connection: string | undefined): string {
+function journalFilesOfConnection(connection: string | undefined): string[] {
   if (!connection)
     throw new FrodoError(
       'Name the connection whose journal to list, or the journal file with -f.'
     );
+  const url = /^https?:\/\//i.test(connection);
   const profiles = profilesNamed(connection);
   const named = printable(removeUserInfo(connection));
-  if (profiles.length > 1)
+  if (profiles.length > 1 && !url)
     throw new FrodoError(
       `Several connection profiles match '${named}': ${profiles.map((profile) => printable(removeUserInfo(profile.tenant))).join(', ')}. Name one of them.`
     );
-  const [profile] = profiles;
-  if (!profile && !/^https?:\/\//i.test(connection))
+  if (!profiles.length && !url)
     throw new FrodoError(
       `No connection profile matches '${named}': name a saved connection or the AM base URL, or the journal file with -f.`
     );
-  return journalFileName(profile?.alias, profile?.tenant ?? connection);
+  const files: string[] = [];
+  if (profiles.length === 1)
+    files.push(journalFileName(profiles[0].alias, profiles[0].tenant));
+  if (url) files.push(journalFileName(aliasOfHost(connection), connection));
+  return files;
 }
 
 /** One entry as `--json` prints it: what the table shows, with the subject and the credential, and no value. */
@@ -190,8 +197,18 @@ export async function listSecurityJournal(
   options: JournalListOptions
 ): Promise<boolean> {
   try {
-    const file = options.file ?? journalFileOfConnection(state.getHost());
-    const document = await readSecurityJournal(file);
+    const files = options.file
+      ? [options.file]
+      : journalFilesOfConnection(state.getHost());
+    let file = files[0];
+    let document: SecurityJournalDocument | null = null;
+    for (const candidate of files) {
+      document = await readSecurityJournal(candidate);
+      if (document) {
+        file = candidate;
+        break;
+      }
+    }
     if (!document) {
       // the journal of a connection is there after its first change; a file that was named has to be there
       printMessage(

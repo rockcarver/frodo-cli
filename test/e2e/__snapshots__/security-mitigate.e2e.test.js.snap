@@ -44,8 +44,8 @@ Applied: SEC-ATH-1727D3FE, realm /alpha.
 exports[`frodo security mitigate and revert: the sign-in cookie of a realm "frodo security mitigate -y -i SEC-ATH-1727D3FE -f securityCookieJournal.json": should make the sign-in cookie HttpOnly and journal it 2`] = `
 "Experimental feature in use: 'frodo security mitigate'. This feature may change without notice.
 Journal: securityCookieJournal.json
-To undo: frodo security revert -i SEC-ATH-1727D3FE -f securityCookieJournal.json
-To see all changes: frodo security journal list -l -f securityCookieJournal.json
+To undo: frodo security revert -i SEC-ATH-1727D3FE -f securityCookieJournal.json "$FRODO_HOST" /alpha
+To see all changes: frodo security journal list -l -f securityCookieJournal.json "$FRODO_HOST" /alpha
 "
 `;
 

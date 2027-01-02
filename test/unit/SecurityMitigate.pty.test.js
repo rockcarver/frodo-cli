@@ -632,7 +632,7 @@ suite('security mitigate and security revert ask before each change', () => {
         /To undo: frodo security revert -i SEC-ATH-[0-9A-F]{8} matrix\r?\n/
       );
       expect(result.plainOutput).toMatch(
-        /To see all changes: frodo security journal list -l matrix\r?\n/
+        /To see all changes: frodo security journal list -l -f \.frodo\/security-scan\/matrix\.journal\.json\r?\n/
       );
     },
     TIMEOUT

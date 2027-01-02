@@ -808,14 +808,19 @@ const asTyped = (file: string): string =>
 /**
  * What a run that wrote says about undoing it, in commands that run as they are printed. The library puts back an entry
  * that was applied and whose change can be reverted, and no other: one command names the findings of those, and what
- * became of another entry is said. The command needs no run id, since a finding is put back from its last entry, and no
- * realm, since the id of a finding is that of one realm.
+ * became of another entry is said. Neither command needs a run id, since a finding is put back from its last entry.
+ *
+ * A realm that the run had is named, although the id of a finding is that of one realm: without it, a command would
+ * take up the realm of FRODO_REALM, which can be another one than a typed realm. The realm follows the connection, so a
+ * connection that was not typed is then named as FRODO_HOST. The journal is listed by its file, since the name that a
+ * run gave it depends on how it logged in, which a connection does not tell.
  */
 function printUndo(
   entries: SecurityJournalEntry[],
   journal: SecurityJournalFile,
   options: { file?: string; directory?: string },
-  connection: string | undefined
+  connection: string | undefined,
+  realm: string | undefined
 ): void {
   if (!entries.length) return;
   printMessage(`Journal: ${journal.file}`, 'info');
@@ -835,19 +840,19 @@ function printUndo(
       .filter((entry) => entry.status === 'applied' && entry.reversible)
       .map((entry) => entry.findingId)
   );
-  // what both commands end with: the journal that was written, and the connection of the run
-  const where = [
-    options.file ? ` -f ${asTyped(options.file)}` : '',
-    options.directory ? ` -D ${asTyped(options.directory)}` : '',
-    connectionWord(connection),
-  ].join('');
+  const directory = options.directory
+    ? ` -D ${asTyped(options.directory)}`
+    : '';
+  const target = realm
+    ? `${connectionWord(connection) || ' "$FRODO_HOST"'} ${asTyped(realmLabel(realm))}`
+    : '';
   if (undone.size)
     printMessage(
-      `To undo: frodo security revert ${[...undone].map((id) => `-i ${id}`).join(' ')}${where}`,
+      `To undo: frodo security revert ${[...undone].map((id) => `-i ${id}`).join(' ')}${options.file ? ` -f ${asTyped(options.file)}` : ''}${directory}${target || connectionWord(connection)}`,
       'info'
     );
   printMessage(
-    `To see all changes: frodo security journal list -l${where}`,
+    `To see all changes: frodo security journal list -l -f ${asTyped(journal.file)}${directory}${target}`,
     'info'
   );
 }
@@ -1127,7 +1132,13 @@ export async function mitigateSecurityFindings(
       // a journal that could not be saved cannot say what the next write did either
       stopped ||= journal.saveFailed;
     }
-    printUndo(written, journal, options, connection);
+    printUndo(
+      written,
+      journal,
+      options,
+      connection,
+      namedRealm(options as SecurityOptions)
+    );
     if (journal.saveFailed)
       printMessage(
         `The journal ${journal.file} could not be saved: it may not say what was done.`,

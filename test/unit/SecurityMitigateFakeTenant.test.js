@@ -298,8 +298,16 @@ suite('security mitigate and security revert against a fake tenant', () => {
 
   const bodyOf = (write) => JSON.parse(write.body);
 
-  /** The line of a run that says how to undo it, and the words of the command on it. */
+  /** The commands that a run says to type: to undo it, and to see what was changed. */
   const undoLine = (text) => text.match(/^To undo: (.*)$/m)?.[1];
+  const listLine = (text) => text.match(/^To see all changes: (.*)$/m)?.[1];
+
+  /** The words of a printed command after its own, as a shell hands them on when nothing in them is quoted. */
+  const argumentsOf = (line, command) => line.split(' ').slice(command);
+
+  /** The journal file of a fake tenant that no connection profile names, as the printed commands name it. */
+  const journalOfHost = (fake) =>
+    `.frodo/security-scan/127.0.0.1-${fake.port}-am.journal.json`;
 
   describe('mitigate', () => {
     test(
@@ -363,8 +371,8 @@ suite('security mitigate and security revert against a fake tenant', () => {
         expect(undoLine(result.stderr)).toBe(
           `frodo security revert -i ${entry.findingId} ${fake.host}`
         );
-        expect(result.stderr).toContain(
-          `To see all changes: frodo security journal list -l ${fake.host}`
+        expect(listLine(result.stderr)).toBe(
+          `frodo security journal list -l -f ${journalOfHost(fake)}`
         );
         expect(result.stderr).not.toContain('<connection>');
 
@@ -447,15 +455,14 @@ suite('security mitigate and security revert against a fake tenant', () => {
           `frodo security revert -i ${ids[0]} -i ${ids[1]} ${fake.host}`
         );
 
-        const [, list] = done.stderr.match(/^To see all changes: (.*)$/m);
-        expect(list).toBe(`frodo security journal list -l ${fake.host}`);
-        const requests = fake.requests().length;
-        const listed = await frodo(
-          'journal list',
-          fake,
-          list.split(' ').slice(4),
-          { local: true }
+        const list = listLine(done.stderr);
+        expect(list).toBe(
+          `frodo security journal list -l -f ${journalOfHost(fake)}`
         );
+        const requests = fake.requests().length;
+        const listed = await frodo('journal list', fake, argumentsOf(list, 4), {
+          local: true,
+        });
         expect(listed.code).toBe(0);
         for (const id of ids) expect(listed.stdout).toContain(id);
         expect(listed.stdout).toContain(COOKIE_CHECK);
@@ -476,7 +483,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
         const reverted = await frodo(
           'revert',
           fake,
-          [...undo.split(' ').slice(3), '--type', 'cloud', '-y'],
+          [...argumentsOf(undo, 3), '--type', 'cloud', '-y'],
           { local: true }
         );
         expect(reverted.code).toBe(0);
@@ -506,9 +513,151 @@ suite('security mitigate and security revert against a fake tenant', () => {
         expect(undoLine(done.stderr)).toBe(
           `frodo security revert -i ${entry.findingId} -f 'my journal.json' -D out`
         );
-        expect(done.stderr).toContain(
-          `To see all changes: frodo security journal list -l -f 'my journal.json' -D out\n`
+        expect(listLine(done.stderr)).toBe(
+          `frodo security journal list -l -f 'my journal.json' -D out`
         );
+      },
+      TIMEOUT
+    );
+
+    test(
+      'journal list takes the ids and the run that the command line names',
+      async () => {
+        const fake = await tenant({ lockout: false });
+        await frodo('mitigate', fake, ['-a', '-y']);
+        const { entries } = journal().journal;
+        const ids = entries.map((entry) => entry.findingId);
+        const list = async (...args) => {
+          const result = await frodo(
+            'journal list',
+            fake,
+            [...args, fake.host],
+            { local: true }
+          );
+          expect([args, result.code]).toEqual([args, 0]);
+          return result.stdout.split('\n').filter(Boolean);
+        };
+        expect(await list('-i', ids[1])).toEqual([ids[1]]);
+        expect(await list(`--finding-id=${ids[0]}`)).toEqual([ids[0]]);
+        expect(await list('-i', ids[0], '-i', ids[1])).toEqual(ids);
+        expect(await list('--run-id', entries[0].run, '-i', ids[0])).toEqual([
+          ids[0],
+        ]);
+        // each value is checked as an id is, the second one too
+        const refused = await frodo(
+          'journal list',
+          fake,
+          ['-i', ids[0], '-i', 'a/b', fake.host],
+          { local: true }
+        );
+        expect(refused.code).toBe(1);
+        expect(refused.stderr).toContain('argument is invalid');
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the printed commands name the realm of the run, and run where FRODO_REALM names another one',
+      async () => {
+        const fake = await tenant({ realms: ['alpha', 'bravo'] });
+        const environment = { FRODO_REALM: 'alpha' };
+        const done = await frodo('mitigate', fake, ['-a', '-y'], {
+          realm: 'bravo',
+          environment,
+        });
+        expect(done.code).toBe(0);
+        const [entry] = journal().journal.entries;
+        expect(entry.realm).toBe('/bravo');
+        const undo = undoLine(done.stderr);
+        const list = listLine(done.stderr);
+        expect(undo).toBe(
+          `frodo security revert -i ${entry.findingId} ${fake.host} /bravo`
+        );
+        expect(list).toBe(
+          `frodo security journal list -l -f ${journalOfHost(fake)} ${fake.host} /bravo`
+        );
+        const listed = await frodo('journal list', fake, argumentsOf(list, 4), {
+          local: true,
+          environment,
+        });
+        expect(listed.stdout).toContain(entry.findingId);
+        const reverted = await frodo(
+          'revert',
+          fake,
+          [...argumentsOf(undo, 3), '--type', 'cloud', '-y'],
+          { local: true, environment }
+        );
+        expect(reverted.code).toBe(0);
+        expect(journal().journal.entries[0].status).toBe('reverted');
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a realm follows the connection, so one that was not typed is named as FRODO_HOST',
+      async () => {
+        const fake = await tenant();
+        const done = await frodo(
+          'mitigate',
+          fake,
+          ['--type', 'cloud', '-a', '-y'],
+          {
+            local: true,
+            environment: { FRODO_HOST: fake.host, FRODO_REALM: 'alpha' },
+          }
+        );
+        const [entry] = journal().journal.entries;
+        expect(undoLine(done.stderr)).toBe(
+          `frodo security revert -i ${entry.findingId} "$FRODO_HOST" /alpha`
+        );
+        expect(listLine(done.stderr)).toBe(
+          `frodo security journal list -l -f ${journalOfHost(fake)} "$FRODO_HOST" /alpha`
+        );
+      },
+      TIMEOUT
+    );
+
+    test.each([
+      ['a trailing slash', (host) => `${host}/`, 'matrix'],
+      ['an upper-case scheme', (host) => host.replace('http', 'HTTP'), 'matrix'],
+      // no saved profile has this host, so the run names the journal after the URL itself
+      ['no path', (host) => host.replace(/\/am$/, ''), undefined],
+    ])(
+      'the journal of a host that is typed with %s is found, by the printed command and by the same words',
+      async (_what, typed, alias) => {
+        const fake = await tenant();
+        fs.writeFileSync(
+          path.join(home, 'Connections.json'),
+          JSON.stringify({
+            [fake.host]: {
+              tenant: fake.host,
+              alias: 'matrix',
+              deploymentType: 'cloud',
+            },
+          })
+        );
+        const done = await frodo(
+          'mitigate',
+          { ...fake, host: typed(fake.host) },
+          ['-a', '-y']
+        );
+        expect(done.code).toBe(0);
+        const [entry] = journal().journal.entries;
+        const file = alias
+          ? `.frodo/security-scan/${alias}.journal.json`
+          : `.frodo/security-scan/127.0.0.1-${fake.port}.journal.json`;
+        expect(listLine(done.stderr)).toBe(
+          `frodo security journal list -l -f ${file}`
+        );
+        for (const args of [
+          argumentsOf(listLine(done.stderr), 4),
+          [typed(fake.host)],
+        ]) {
+          const listed = await frodo('journal list', fake, args, {
+            local: true,
+          });
+          expect(listed.stdout).toContain(entry.findingId);
+        }
       },
       TIMEOUT
     );

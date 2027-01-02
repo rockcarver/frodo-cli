@@ -237,6 +237,42 @@ describe('which file is read', () => {
     expect(stdout()).toContain(COOKIE);
   });
 
+  test.each([
+    ['a trailing slash', `${HOST}/`],
+    ['other cases', 'HTTPS://OpenAM-Matrix.example.com/am'],
+  ])(
+    'that of the alias, when the host is typed with %s, as mitigate names it',
+    async (_what, given) => {
+      profiles({ [HOST]: { tenant: HOST, alias: 'matrix' } });
+      journal('.frodo/security-scan/matrix.journal.json');
+      state.setHost(given);
+      await expect(listSecurityJournal({})).resolves.toBe(true);
+      expect(stdout()).toContain(COOKIE);
+    }
+  );
+
+  test('that of the URL, when a login with its own credentials kept it and no profile has that host', async () => {
+    profiles({ [HOST]: { tenant: HOST, alias: 'matrix' } });
+    journal(
+      '.frodo/security-scan/openam-matrix.example.com.journal.json',
+      ENTRIES
+    );
+    state.setHost('https://openam-matrix.example.com');
+    await expect(listSecurityJournal({})).resolves.toBe(true);
+    expect(stdout()).toContain(COOKIE);
+  });
+
+  test('that of the profile of the same host, when the URL is also a part of another host', async () => {
+    const longer = `${HOST}-two`;
+    profiles({
+      [HOST]: { tenant: HOST, alias: 'matrix' },
+      [longer]: { tenant: longer, alias: 'zion' },
+    });
+    journal('.frodo/security-scan/matrix.journal.json');
+    await expect(listSecurityJournal({})).resolves.toBe(true);
+    expect(stdout()).toContain(COOKIE);
+  });
+
   test('none, when the connection names several profiles', async () => {
     profiles({
       [HOST]: { tenant: HOST, alias: 'matrix' },
