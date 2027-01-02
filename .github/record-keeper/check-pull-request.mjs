@@ -20,8 +20,9 @@ const MAX_PAGES = 200;
 const TIMEOUT_MS = 30_000;
 // How many times a read is made in all (the first time and the times it is asked again), and how long the check waits before the next time: 1000 milliseconds times the attempt that has just failed.
 const ATTEMPTS = 3;
-// A connection that the server closed while the program was computing, and that the program then used again.
-const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+// A connection that the server closed, or that the network dropped, while the program was computing, and that the program then used again: the write on it
+// fails with a reset or, when nothing answers any more, with ETIMEDOUT (the code of a socket, as in `write ETIMEDOUT`; the abort after TIMEOUT_MS has no cause, so no such code).
+const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET', 'ETIMEDOUT']);
 // The longest wait that GitHub may ask for with `retry-after` (a 403 or a 429) that the program makes.
 const MAX_WAIT_SECONDS = 60;
 const REVIEWS_FILE = 'reviews.json';
@@ -74,8 +75,8 @@ function waitBefore(response, attempt) {
 
 /**
  * One GET. A redirect is never followed, so the token cannot be sent to another place. A GET is asked again, at most `ATTEMPTS` times in all, when its
- * connection was reset, when GitHub answered it with a status from 500 to 599 or when GitHub asked it to wait (`waitBefore`); the wait before a new attempt
- * after a reset or a 5xx is 1000 milliseconds times the number of the attempt that failed. The status of the last answer is the one that is reported.
+ * connection was reset or dropped (`RESET`), when GitHub answered it with a status from 500 to 599 or when GitHub asked it to wait (`waitBefore`); the wait before a new attempt
+ * after a reset, a dropped connection or a 5xx is 1000 milliseconds times the number of the attempt that failed. The status of the last answer is the one that is reported.
  */
 async function get(context, url, absent = []) {
   const where = printable(url.slice(context.base.length));

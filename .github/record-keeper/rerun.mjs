@@ -22,8 +22,9 @@ const POLL_MS = 10_000;
 const WAIT_MS = 120_000;
 // How many times a read is made in all (the first time and the times it is asked again), and how long the program waits before the next time: 1000 milliseconds times the attempt that has just failed.
 const ATTEMPTS = 3;
-// A connection that the server closed while the program was computing, and that the program then used again.
-const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+// A connection that the server closed, or that the network dropped, while the program was computing, and that the program then used again: the write on it
+// fails with a reset or, when nothing answers any more, with ETIMEDOUT (the code of a socket, as in `write ETIMEDOUT`; the abort after TIMEOUT_MS has no cause, so no such code).
+const RESET = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET', 'ETIMEDOUT']);
 // The longest wait that GitHub may ask for with `retry-after` (a 403 or a 429) that the program makes.
 const MAX_WAIT_SECONDS = 60;
 /** The workflow that is run again, by the name of its file, and the event of its runs for a pull request. */
@@ -112,9 +113,9 @@ function waitBefore(response, attempt) {
 
 /**
  * One request. A redirect is never followed, so the token cannot be sent to another place. A GET is asked again, at most `ATTEMPTS` times in all, when its
- * connection was reset, when GitHub answered it with a status from 500 to 599 or when GitHub asked it to wait (`waitBefore`); the wait before a new attempt
- * after a reset or a 5xx is 1000 milliseconds times the number of the attempt that failed. A request that writes is made once, because it may have been
- * received. The answer of a request that writes is not read: GitHub answers 201 with nothing in it that the program needs.
+ * connection was reset or dropped (`RESET`), when GitHub answered it with a status from 500 to 599 or when GitHub asked it to wait (`waitBefore`); the wait before a new attempt
+ * after a reset, a dropped connection or a 5xx is 1000 milliseconds times the number of the attempt that failed. A request that writes is made once, because it may have been
+ * received, whatever the error that it ended with. The answer of a request that writes is not read: GitHub answers 201 with nothing in it that the program needs.
  */
 async function request(context, method, url, { ok = [200] } = {}) {
   const where = printable(url.slice(context.base.length));
