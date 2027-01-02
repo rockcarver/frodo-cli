@@ -637,7 +637,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
     );
 
     test(
-      '-a --level 1 leaves a journey with no callers to -i, since level 1 would make it permanently unstartable',
+      '-a --level 1 leaves a journey with no callers to -i, since level 1 would leave it unstartable by name until it is reverted',
       async () => {
         const fake = await tenant({
           options: { journeyStore: { alpha: NO_SUBJECT } },
@@ -645,7 +645,7 @@ suite('security mitigate and security revert against a fake tenant', () => {
         const id = (await findingIds(fake))[
           'journey.session-not-gated-no-subject'
         ];
-        const left = `Left as it is: ${id} (journey.session-not-gated-no-subject), realm /alpha: the journey 'Sample' has no callers: level 1 would make it permanently unstartable, so -a leaves it to -i ${id}.`;
+        const left = `Left as it is: ${id} (journey.session-not-gated-no-subject), realm /alpha: the journey 'Sample' has no callers: level 1 would leave it unstartable by name until it is reverted, so -a leaves it to -i ${id}.`;
 
         const dry = await frodo('mitigate', fake, ['-a', '--level', '1', '-d']);
         expect(dry.stderr).toContain(left);
