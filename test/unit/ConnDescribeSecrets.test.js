@@ -3,6 +3,12 @@
  * encrypted, the values of the header overrides, and the user information of a host. With `--show-secrets` it prints
  * them. The profile is made up and is given to the command in the place of the library's read, so no profile and no
  * key of a machine is read.
+ *
+ * `pingOneClientSecret` is not a member this repository's own types declare (frodo-lib#1569, which adds it, had not
+ * merged when this test was written): the profile below holds it anyway, the way a later frodo-lib version's decrypted
+ * profile would, to prove that `describeConnectionProfile` hides a secret it has never been told the name of, by the
+ * same rule frodo-lib's own `maskSecrets` already applies to every other secret here. `pingOneEnvironmentId` proves the
+ * opposite: a new, non-secret member is left alone and still printed.
  */
 import fs from 'fs';
 import os from 'os';
@@ -38,6 +44,11 @@ const profile = () => ({
   svcacctScope: 'b a',
   svcacctJwk: { kty: 'RSA', d: `${CANARY}-jwk` },
   amsterPrivateKey: `${CANARY}-amster`,
+  // a member frodo-lib has not shipped yet (frodo-lib#1569): no type here declares it, a
+  // future decrypted profile would still carry it, and only its name says it is a secret
+  pingOneClientSecret: `${CANARY}-pingone`,
+  // a plain, non-secret member of the same unshipped addition: must stay visible
+  pingOneEnvironmentId: 'made-up-environment-id',
 });
 
 jest.spyOn(os, 'homedir').mockReturnValue(home);
@@ -81,13 +92,24 @@ describe('describeConnectionProfile', () => {
     expect(output).toContain('x-two');
     expect(output).toContain('[present]');
     expect(output).not.toContain('CANARY');
+    // a member frodo-lib has not shipped yet, with a name that says nothing, stays visible:
+    // the generic check does not hide everything it has never heard of, only what is named like a secret
+    expect(output).toContain('made-up-environment-id');
   });
 
   test('prints them when they are asked for', async () => {
     await expect(describeConnectionProfile('dev', true)).resolves.toBe(true);
 
     const output = printed.join('');
-    for (const member of ['password', 'log', 'one', 'two', 'jwk', 'amster']) {
+    for (const member of [
+      'password',
+      'log',
+      'one',
+      'two',
+      'jwk',
+      'amster',
+      'pingone',
+    ]) {
       expect(output).toContain(`${CANARY}-${member}`);
     }
   });
